@@ -1,0 +1,45 @@
+[graph]
+all-features = true
+targets = [{ triple = "x86_64-pc-windows-msvc" }]
+
+[output]
+feature-depth = 1
+
+[advisories]
+version = 2
+# Add a temporary ignore here only with a written reason and an expiry date.
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licences accepted without review. Anything else fails the gate.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CC0-1.0",
+    "BSL-1.0",
+]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Ban a crate here only when it must never enter the tree, with a reason:
+# { name = "some-crate", reason = "why" }
+deny = []
+skip = []
+skip-tree = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
