@@ -8,8 +8,18 @@ docs/decisions/D-002-license-policy.md
 docs/decisions/D-003-direct-field-tracing.md
 ```
 
-The numbering is the guide's (`D-NNN`). The three above are ADR-001..003 in the Phase 0
+The numbering is the guide's (`D-NNN`). The three below are ADR-001..003 in the Phase 0
 task table — same records, one naming scheme.
+
+| Record | Subject |
+| --- | --- |
+| [D-001](D-001-rust-first.md) | Rust-first language policy |
+| [D-002](D-002-license-policy.md) | Licence and dependency policy |
+| [D-003](D-003-direct-field-tracing.md) | Direct-from-field tracing, never mesh-to-NURBS |
+
+Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
+§9.5 says "create `docs/adr/`". One location is kept — `docs/decisions/` — with §5's
+naming and §9.5's ADR numbering preserved in each title.
 
 ## Template
 

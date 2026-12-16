@@ -16,6 +16,7 @@ session reads its last 20 lines and nothing else about history.
 | 2026-12-16 | P0-10 | `xtask/tests/architecture.rs`: allowed local edges enforced as a test, binaries import-banned. Verified: `tpms-step -> tpms-field` fails with "tpms-step must not depend on tpms-field (allowed: tpms-brep)". Parser bug caught by its own tests (`unquote` trimmed quotes before whitespace) |
 | 2026-12-16 | P0-08 | `.github/workflows/ci.yml` on `windows-latest`: pinned 1.100.1 with both targets, rust-cache keyed on `rust-toolchain.toml`, nextest+cargo-deny via install-action, one step `cargo xtask ci`. Verified: push run success in 45-46s with no annotations; PR #1 carrying a deliberate clippy warning failed with `FAIL clippy` / `gate: FAIL (1 of 6 stages)`, then closed unmerged |
 | 2026-12-16 | repo | `gh` 2.106.1 installed and authed as `fictionalDetective` (keyring, scopes repo+workflow); description and six topics set and read back via API |
+| 2026-12-16 | P0-05 | Decision records `docs/decisions/D-001-rust-first.md`, `D-002-license-policy.md`, `D-003-direct-field-tracing.md`: one page each, alternatives rejected stated. D-003 records the §17.1-17.5 pipeline and its fallback (finer patch grid, never a mesh). §5 vs §9.5 directory discrepancy resolved to `docs/decisions/` and documented |
 
 ## Open items
 
