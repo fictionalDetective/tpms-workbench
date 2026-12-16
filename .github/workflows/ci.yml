@@ -1,0 +1,54 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  gate:
+    name: gate
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The pin lives in rust-toolchain.toml. This step exists so the version is
+      # installed before cargo needs it, and so a failed install fails here rather
+      # than halfway through the gate.
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc, wasm32-wasip2
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Keyed on the toolchain file: a pin change must never reuse stale
+          # artefacts.
+          key: ${{ hashFiles('rust-toolchain.toml') }}
+
+      - name: Tools
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest,cargo-deny
+
+      # One step, because the local gate is the definition of green: fmt, clippy,
+      # test, spdx, deny, doc.
+      - name: Gate
+        run: cargo xtask ci
