@@ -11,6 +11,7 @@
 
 use std::env;
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output};
 
@@ -18,24 +19,35 @@ const LOG_DIR: &str = "target/xtask";
 const CHECK_LOG: &str = "target/xtask/check.log";
 const LAST_FAIL: &str = "target/xtask/last-fail.txt";
 const HEAD_LINES: usize = 40;
+const SPDX_HEADER: &str = "// SPDX-License-Identifier: Apache-2.0";
+const SPDX_REPORT_LIMIT: usize = 20;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Stage {
     Fmt,
     Clippy,
     Test,
+    Spdx,
     Deny,
     Doc,
 }
 
 impl Stage {
-    const ALL: [Self; 5] = [Self::Fmt, Self::Clippy, Self::Test, Self::Deny, Self::Doc];
+    const ALL: [Self; 6] = [
+        Self::Fmt,
+        Self::Clippy,
+        Self::Test,
+        Self::Spdx,
+        Self::Deny,
+        Self::Doc,
+    ];
 
     const fn name(self) -> &'static str {
         match self {
             Self::Fmt => "fmt",
             Self::Clippy => "clippy",
             Self::Test => "test",
+            Self::Spdx => "spdx",
             Self::Deny => "deny",
             Self::Doc => "doc",
         }
@@ -75,6 +87,7 @@ impl Stage {
             Self::Doc => {
                 cmd.args(["doc", "--workspace", "--no-deps"]);
             }
+            Self::Spdx => {}
         }
         cmd
     }
@@ -125,9 +138,9 @@ fn print_usage() {
     println!();
     println!("  check             fmt + clippy + test (the gate)");
     println!("  check --quick     re-run only the stage that failed last time");
-    println!("  check --full      check + deny + doc");
+    println!("  check --full      check + spdx + deny + doc");
     println!("  ci                alias for check --full");
-    println!("  fmt|clippy|test|deny|doc   run one stage");
+    println!("  fmt|clippy|test|spdx|deny|doc   run one stage");
     println!();
     println!("Failures print {HEAD_LINES} lines and are logged to {CHECK_LOG}.");
 }
@@ -163,13 +176,12 @@ fn gate_stages(stages: &[Stage]) -> ExitCode {
     let mut failures: Vec<(Stage, String)> = Vec::new();
 
     for stage in stages {
-        match stage.command().output() {
-            Ok(output) if output.status.success() => {
-                let detail = pass_detail(*stage, &merged(&output));
-                println!("PASS {}{}", stage.name(), render_detail(detail));
-            }
-            Ok(output) => failures.push((*stage, merged(&output))),
-            Err(err) => failures.push((*stage, format!("could not run cargo: {err}"))),
+        let (passed, text) = run_stage(*stage);
+        if passed {
+            let detail = pass_detail(*stage, &text);
+            println!("PASS {}{}", stage.name(), render_detail(detail));
+        } else {
+            failures.push((*stage, text));
         }
     }
 
@@ -191,27 +203,102 @@ fn gate_stages(stages: &[Stage]) -> ExitCode {
     ExitCode::from(1)
 }
 
+/// Run one stage. `spdx` runs in-process; everything else is a cargo subprocess.
+fn run_stage(stage: Stage) -> (bool, String) {
+    if stage == Stage::Spdx {
+        return spdx_check();
+    }
+    match stage.command().output() {
+        Ok(output) if output.status.success() => (true, merged(&output)),
+        Ok(output) => (false, merged(&output)),
+        Err(err) => (false, format!("could not run cargo: {err}")),
+    }
+}
+
 fn merged(output: &Output) -> String {
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     text.push_str(&String::from_utf8_lossy(&output.stderr));
     text
 }
 
+/// Licence provenance is a property of the tree, so the file list comes from git:
+/// `target/` and untracked files can never enter the walk.
+fn spdx_check() -> (bool, String) {
+    let files = match tracked_rust_files() {
+        Ok(files) => files,
+        Err(err) => return (false, format!("could not list tracked files: {err}")),
+    };
+    if files.is_empty() {
+        return (false, String::from("no tracked .rs files"));
+    }
+
+    let mut missing: Vec<String> = Vec::new();
+    for path in &files {
+        match fs::read_to_string(path) {
+            Ok(text) if has_header(&text) => {}
+            _ => missing.push(path.clone()),
+        }
+    }
+
+    if missing.is_empty() {
+        return (true, format!("{} files", files.len()));
+    }
+    (false, render_missing(&missing))
+}
+
+fn has_header(text: &str) -> bool {
+    text.lines()
+        .next()
+        .is_some_and(|line| line.trim_end() == SPDX_HEADER)
+}
+
+fn tracked_rust_files() -> io::Result<Vec<String>> {
+    let output = Command::new("git").args(["ls-files", "-z"]).output()?;
+    if !output.status.success() {
+        return Err(io::Error::other("git ls-files failed"));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout)
+        .split('\0')
+        .filter(|path| {
+            Path::new(path)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("rs"))
+        })
+        .map(str::to_string)
+        .collect())
+}
+
+fn render_missing(missing: &[String]) -> String {
+    let mut report = format!("missing `{SPDX_HEADER}` on the first line:\n");
+    for path in missing.iter().take(SPDX_REPORT_LIMIT) {
+        report.push_str(path);
+        report.push('\n');
+    }
+    let omitted = missing.len().saturating_sub(SPDX_REPORT_LIMIT);
+    if omitted > 0 {
+        report.push_str("... ");
+        report.push_str(&omitted.to_string());
+        report.push_str(" more\n");
+    }
+    report
+}
+
 /// A short, honest detail line for a passing stage: the test count, so that
 /// "six tests passed" and "nothing ran" never look the same.
 fn pass_detail(stage: Stage, output: &str) -> Option<String> {
-    if stage != Stage::Test {
-        return None;
-    }
-    output.lines().map(str::trim).find_map(|line| {
-        if let Some((_, rest)) = line.split_once(']') {
-            let rest = rest.trim();
-            if rest.contains("tests run:") {
-                return Some(rest.to_string());
+    match stage {
+        Stage::Spdx => Some(output.trim().to_string()),
+        Stage::Test => output.lines().map(str::trim).find_map(|line| {
+            if let Some((_, rest)) = line.split_once(']') {
+                let rest = rest.trim();
+                if rest.contains("tests run:") {
+                    return Some(rest.to_string());
+                }
             }
-        }
-        line.starts_with("test result:").then(|| line.to_string())
-    })
+            line.starts_with("test result:").then(|| line.to_string())
+        }),
+        _ => None,
+    }
 }
 
 fn render_detail(detail: Option<String>) -> String {
@@ -261,7 +348,7 @@ fn render_failure(stage: Stage, output: &str, log: &Path) -> String {
     )
 }
 
-fn write_log(failures: &[(Stage, String)], log: &Path) -> std::io::Result<()> {
+fn write_log(failures: &[(Stage, String)], log: &Path) -> io::Result<()> {
     fs::create_dir_all(LOG_DIR)?;
     let mut text = String::new();
     for (stage, body) in failures {
@@ -274,15 +361,15 @@ fn write_log(failures: &[(Stage, String)], log: &Path) -> std::io::Result<()> {
     fs::write(log, text)
 }
 
-fn record_last_fail(failures: &[(Stage, String)]) -> std::io::Result<()> {
+fn record_last_fail(failures: &[(Stage, String)]) -> io::Result<()> {
     fs::create_dir_all(LOG_DIR)?;
     let names: Vec<&str> = failures.iter().map(|(stage, _)| stage.name()).collect();
     fs::write(LAST_FAIL, names.join("\n"))
 }
 
-fn clear_last_fail() -> std::io::Result<()> {
+fn clear_last_fail() -> io::Result<()> {
     match fs::remove_file(LAST_FAIL) {
-        Err(err) if err.kind() != std::io::ErrorKind::NotFound => Err(err),
+        Err(err) if err.kind() != io::ErrorKind::NotFound => Err(err),
         _ => Ok(()),
     }
 }
@@ -370,8 +457,12 @@ mod tests {
     }
 
     #[test]
-    fn pass_detail_is_only_for_the_test_stage() {
+    fn pass_detail_is_only_for_stages_that_have_one() {
         assert_eq!(pass_detail(Stage::Fmt, "6 tests run: 6 passed"), None);
+        assert_eq!(
+            pass_detail(Stage::Spdx, "14 files"),
+            Some(String::from("14 files"))
+        );
         assert_eq!(render_detail(None), "");
         assert_eq!(
             render_detail(Some(String::from("1 test run: 1 passed"))),
@@ -383,6 +474,26 @@ mod tests {
     fn plural_agrees_with_the_count() {
         assert_eq!(plural(1), "1 stage");
         assert_eq!(plural(3), "3 stages");
+    }
+
+    #[test]
+    fn header_must_be_the_first_line() {
+        assert!(has_header(
+            "// SPDX-License-Identifier: Apache-2.0\n\nfn main() {}\n"
+        ));
+        assert!(has_header("// SPDX-License-Identifier: Apache-2.0  \n"));
+        assert!(!has_header("\n// SPDX-License-Identifier: Apache-2.0\n"));
+        assert!(!has_header("// SPDX-License-Identifier: MIT\n"));
+        assert!(!has_header(""));
+    }
+
+    #[test]
+    fn missing_list_is_capped() {
+        let missing: Vec<String> = (1..=25).map(|n| format!("crates/c{n}.rs")).collect();
+        let report = render_missing(&missing);
+        assert!(report.contains("crates/c20.rs"), "{report}");
+        assert!(!report.contains("crates/c21.rs"), "{report}");
+        assert!(report.contains("... 5 more\n"), "{report}");
     }
 
     #[test]
