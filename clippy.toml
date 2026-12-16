@@ -1,0 +1,2 @@
+# clippy.toml — settings only. Lint levels live in Cargo.toml [workspace.lints].
+# Add a setting here only when a lint needs it.

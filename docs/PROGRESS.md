@@ -7,6 +7,8 @@ session reads its last 20 lines and nothing else about history.
 | --- | --- | --- |
 | 2026-12-16 | P0-01 | Toolchain: rustc/cargo 1.100.1 (pinned toolchain + wasm32-wasip2, rustfmt, clippy), nextest 0.9.154, deny 0.22.3, cargo-about 0.9.3, sccache, Git 2.56.1, MSVC 2022 + SDK 26100, WiX v7 (guide says v4 — verify at P0-20), FreeCAD 26.3, RenderDoc, Claude Code 2.1.347 |
 | 2026-12-16 | docs | Guide converted to Markdown and split into 47 section files + INDEX; pipeline doc at `docs/pipeline/full.md`; `AGENTS.md`; task cards P0-03..P0-10 |
+| 2026-12-16 | P0-06 | 12-crate workspace, `cargo build --workspace` green; workspace lints (unsafe_code forbid, clippy all+pedantic); clippy `-D warnings` green |
+| 2026-12-16 | P0-03 | `rust-toolchain.toml` (1.100.1), `rustfmt.toml`, `clippy.toml`, `.editorconfig`, `.gitattributes`; `cargo fmt --check` green |
 
 ## Open items
 
