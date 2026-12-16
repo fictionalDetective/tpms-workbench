@@ -20,7 +20,7 @@ Phase 1 closes.
 | Visual Studio 2022 Build Tools | MSVC toolchain and the Windows SDK |
 | Rust | Installed automatically from `rust-toolchain.toml` by rustup |
 | `cargo-nextest` | Optional; the gate falls back to `cargo test` |
-| `cargo-deny`, `cargo-about` | For the licence and advisory stages |
+| `cargo-deny` | For the licence, source and advisory stages |
 
 ## Build and check
 

@@ -1,5 +1,6 @@
 name: Feature request
 description: Propose a change in behaviour or scope, with the guide section that justifies it.
+title: "[feat] "
 labels: ["enhancement"]
 body:
   - type: textarea

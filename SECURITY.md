@@ -43,9 +43,22 @@ written by other tools. In scope:
 Out of scope: denial of service through a deliberately huge project file on a machine
 the attacker already controls; anything requiring a modified local build.
 
-## Hardening already in the tree
+## What is actually enforced today
 
-- `unsafe_code` is forbidden workspace-wide.
-- Plugins run sandboxed as `wasm32-wasip2` components with a capability-limited host.
-- Network access is not enabled in the plugin host by default.
-- `cargo deny check advisories` runs in the gate.
+Phase 0 state, so this list is short and literal:
+
+- `unsafe_code` is forbidden workspace-wide in `[workspace.lints.rust]`, and the gate
+  compiles with `-D warnings`.
+- `cargo deny check` runs in `cargo xtask check --full`: advisories, the licence
+  allowlist in `deny.toml`, and crates.io-only sources.
+- A dependency-direction test (`xtask/tests/architecture.rs`) keeps the geometry crates
+  from importing the engine or the UI.
+
+## Planned, not yet implemented
+
+Listed so that the scope of a report is clear — do not rely on any of this today:
+
+- Plugins as sandboxed `wasm32-wasip2` components with a capability-limited host and no
+  network access by default.
+- Project-file and STEP parsers hardened against hostile input.
+- Installer privilege separation.

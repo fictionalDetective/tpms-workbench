@@ -1,5 +1,6 @@
 name: Bug report
 description: Something behaves differently from what the guide or the task card says.
+title: "[bug] "
 labels: ["bug"]
 body:
   - type: markdown
