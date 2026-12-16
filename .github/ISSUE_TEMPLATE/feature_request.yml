@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a change in behaviour or scope, with the guide section that justifies it.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today? Describe the task, not the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should happen instead. Keep it to a few lines.
+    validations:
+      required: true
+  - type: input
+    id: guide
+    attributes:
+      label: Guide section or task ID
+      description: e.g. "§18 P1-12" from docs/guide/INDEX.md. Write "new scope" if the guide is silent.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives rejected
+      description: What else was considered, and why it is worse.
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check
+      options:
+        - label: This does not add a dependency without a licensing reason in the description
+        - label: This does not change a public API without a decision record

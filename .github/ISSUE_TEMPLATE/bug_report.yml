@@ -1,0 +1,56 @@
+name: Bug report
+description: Something behaves differently from what the guide or the task card says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems do not go here. See SECURITY.md.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: Expected behaviour, then actual behaviour.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. cargo xtask check
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: gate
+    attributes:
+      label: Gate output
+      description: Run `cargo xtask check --full` and paste only the PASS/FAIL lines. Not the log.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit
+      description: Output of `git rev-parse --short HEAD`.
+    validations:
+      required: true
+  - type: input
+    id: rustc
+    attributes:
+      label: rustc version
+      description: Output of `rustc --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: adapter
+    attributes:
+      label: Graphics adapter
+      description: From `cargo run -p tpms-app -- --list-adapters`, or Device Manager if it does not run yet.
+      options:
+        - Intel integrated
+        - NVIDIA discrete
+        - AMD discrete
+        - Other or unknown

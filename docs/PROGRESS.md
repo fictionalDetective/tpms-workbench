@@ -6,6 +6,7 @@ session reads its last 20 lines and nothing else about history.
 | Date | Task | Note |
 | --- | --- | --- |
 | 2026-12-16 | P0-01 | Toolchain: rustc/cargo 1.100.1 (pinned toolchain + wasm32-wasip2, rustfmt, clippy), nextest 0.9.154, deny 0.22.3, cargo-about 0.9.3, sccache, Git 2.56.1, MSVC 2022 + SDK 26100, WiX v7 (guide says v4 — verify at P0-20), FreeCAD 26.3, RenderDoc, Claude Code 2.1.347 |
+| 2026-12-16 | P0-02 | Public repo `fictionalDetective/tpms-workbench` (HTTP 200 unauthenticated); LICENSE (Apache-2.0 canonical, 11358 bytes), NOTICE, README, CONTRIBUTING (DCO + `-s`), CODE_OF_CONDUCT (Contributor Covenant 2.1), SECURITY, GOVERNANCE, PR template, 2 issue forms + config |
 | 2026-12-16 | docs | Guide converted to Markdown and split into 47 section files + INDEX; pipeline doc at `docs/pipeline/full.md`; `AGENTS.md`; task cards P0-03..P0-10 |
 | 2026-12-16 | P0-06 | 12-crate workspace, `cargo build --workspace` green; workspace lints (unsafe_code forbid, clippy all+pedantic); clippy `-D warnings` green |
 | 2026-12-16 | P0-03 | `rust-toolchain.toml` (1.100.1), `rustfmt.toml`, `clippy.toml`, `.editorconfig`, `.gitattributes`; `cargo fmt --check` green |
@@ -16,6 +17,7 @@ session reads its last 20 lines and nothing else about history.
 
 ## Open items
 
-- **P0-02** (create public GitHub repo) — not done. Local repo exists; remote does not.
-- Defender exclusions for `target\`, `~\.cargo`, sccache cache — needs an elevated shell.
+- DCO GitHub App must be enabled on the repository by the owner — it is not a workflow
+  file, so `CONTRIBUTING.md` is the only thing enforcing sign-off until it is on.
+- Defender exclusions for `target\`, `~\.cargo`, sccache cache - needs an elevated shell.
 - WiX v7 installed vs WiX v4 in the guide. Resolve at P0-20, record as a decision.

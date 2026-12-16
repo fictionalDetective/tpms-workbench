@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/fictionalDetective/tpms-workbench/security/advisories/new
+    about: Report privately. Do not open a public issue.
+  - name: Specification
+    url: https://github.com/fictionalDetective/tpms-workbench/blob/main/docs/guide/INDEX.md
+    about: The guide this project is built from, split by section.
