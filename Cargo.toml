@@ -10,6 +10,13 @@ rust-version = "1.100"
 # Dependencies are added per crate, pinned to a real version, at the task that needs them.
 # No wildcard versions, ever: Cargo.lock is committed and every gate runs with --locked.
 [workspace.dependencies]
+# GUI stack: upgraded together (§8). eframe 0.38.1 requires wgpu ^30, so a direct
+# `wgpu = "31"` pin would conflict with egui-wgpu.
+eframe = { version = "0.38.1", default-features = false, features = [
+    "default_fonts",
+    "persistence",
+    "wgpu",
+] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

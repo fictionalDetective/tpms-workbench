@@ -17,10 +17,15 @@ session reads its last 20 lines and nothing else about history.
 | 2026-12-16 | P0-08 | `.github/workflows/ci.yml` on `windows-latest`: pinned 1.100.1 with both targets, rust-cache keyed on `rust-toolchain.toml`, nextest+cargo-deny via install-action, one step `cargo xtask ci`. Verified: push run success in 45-46s with no annotations; PR #1 carrying a deliberate clippy warning failed with `FAIL clippy` / `gate: FAIL (1 of 6 stages)`, then closed unmerged |
 | 2026-12-16 | repo | `gh` 2.106.1 installed and authed as `fictionalDetective` (keyring, scopes repo+workflow); description and six topics set and read back via API |
 | 2026-12-16 | P0-05 | Decision records `docs/decisions/D-001-rust-first.md`, `D-002-license-policy.md`, `D-003-direct-field-tracing.md`: one page each, alternatives rejected stated. D-003 records the §17.1-17.5 pipeline and its fallback (finer patch grid, never a mesh). §5 vs §9.5 directory discrepancy resolved to `docs/decisions/` and documented |
+| 2026-12-16 | P0-11 | `tpms-app`: eframe/egui 0.38.1 (wgpu ^30, pinned in `[workspace.dependencies]`), menu bar, status bar, About dialog, central placeholder. Verified by Win32 probe on debug and release: 1280x800 client, `WM_GETMINMAXINFO` min track 976x679, resize applied, `WM_CLOSE` exit 0, no console window in release (13.7 MB). `deny` failed on `epaint_default_fonts` (OFL-1.1 + Ubuntu-font-1.0) -> allowed and recorded as D-002 Amendment 1. egui 0.38 API differs from 0.2x: `App::ui`, `egui::Panel` |
 
 ## Open items
 
 - DCO GitHub App must be enabled on the repository by the owner — it is not a workflow
   file, so `CONTRIBUTING.md` is the only thing enforcing sign-off until it is on.
 - Defender exclusions for `target\`, `~\.cargo`, sccache cache - needs an elevated shell.
+- sccache 0.21.0 crashed once (`0xc0000409`) and served a truncated `.rmeta`, which made
+  five crates fail with `only metadata stub found`. Deleting
+  `%LOCALAPPDATA%\Mozilla\sccache` fixed it. Watch for a repeat; a machine-wide
+  `RUSTC_WRAPPER` is set in the user environment, so it affects every Rust build here.
 - WiX v7 installed vs WiX v4 in the guide. Resolve at P0-20, record as a decision.

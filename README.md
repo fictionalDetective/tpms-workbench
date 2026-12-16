@@ -8,9 +8,10 @@ symmetries thereof), the workbench builds a field, traces the level set, fits it
 B-splines, sews a B-rep and writes STEP AP242 — directly from the field, never through
 an intermediate mesh.
 
-**Status: Phase 0, foundation.** The workspace, the gate and the tooling work. Nothing
-renders yet, and there is no installer. Do not expect an application in this tree until
-Phase 1 closes.
+**Status: Phase 0, foundation.** The workspace, the gate and the tooling work, and
+`cargo run -p tpms-app` opens the application shell — a window with a menu bar and a
+status bar. There is no viewport, no geometry and no installer yet, so do not expect a
+working workbench in this tree until Phase 1 closes.
 
 ## Requirements
 
@@ -25,6 +26,8 @@ Phase 1 closes.
 ## Build and check
 
 ```powershell
+cargo run -p tpms-app      # the application shell: window, menu bar, status bar
+
 cargo xtask check          # fmt + clippy + test: the gate
 cargo xtask check --full   # also spdx, deny, doc
 cargo xtask check --quick  # re-run only the stage that failed last time
