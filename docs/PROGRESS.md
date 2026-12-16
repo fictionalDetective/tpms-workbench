@@ -9,7 +9,8 @@ session reads its last 20 lines and nothing else about history.
 | 2026-12-16 | docs | Guide converted to Markdown and split into 47 section files + INDEX; pipeline doc at `docs/pipeline/full.md`; `AGENTS.md`; task cards P0-03..P0-10 |
 | 2026-12-16 | P0-06 | 12-crate workspace, `cargo build --workspace` green; workspace lints (unsafe_code forbid, clippy all+pedantic); clippy `-D warnings` green |
 | 2026-12-16 | P0-03 | `rust-toolchain.toml` (1.100.1), `rustfmt.toml`, `clippy.toml`, `.editorconfig`, `.gitattributes`; `cargo fmt --check` green |
-| 2026-12-16 | P0-04 | `deny.toml` v2: permissive allowlist, advisories, source pinning, wildcard ban. Verified both directions — clean tree exit 0; a GPL-3.0 path crate exits 4 with `error[rejected]` |
+| 2026-12-16 | P0-04 | `deny.toml` v2: permissive allowlist, advisories, source pinning, wildcard ban. Verified both directions - clean tree exit 0; a GPL-3.0 path crate exits 4 with `error[rejected]` |
+| 2026-12-16 | P0-07 | `cargo xtask check` gate: PASS/FAIL per stage, 40-line error cap, full log at `target/xtask/check.log`, exit 1 on failure, `--quick` replays `last-fail.txt`, `--full` adds deny+doc, `ci` alias. 10 tests cover the output contract. Verified: clean tree 5 stages PASS; injected clippy warning to FAIL + exit 1 |
 
 ## Open items
 
