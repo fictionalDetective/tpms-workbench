@@ -61,9 +61,7 @@ impl Stage {
         let cargo = env::var("CARGO").unwrap_or_else(|_| String::from("cargo"));
         let mut cmd = Command::new(cargo);
         match self {
-            Self::Fmt => {
-                cmd.args(["fmt", "--all", "--check"]);
-            }
+            Self::Fmt => return rustfmt(true),
             Self::Clippy => {
                 cmd.args([
                     "clippy",
@@ -100,6 +98,19 @@ enum Mode {
     Full,
 }
 
+/// `cargo fmt --all`, with `--check` for the gate and without it for `xtask fix`.
+///
+/// The gate must never rewrite the tree, so the two callers differ only in this flag.
+fn rustfmt(check: bool) -> Command {
+    let cargo = env::var("CARGO").unwrap_or_else(|_| String::from("cargo"));
+    let mut cmd = Command::new(cargo);
+    cmd.args(["fmt", "--all"]);
+    if check {
+        cmd.arg("--check");
+    }
+    cmd
+}
+
 fn main() -> ExitCode {
     let mut args = env::args().skip(1);
     let Some(command) = args.next() else {
@@ -121,6 +132,20 @@ fn main() -> ExitCode {
                 ExitCode::from(2)
             }
         },
+        "fix" => match rustfmt(false).status() {
+            Ok(status) if status.success() => {
+                println!("PASS fmt (rewritten; run `cargo xtask check` next)");
+                ExitCode::SUCCESS
+            }
+            Ok(_) => {
+                eprintln!("FAIL fmt");
+                ExitCode::from(1)
+            }
+            Err(err) => {
+                eprintln!("could not run cargo: {err}");
+                ExitCode::from(1)
+            }
+        },
         other => {
             if let Some(stage) = Stage::parse(other) {
                 gate_stages(&[stage])
@@ -140,6 +165,7 @@ fn print_usage() {
     println!("  check --quick     re-run only the stage that failed last time");
     println!("  check --full      check + spdx + deny + doc");
     println!("  ci                alias for check --full");
+    println!("  fix               apply rustfmt (the fmt stage only checks)");
     println!("  fmt|clippy|test|spdx|deny|doc   run one stage");
     println!();
     println!("Failures print {HEAD_LINES} lines and are logged to {CHECK_LOG}.");
@@ -188,6 +214,13 @@ fn gate_stages(stages: &[Stage]) -> ExitCode {
     if failures.is_empty() {
         if let Err(err) = clear_last_fail() {
             eprintln!("could not clear {LAST_FAIL}: {err}");
+        }
+        // A stale failure log after a green run is a trap for whoever reads it next:
+        // the point of the file is that its presence means the last run failed.
+        if let Err(err) = fs::remove_file(&log_path)
+            && err.kind() != io::ErrorKind::NotFound
+        {
+            eprintln!("could not remove {}: {err}", log_path.display());
         }
         println!("gate: PASS ({})", plural(stages.len()));
         return ExitCode::SUCCESS;

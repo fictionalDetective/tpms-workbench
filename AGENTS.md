@@ -28,6 +28,7 @@ contested, and then only that one section.
 | Gate | `cargo xtask check` |
 | Quick gate | `cargo xtask check --quick` |
 | Full suite | `cargo xtask check --full` |
+| Format the tree | `cargo xtask fix` (the `fmt` stage only checks) |
 | Golden hashes | `cargo xtask golden` |
 
 Until `xtask` exists (that is task P0-07), the gate is

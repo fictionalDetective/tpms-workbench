@@ -17,6 +17,13 @@ eframe = { version = "0.38.1", default-features = false, features = [
     "persistence",
     "wgpu",
 ] }
+# Dock layout (§27). 0.23.0 is the release that requires egui ^0.38, so it moves with
+# the GUI stack; a version skew here is a compile error, not a silent mismatch.
+egui_dock = { version = "0.23.0", features = ["serde"] }
+# Persistence (P0-12 dock layout, P0-19 settings). `serde` also arrives transitively
+# through the GUI stack; declaring it makes the versions we compile against explicit.
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

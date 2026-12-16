@@ -31,12 +31,14 @@ cargo run -p tpms-app      # the application shell: window, menu bar, status bar
 cargo xtask check          # fmt + clippy + test: the gate
 cargo xtask check --full   # also spdx, deny, doc
 cargo xtask check --quick  # re-run only the stage that failed last time
+cargo xtask fix            # apply rustfmt (the fmt stage only checks)
 cargo xtask check --full; if ($LASTEXITCODE -ne 0) { Get-Content target/xtask/check.log }
 ```
 
 `cargo xtask check` is the only definition of "green". It prints one `PASS`/`FAIL` line
 per stage, caps failures at 40 lines, and writes the full text to
-`target/xtask/check.log`.
+`target/xtask/check.log` only when a stage fails — the file is deleted on a green run, so
+its presence always means the last gate failed.
 
 ## Layout
 
