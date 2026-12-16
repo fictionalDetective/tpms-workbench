@@ -14,6 +14,8 @@ session reads its last 20 lines and nothing else about history.
 | 2026-12-16 | P0-07 | `cargo xtask check` gate: PASS/FAIL per stage, 40-line error cap, full log at `target/xtask/check.log`, exit 1 on failure, `--quick` replays `last-fail.txt`, `--full` adds deny+doc, `ci` alias. 10 tests cover the output contract. Verified: clean tree 5 stages PASS; injected clippy warning to FAIL + exit 1 |
 | 2026-12-16 | P0-09 | `cargo xtask spdx` stage: reads `git ls-files -z`, so only tracked `.rs` files are walked; reports 20 paths max then a count. Verified: header removed from one file -> FAIL naming the path, exit 1 |
 | 2026-12-16 | P0-10 | `xtask/tests/architecture.rs`: allowed local edges enforced as a test, binaries import-banned. Verified: `tpms-step -> tpms-field` fails with "tpms-step must not depend on tpms-field (allowed: tpms-brep)". Parser bug caught by its own tests (`unquote` trimmed quotes before whitespace) |
+| 2026-12-16 | P0-08 | `.github/workflows/ci.yml` on `windows-latest`: pinned 1.100.1 with both targets, rust-cache keyed on `rust-toolchain.toml`, nextest+cargo-deny via install-action, one step `cargo xtask ci`. Verified: push run success in 45-46s with no annotations; PR #1 carrying a deliberate clippy warning failed with `FAIL clippy` / `gate: FAIL (1 of 6 stages)`, then closed unmerged |
+| 2026-12-16 | repo | `gh` 2.106.1 installed and authed as `fictionalDetective` (keyring, scopes repo+workflow); description and six topics set and read back via API |
 
 ## Open items
 
