@@ -11,6 +11,7 @@
 
 mod app;
 mod dock;
+mod theme;
 
 use eframe::egui;
 

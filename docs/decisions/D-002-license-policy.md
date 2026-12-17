@@ -76,3 +76,13 @@ program — but **OFL-1.1 requires the licence text to travel with the fonts**. 
 No other entry changed. The allowlist invokes `unused-allowed-license = "allow"`
 because it is a policy list, not an inventory: it deliberately keeps allowances
 (MPL-2.0 today) that nothing currently uses.
+
+## Amendment 2 — bundled font files (2026-12-16, P0-13)
+
+§31 asks for one bundled UI sans-serif and one monospace. `tpms-app` now embeds Inter
+(variable) and JetBrains Mono (Regular), both `OFL-1.1` (already allowed above). These
+are font files in `crates/tpms-app/assets/fonts/`, not crates, so `cargo deny` never
+sees them; they are listed in the root `NOTICE` with their copyright lines, and their
+licence texts sit beside them. P0-20 must include **four** font licence texts in
+`THIRD-PARTY-LICENSES.html`: Ubuntu-Light and NotoEmoji (Amendment 1) plus Inter and
+JetBrains Mono (this amendment).

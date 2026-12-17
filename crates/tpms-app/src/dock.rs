@@ -142,9 +142,24 @@ impl TabViewer for DockTabs {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab) {
-        ui.heading(tab.title());
-        ui.add_space(4.0);
-        ui.label(tab.placeholder());
+        ui.add_space(crate::theme::space::S);
+        let title = egui::RichText::new(tab.title()).size(match tab {
+            Tab::Viewport => crate::theme::text::TITLE,
+            _ => crate::theme::text::STRONG,
+        });
+        if matches!(tab, Tab::Viewport) {
+            ui.vertical_centered(|ui| {
+                ui.add_space(crate::theme::space::XL);
+                ui.label(title);
+                ui.add_space(crate::theme::space::M);
+                ui.label(tab.placeholder());
+            });
+        } else {
+            ui.label(title);
+            ui.add_space(crate::theme::space::S);
+            ui.label(tab.placeholder());
+            ui.add_space(crate::theme::space::L);
+        }
     }
 }
 

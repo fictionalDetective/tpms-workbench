@@ -10,6 +10,21 @@ under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
 CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 
-Third-party components are not listed here. Their licences are enforced
+Third-party Rust crates are not listed here. Their licences are enforced
 mechanically: `cargo deny check licenses` against the allowlist in `deny.toml`
 fails the build on anything outside it.
+
+Bundled third-party assets (font files compiled into tpms-app), which cargo-deny
+cannot see because they are not crates:
+
+  Inter (variable), UI sans-serif
+    Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
+    Licensed under the SIL Open Font License 1.1.
+    Licence text: crates/tpms-app/assets/fonts/Inter-LICENSE.txt
+    Source: https://github.com/rsms/inter
+
+  JetBrains Mono (Regular), monospace for formulas and logs
+    Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+    Licensed under the SIL Open Font License 1.1.
+    Licence text: crates/tpms-app/assets/fonts/JetBrainsMono-OFL.txt
+    Source: https://github.com/JetBrains/JetBrainsMono
