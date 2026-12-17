@@ -7,6 +7,7 @@ rust-version.workspace = true
 
 [dependencies]
 crash-context.workspace = true
+directories.workspace = true
 eframe.workspace = true
 egui_dock.workspace = true
 minidumper.workspace = true

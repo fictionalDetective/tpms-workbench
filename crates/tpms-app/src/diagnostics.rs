@@ -157,6 +157,15 @@ pub struct LoggingInfo {
     pub crash_monitor: bool,
 }
 
+/// Where the versioned settings file lives and what was found there (P0-19).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SettingsInfo {
+    /// Settings file path as an `%APPDATA%` placeholder, or `-`.
+    pub file: String,
+    /// One-line state from `settings::State::description`.
+    pub state: String,
+}
+
 /// Everything the diagnostics window shows. Captured once, at startup.
 #[derive(Clone, Debug)]
 pub struct Snapshot {
@@ -168,6 +177,8 @@ pub struct Snapshot {
     pub renderer: RendererInfo,
     /// Logging and crash-reporter state.
     pub logging: LoggingInfo,
+    /// Settings file state.
+    pub settings: SettingsInfo,
     /// GPU facts, or `None` when eframe created no wgpu render state.
     pub gpu: Option<GpuInfo>,
 }
@@ -178,12 +189,14 @@ impl Snapshot {
         state: Option<&RenderState>,
         renderer: RendererInfo,
         logging: LoggingInfo,
+        settings: SettingsInfo,
     ) -> Self {
         Self {
             build: BuildInfo::current(),
             system: SystemInfo::current(),
             renderer,
             logging,
+            settings,
             gpu: state.map(GpuInfo::capture),
         }
     }
@@ -205,6 +218,7 @@ impl Snapshot {
         write_system(&mut out, &self.system);
         write_renderer(&mut out, self.renderer, self.software_reason());
         write_logging(&mut out, &self.logging);
+        write_settings(&mut out, &self.settings);
         match &self.gpu {
             Some(gpu) => write_gpu(&mut out, gpu),
             None => out.push_str("GPU\n  not available (no wgpu render state)\n"),
@@ -277,6 +291,13 @@ fn write_logging(out: &mut String, info: &LoggingInfo) {
         "not attached".to_owned()
     };
     field(out, "crash monitor", monitor);
+    out.push('\n');
+}
+
+fn write_settings(out: &mut String, info: &SettingsInfo) {
+    out.push_str("Settings\n");
+    field(out, "file", &info.file);
+    field(out, "state", &info.state);
     out.push('\n');
 }
 
@@ -523,6 +544,13 @@ mod tests {
         }
     }
 
+    fn settings_info() -> SettingsInfo {
+        SettingsInfo {
+            file: "%APPDATA%\\TPMSWorkbench\\config\\settings.json".to_owned(),
+            state: "loaded (version 1)".to_owned(),
+        }
+    }
+
     fn snapshot(gpu: Option<GpuInfo>, renderer: RendererInfo) -> Snapshot {
         Snapshot {
             build: BuildInfo {
@@ -540,6 +568,7 @@ mod tests {
             },
             renderer,
             logging: logging_info(),
+            settings: settings_info(),
             gpu,
         }
     }
@@ -870,11 +899,40 @@ mod tests {
                 "crash monitor: attached (dumps in %LOCALAPPDATA%\\TPMSWorkbench\\crashes)",
             ],
         );
-        // Logging sits between Renderer and GPU so triage reads top to bottom.
+        // Logging and Settings sit between Renderer and GPU so triage reads top to bottom.
         let logging_at = report.find("Logging\n").expect("Logging section");
         let renderer_at = report.find("Renderer\n").expect("Renderer section");
+        let settings_at = report.find("Settings\n").expect("Settings section");
         let gpu_at = report.find("GPU\n").expect("GPU section");
-        assert!(renderer_at < logging_at && logging_at < gpu_at, "{report}");
+        assert!(
+            renderer_at < logging_at && logging_at < settings_at && settings_at < gpu_at,
+            "{report}"
+        );
+    }
+
+    #[test]
+    fn the_report_shows_the_settings_file_and_its_state() {
+        let report = triage_report();
+        assert_fields(
+            &report,
+            &[
+                "file: %APPDATA%\\TPMSWorkbench\\config\\settings.json",
+                "state: loaded (version 1)",
+            ],
+        );
+        let mut snap = snapshot(None, hardware_renderer());
+        snap.settings = SettingsInfo {
+            file: "-".to_owned(),
+            state: "no settings directory; settings are not saved".to_owned(),
+        };
+        let report = snap.report();
+        assert_fields(
+            &report,
+            &[
+                "file: -",
+                "state: no settings directory; settings are not saved",
+            ],
+        );
     }
 
     #[test]
@@ -902,8 +960,8 @@ mod tests {
     #[test]
     fn the_report_collects_no_personal_data() {
         // The static parts of the report must not contain user paths or names. A Windows
-        // user profile path contains `\Users\<name>\AppData\Local`; the log location is
-        // shown as the `%LOCALAPPDATA%` placeholder instead.
+        // user profile path contains `\Users\<name>\AppData\...`; both the log and the
+        // settings locations are shown as `%LOCALAPPDATA%` / `%APPDATA%` placeholders.
         let report = snapshot(None, hardware_renderer()).report();
         let lower = report.to_lowercase();
         for forbidden in ["c:\\", "\\users\\", "appdata\\local", "rohan"] {
@@ -914,6 +972,10 @@ mod tests {
         }
         assert!(
             report.contains("%LOCALAPPDATA%\\TPMSWorkbench\\logs"),
+            "{report}"
+        );
+        assert!(
+            report.contains("%APPDATA%\\TPMSWorkbench\\config\\settings.json"),
             "{report}"
         );
     }

@@ -17,6 +17,7 @@ use egui_dock::DockState;
 use crate::adapter::{self, SoftwareReason};
 use crate::diagnostics;
 use crate::dock::{self, DOCK_KEY, DockTabs, Tab};
+use crate::settings;
 use crate::theme;
 
 /// Shown in the title bar, the About dialog and the status bar.
@@ -47,6 +48,8 @@ pub struct Startup {
     pub active_renderer: adapter::Preference,
     /// Logging and crash-reporter state for the diagnostics report (P0-18).
     pub logging: diagnostics::LoggingInfo,
+    /// The versioned settings file loaded before the window (P0-19).
+    pub settings: settings::Loaded,
 }
 
 /// The application state behind the window.
@@ -62,6 +65,8 @@ pub struct Workbench {
     adapter_info: Option<AdapterInfo>,
     /// Facts shown in Help > Diagnostics, captured once at startup.
     diagnostics: diagnostics::Snapshot,
+    /// The versioned settings file loaded before the window (P0-19).
+    settings: settings::Loaded,
     /// Whether the Diagnostics window is open.
     diagnostics_open: bool,
     /// Whether the report has been copied since the window was opened.
@@ -74,14 +79,25 @@ pub struct Workbench {
 impl Workbench {
     /// Restore the dock layout and preferences, or start from the defaults.
     pub fn new(cc: &eframe::CreationContext<'_>, startup: Startup) -> Self {
-        let saved = cc.storage.and_then(|storage| storage.get_string(DOCK_KEY));
-        let preference = cc
-            .storage
-            .and_then(|storage| storage.get_string(theme::PREFERENCE_KEY))
-            .map_or(theme::Preference::System, |token| {
-                theme::Preference::from_token(&token)
-            });
-        theme::install(&cc.egui_ctx, preference);
+        // P0-19: the versioned settings file is authoritative. When it does not exist yet,
+        // the values eframe's old key/value store wrote are carried over once.
+        let migrating = matches!(startup.settings.state, settings::State::Missing);
+        let theme = if migrating {
+            cc.storage
+                .and_then(|storage| storage.get_string(theme::PREFERENCE_KEY))
+                .map_or_else(
+                    || theme::Preference::from_token(&startup.settings.settings.theme),
+                    |token| theme::Preference::from_token(&token),
+                )
+        } else {
+            theme::Preference::from_token(&startup.settings.settings.theme)
+        };
+        let dock_text = if migrating {
+            cc.storage.and_then(|storage| storage.get_string(DOCK_KEY))
+        } else {
+            startup.settings.settings.dock.clone()
+        };
+        theme::install(&cc.egui_ctx, theme);
         let diagnostics = diagnostics::Snapshot::capture(
             cc.wgpu_render_state.as_ref(),
             diagnostics::RendererInfo {
@@ -90,12 +106,17 @@ impl Workbench {
                 cpu_only: startup.cpu_only,
             },
             startup.logging.clone(),
+            diagnostics::SettingsInfo {
+                file: startup.settings.report_path(),
+                state: startup.settings.state.description(),
+            },
         );
         let adapter_info = diagnostics.gpu.as_ref().map(|gpu| gpu.adapter.clone());
         let renderer = startup.saved_renderer;
+        let settings = startup.settings.clone();
         Self {
-            dock_state: dock::load(saved.as_deref()),
-            theme: preference,
+            dock_state: dock::load(dock_text.as_deref()),
+            theme,
             about_open: false,
             startup,
             renderer,
@@ -104,6 +125,7 @@ impl Workbench {
             diagnostics_open: false,
             diagnostics_copied: false,
             diagnostics_views: 0,
+            settings,
         }
     }
 
@@ -340,14 +362,28 @@ impl eframe::App for Workbench {
         self.diagnostics_window(ui);
     }
 
-    fn save(&mut self, storage: &mut dyn eframe::Storage) {
-        // A serialization failure leaves the previous layout in place instead of
-        // overwriting it with something half-written.
-        if let Some(text) = dock::save(&self.dock_state) {
-            storage.set_string(DOCK_KEY, text);
+    fn save(&mut self, _storage: &mut dyn eframe::Storage) {
+        // Window geometry stays in eframe's own key/value store; the app's preferences are
+        // written to the versioned settings file (P0-19). A newer file is never overwritten.
+        if !self.settings.writable() {
+            return;
         }
-        storage.set_string(theme::PREFERENCE_KEY, self.theme.token().to_owned());
-        storage.set_string(adapter::PREFERENCE_KEY, self.renderer.token().to_owned());
+        let Some(path) = self.settings.path.as_deref() else {
+            return;
+        };
+        let next = settings::Settings {
+            version: settings::SETTINGS_VERSION,
+            theme: self.theme.token().to_owned(),
+            renderer: self.renderer.token().to_owned(),
+            dock: dock::save(&self.dock_state),
+        };
+        if let Err(err) = settings::save(path, &next) {
+            tracing::error!(
+                target: "app",
+                "could not save settings to {}: {err}",
+                path.display()
+            );
+        }
     }
 }
 

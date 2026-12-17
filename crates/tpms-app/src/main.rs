@@ -15,6 +15,7 @@ mod crash;
 mod diagnostics;
 mod dock;
 mod logging;
+mod settings;
 mod theme;
 
 use std::process::Command;
@@ -40,38 +41,7 @@ fn main() -> eframe::Result {
     let log_info = logging::init();
     let reporter =
         crash::Reporter::start(log_info.crash_dir.as_deref(), log_info.run_dir.as_deref());
-    let build = diagnostics::BuildInfo::current();
-    tracing::info!(
-        target: "app",
-        "TPMS Workbench {} ({}) starting, pid {}",
-        build.version,
-        build.build_id(),
-        std::process::id()
-    );
-    match &log_info.log_dir {
-        Some(dir) if log_info.file_logging => {
-            tracing::info!(
-                target: "app",
-                "logging to {} (filter {})",
-                dir.display(),
-                log_info.filter
-            );
-        }
-        _ => tracing::warn!(
-            target: "app",
-            "file logging disabled (filter {})",
-            log_info.filter
-        ),
-    }
-    tracing::info!(
-        target: "app",
-        "crash monitor: {}",
-        if reporter.attached() {
-            "attached"
-        } else {
-            "not attached"
-        }
-    );
+    log_startup(&log_info, &reporter);
 
     // Hidden live check for P0-18: a forced panic must leave a log entry and a .dmp.
     if args.iter().any(|arg| arg == crash::PANIC_TEST_FLAG) {
@@ -84,9 +54,10 @@ fn main() -> eframe::Result {
     }
 
     // The adapter has to be chosen before eframe builds the window, so the renderer
-    // preference is resolved here: `--cpu-only` wins, then the saved setting.
+    // preference is resolved here: `--cpu-only` wins, then the saved setting. The settings
+    // file (P0-19) is read first: the preference has to be known before the wgpu instance.
     let launch = adapter::parse_args(args.iter().cloned());
-    let saved_renderer = adapter::load_preference(app::APP_NAME);
+    let (settings_file, saved_renderer) = load_renderer_preference();
     let active_renderer = adapter::effective(launch.cpu_only, saved_renderer);
     tracing::info!(
         target: "app",
@@ -107,6 +78,7 @@ fn main() -> eframe::Result {
         saved_renderer,
         active_renderer,
         logging: logging_info,
+        settings: settings_file,
     };
 
     let icon = egui::IconData {
@@ -139,6 +111,64 @@ fn main() -> eframe::Result {
         Err(err) => tracing::error!(target: "app", "event loop failed: {err}"),
     }
     result
+}
+
+/// Log the facts every session needs for triage: build identity, log sink, crash monitor.
+fn log_startup(log_info: &logging::Info, reporter: &crash::Reporter) {
+    let build = diagnostics::BuildInfo::current();
+    tracing::info!(
+        target: "app",
+        "TPMS Workbench {} ({}) starting, pid {}",
+        build.version,
+        build.build_id(),
+        std::process::id()
+    );
+    match &log_info.log_dir {
+        Some(dir) if log_info.file_logging => {
+            tracing::info!(
+                target: "app",
+                "logging to {} (filter {})",
+                dir.display(),
+                log_info.filter
+            );
+        }
+        _ => tracing::warn!(
+            target: "app",
+            "file logging disabled (filter {})",
+            log_info.filter
+        ),
+    }
+    tracing::info!(
+        target: "app",
+        "crash monitor: {}",
+        if reporter.attached() {
+            "attached"
+        } else {
+            "not attached"
+        }
+    );
+}
+
+/// Load the versioned settings file (P0-19) and the renderer preference saved in it. On
+/// the first run after P0-19 the preference is carried over from eframe's old key/value
+/// store; a file from a newer version or an unreadable one leaves the default in force.
+fn load_renderer_preference() -> (settings::Loaded, adapter::Preference) {
+    let settings_file = settings::Loaded::open();
+    tracing::info!(
+        target: "app",
+        "settings: {} ({})",
+        settings_file.state.description(),
+        settings_file
+            .path
+            .as_deref()
+            .map_or_else(|| "-".to_owned(), |path| path.display().to_string())
+    );
+    let renderer = if matches!(settings_file.state, settings::State::Missing) {
+        adapter::load_preference(app::APP_NAME)
+    } else {
+        adapter::Preference::from_token(&settings_file.settings.renderer)
+    };
+    (settings_file, renderer)
 }
 
 /// Start a fresh instance of this executable after a renderer preference change.

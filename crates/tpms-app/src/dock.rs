@@ -19,9 +19,9 @@ pub const DOCK_KEY: &str = "dock_state_v1";
 
 /// One dockable panel.
 ///
-/// The variant names are a storage-format contract — `serde` writes them into
-/// `%APPDATA%\TPMS Workbench\data\app.ron`. Renaming a variant is a layout migration,
-/// not a refactor.
+/// The variant names are a storage-format contract — `serde` writes them into the `dock`
+/// field of the settings file (`%APPDATA%\TPMSWorkbench\config\settings.json`). Renaming a
+/// variant is a layout migration, not a refactor.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Tab {
     /// Left: preset, formula, level, thickness, cell size.

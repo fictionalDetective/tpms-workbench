@@ -23,8 +23,11 @@ eframe = { version = "0.38.1", default-features = false, features = [
 # Dock layout (§27). 0.23.0 is the release that requires egui ^0.38, so it moves with
 # the GUI stack; a version skew here is a compile error, not a silent mismatch.
 egui_dock = { version = "0.23.0", features = ["serde"] }
-# Persistence (P0-12 dock layout, P0-19 settings). `serde` also arrives transitively
-# through the GUI stack; declaring it makes the versions we compile against explicit.
+# Settings persistence (P0-19): roaming per-user locations for the versioned settings file
+# under %APPDATA%\TPMSWorkbench\config\settings.json.
+directories = "6.0.0"
+# Dock layout and settings (P0-19). `serde` also arrives transitively through the GUI stack;
+# declaring it makes the versions we compile against explicit.
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0"
 # Windows resources (P0-14): build-script helper that compiles the .rc script (icon,
