@@ -362,10 +362,9 @@ fn select(
     Ok(adapters[index].clone())
 }
 
-/// Startup log line. Until P0-18 installs the rolling log file, stderr is the sink: it
-/// is visible in the debug console and captured whenever the exe's stderr is redirected.
+/// Startup log line, routed into the rolling log file (P0-18).
 fn log(line: &str) {
-    eprintln!("[adapter] {line}");
+    tracing::info!(target: "adapter", "{line}");
 }
 
 /// eframe's key/value file for `app_id` (`<data dir>/app.ron`), if the platform has one.

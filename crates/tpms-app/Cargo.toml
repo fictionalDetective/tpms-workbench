@@ -6,13 +6,18 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+crash-context.workspace = true
 eframe.workspace = true
 egui_dock.workspace = true
+minidumper.workspace = true
 os_info.workspace = true
 pollster.workspace = true
 ron.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
 
 [build-dependencies]
 embed-resource.workspace = true

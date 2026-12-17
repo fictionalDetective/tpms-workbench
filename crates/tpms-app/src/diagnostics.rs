@@ -7,8 +7,9 @@
 //! window or a GPU. The live values come from wgpu's render state via [`Snapshot::capture`];
 //! the build identity comes from `build.rs` through compile-time environment variables.
 //!
-//! Nothing personal is collected: no user name, machine name or file path, so the report
-//! is safe to paste into a public issue.
+//! Nothing personal is collected: no user name, machine name or absolute user path, so
+//! the report is safe to paste into a public issue. The log and crash-dump locations are
+//! shown as `%LOCALAPPDATA%` placeholders.
 
 use std::fmt::{self, Write as _};
 use std::num::NonZeroUsize;
@@ -141,6 +142,21 @@ pub struct RendererInfo {
     pub cpu_only: bool,
 }
 
+/// Logging and crash-reporter state (P0-18), shown in the diagnostics report.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LoggingInfo {
+    /// Log directory as a `%LOCALAPPDATA%` placeholder, or `-` without a data directory.
+    pub log_dir: String,
+    /// Whether the rolling log file is open.
+    pub file_logging: bool,
+    /// Active tracing filter directives (e.g. `info` or the value of `RUST_LOG`).
+    pub filter: String,
+    /// Crash dump directory as a `%LOCALAPPDATA%` placeholder, or `-`.
+    pub crash_dir: String,
+    /// Whether the out-of-process crash monitor is attached.
+    pub crash_monitor: bool,
+}
+
 /// Everything the diagnostics window shows. Captured once, at startup.
 #[derive(Clone, Debug)]
 pub struct Snapshot {
@@ -150,17 +166,24 @@ pub struct Snapshot {
     pub system: SystemInfo,
     /// Renderer preference state.
     pub renderer: RendererInfo,
+    /// Logging and crash-reporter state.
+    pub logging: LoggingInfo,
     /// GPU facts, or `None` when eframe created no wgpu render state.
     pub gpu: Option<GpuInfo>,
 }
 
 impl Snapshot {
     /// Capture the diagnostic facts. `state` is `&CreationContext::wgpu_render_state`.
-    pub fn capture(state: Option<&RenderState>, renderer: RendererInfo) -> Self {
+    pub fn capture(
+        state: Option<&RenderState>,
+        renderer: RendererInfo,
+        logging: LoggingInfo,
+    ) -> Self {
         Self {
             build: BuildInfo::current(),
             system: SystemInfo::current(),
             renderer,
+            logging,
             gpu: state.map(GpuInfo::capture),
         }
     }
@@ -181,6 +204,7 @@ impl Snapshot {
         write_build(&mut out, &self.build);
         write_system(&mut out, &self.system);
         write_renderer(&mut out, self.renderer, self.software_reason());
+        write_logging(&mut out, &self.logging);
         match &self.gpu {
             Some(gpu) => write_gpu(&mut out, gpu),
             None => out.push_str("GPU\n  not available (no wgpu render state)\n"),
@@ -231,6 +255,28 @@ fn write_renderer(
         "software reason",
         software_reason.map_or("-", SoftwareReason::phrase),
     );
+    out.push('\n');
+}
+
+fn write_logging(out: &mut String, info: &LoggingInfo) {
+    out.push_str("Logging\n");
+    let files = if info.file_logging {
+        format!(
+            "enabled (daily rolling, {} files kept)",
+            crate::logging::LOG_FILES_KEPT
+        )
+    } else {
+        "disabled".to_owned()
+    };
+    field(out, "file", files);
+    field(out, "directory", &info.log_dir);
+    field(out, "filter", &info.filter);
+    let monitor = if info.crash_monitor {
+        format!("attached (dumps in {})", info.crash_dir)
+    } else {
+        "not attached".to_owned()
+    };
+    field(out, "crash monitor", monitor);
     out.push('\n');
 }
 
@@ -394,7 +440,7 @@ const fn shader_model_label(model: ShaderModel) -> &'static str {
 
 /// `epoch_secs` as `YYYY-MM-DDTHH:MM:SSZ`. Pure, so the civil-date conversion is tested
 /// against known timestamps.
-fn format_utc(epoch_secs: u64) -> String {
+pub(crate) fn format_utc(epoch_secs: u64) -> String {
     let days = i64::try_from(epoch_secs / 86_400).unwrap_or(i64::MAX);
     let time = epoch_secs % 86_400;
     let (hours, minutes, seconds) = (time / 3_600, (time % 3_600) / 60, time % 60);
@@ -467,6 +513,16 @@ mod tests {
         }
     }
 
+    fn logging_info() -> LoggingInfo {
+        LoggingInfo {
+            log_dir: "%LOCALAPPDATA%\\TPMSWorkbench\\logs".to_owned(),
+            file_logging: true,
+            filter: "info".to_owned(),
+            crash_dir: "%LOCALAPPDATA%\\TPMSWorkbench\\crashes".to_owned(),
+            crash_monitor: true,
+        }
+    }
+
     fn snapshot(gpu: Option<GpuInfo>, renderer: RendererInfo) -> Snapshot {
         Snapshot {
             build: BuildInfo {
@@ -483,6 +539,7 @@ mod tests {
                 logical_cpus: 8,
             },
             renderer,
+            logging: logging_info(),
             gpu,
         }
     }
@@ -802,15 +859,62 @@ mod tests {
     }
 
     #[test]
+    fn the_report_shows_logging_and_crash_reporter_state() {
+        let report = triage_report();
+        assert_fields(
+            &report,
+            &[
+                "file: enabled (daily rolling, 7 files kept)",
+                "directory: %LOCALAPPDATA%\\TPMSWorkbench\\logs",
+                "filter: info",
+                "crash monitor: attached (dumps in %LOCALAPPDATA%\\TPMSWorkbench\\crashes)",
+            ],
+        );
+        // Logging sits between Renderer and GPU so triage reads top to bottom.
+        let logging_at = report.find("Logging\n").expect("Logging section");
+        let renderer_at = report.find("Renderer\n").expect("Renderer section");
+        let gpu_at = report.find("GPU\n").expect("GPU section");
+        assert!(renderer_at < logging_at && logging_at < gpu_at, "{report}");
+    }
+
+    #[test]
+    fn disabled_logging_and_a_missing_monitor_are_reported_plainly() {
+        let mut snap = snapshot(None, hardware_renderer());
+        snap.logging = LoggingInfo {
+            log_dir: "-".to_owned(),
+            file_logging: false,
+            filter: "tpms_app=debug".to_owned(),
+            crash_dir: "-".to_owned(),
+            crash_monitor: false,
+        };
+        let report = snap.report();
+        assert_fields(
+            &report,
+            &[
+                "file: disabled",
+                "directory: -",
+                "filter: tpms_app=debug",
+                "crash monitor: not attached",
+            ],
+        );
+    }
+
+    #[test]
     fn the_report_collects_no_personal_data() {
-        // The static parts of the report must not contain paths or user names.
+        // The static parts of the report must not contain user paths or names. A Windows
+        // user profile path contains `\Users\<name>\AppData\Local`; the log location is
+        // shown as the `%LOCALAPPDATA%` placeholder instead.
         let report = snapshot(None, hardware_renderer()).report();
         let lower = report.to_lowercase();
-        for forbidden in ["c:\\", "users", "appdata", "rohan"] {
+        for forbidden in ["c:\\", "\\users\\", "appdata\\local", "rohan"] {
             assert!(
                 !lower.contains(forbidden),
                 "report contains {forbidden:?}:\n{report}"
             );
         }
+        assert!(
+            report.contains("%LOCALAPPDATA%\\TPMSWorkbench\\logs"),
+            "{report}"
+        );
     }
 }

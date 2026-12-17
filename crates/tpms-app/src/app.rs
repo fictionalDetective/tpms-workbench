@@ -37,7 +37,7 @@ pub fn take_restart_request() -> bool {
 }
 
 /// What `main` decided before eframe created the window or the app.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Startup {
     /// `--cpu-only` was passed for this run.
     pub cpu_only: bool,
@@ -45,6 +45,8 @@ pub struct Startup {
     pub saved_renderer: adapter::Preference,
     /// The preference the adapter was actually chosen with (`--cpu-only` included).
     pub active_renderer: adapter::Preference,
+    /// Logging and crash-reporter state for the diagnostics report (P0-18).
+    pub logging: diagnostics::LoggingInfo,
 }
 
 /// The application state behind the window.
@@ -87,14 +89,16 @@ impl Workbench {
                 active: startup.active_renderer,
                 cpu_only: startup.cpu_only,
             },
+            startup.logging.clone(),
         );
         let adapter_info = diagnostics.gpu.as_ref().map(|gpu| gpu.adapter.clone());
+        let renderer = startup.saved_renderer;
         Self {
             dock_state: dock::load(saved.as_deref()),
             theme: preference,
             about_open: false,
             startup,
-            renderer: startup.saved_renderer,
+            renderer,
             adapter_info,
             diagnostics,
             diagnostics_open: false,
@@ -176,6 +180,11 @@ impl Workbench {
                     } else if self.renderer != self.startup.active_renderer {
                         ui.label("Restart to apply the new renderer.");
                         if ui.button("Restart now").clicked() {
+                            tracing::info!(
+                                target: "app",
+                                "renderer preference changed to {}; restarting",
+                                self.renderer.token()
+                            );
                             request_restart();
                             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                         }
