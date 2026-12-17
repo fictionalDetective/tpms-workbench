@@ -27,6 +27,13 @@ serde_json = "1.0"
 # Windows resources (P0-14): build-script helper that compiles the .rc script (icon,
 # manifest, version info) with the Windows SDK's rc.exe.
 embed-resource = "3.0.12"
+# Blocking on wgpu's async adapter enumeration (P0-16). Already in the tree via eframe;
+# declared directly because `adapter.rs` calls it.
+pollster = "1.0.3"
+# eframe's persisted key/value file (P0-16). The renderer preference must be read before
+# the window exists, so the store is parsed directly. Already in the tree via eframe's
+# persistence feature.
+ron = "0.12.3"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

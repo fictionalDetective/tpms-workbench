@@ -66,7 +66,7 @@ pub const BORDER_WIDTH: f32 = 1.0;
     clippy::cast_possible_truncation,
     reason = "grid steps are whole pixels"
 )]
-fn margin(step: f32) -> i8 {
+pub(crate) fn margin(step: f32) -> i8 {
     step as i8
 }
 
@@ -196,6 +196,15 @@ impl Palette {
             "surface_raised" => self.surface_raised,
             other => panic!("unknown backdrop {other}"),
         }
+    }
+}
+
+/// The palette egui resolved for the current frame (dark or light).
+pub fn active_palette(ctx: &egui::Context) -> Palette {
+    if ctx.theme() == egui::Theme::Dark {
+        Palette::DARK
+    } else {
+        Palette::LIGHT
     }
 }
 

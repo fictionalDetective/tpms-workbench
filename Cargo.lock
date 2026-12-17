@@ -2192,6 +2192,8 @@ dependencies = [
  "eframe",
  "egui_dock",
  "embed-resource",
+ "pollster",
+ "ron",
  "serde",
  "serde_json",
 ]

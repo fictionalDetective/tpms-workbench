@@ -2,41 +2,96 @@
 
 //! The application shell: menu bar, status bar and the dock area between them.
 //!
-//! P0-11 built the window, P0-12 fills it with the §27 panel arrangement and remembers
-//! it. There is still nothing to compute: every panel is a placeholder that names the
-//! task which will give it content.
+//! P0-11 built the window, P0-12 fills it with the 27 panel arrangement and remembers
+//! it, P0-13 adds the design tokens and theme, P0-16 chooses the wgpu adapter and shows
+//! a banner when the session runs on the software rasterizer. There is still nothing to
+//! compute: every panel is a placeholder that names the task which will give it content.
+
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use eframe::egui;
+use eframe::wgpu::AdapterInfo;
 use egui_dock::DockState;
 
+use crate::adapter::{self, SoftwareReason};
 use crate::dock::{self, DOCK_KEY, DockTabs, Tab};
-use crate::theme::{self, Preference};
+use crate::theme;
 
 /// Shown in the title bar, the About dialog and the status bar.
 pub const APP_NAME: &str = "TPMS Workbench";
+
+/// Set when the user asks for a restart with a changed renderer preference. `main` reads
+/// it after `eframe::run_native` returns (storage saved, window destroyed) and relaunches.
+static RESTART_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+/// Ask `main` to relaunch the process once the window has closed.
+pub fn request_restart() {
+    RESTART_REQUESTED.store(true, Ordering::SeqCst);
+}
+
+/// Take the restart request, clearing it.
+pub fn take_restart_request() -> bool {
+    RESTART_REQUESTED.swap(false, Ordering::SeqCst)
+}
+
+/// What `main` decided before eframe created the window or the app.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Startup {
+    /// `--cpu-only` was passed for this run.
+    pub cpu_only: bool,
+    /// The renderer preference found in storage (what the Renderer menu edits).
+    pub saved_renderer: adapter::Preference,
+    /// The preference the adapter was actually chosen with (`--cpu-only` included).
+    pub active_renderer: adapter::Preference,
+}
 
 /// The application state behind the window.
 #[derive(Debug)]
 pub struct Workbench {
     dock_state: DockState<Tab>,
-    theme: Preference,
+    theme: theme::Preference,
     about_open: bool,
+    startup: Startup,
+    /// Renderer preference being edited; saved on exit and applied on the next launch.
+    renderer: adapter::Preference,
+    /// The adapter wgpu is actually rendering with (name, backend, device type, driver).
+    adapter_info: Option<AdapterInfo>,
 }
 
 impl Workbench {
-    /// Restore the dock layout and theme preference, or start from the defaults.
-    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    /// Restore the dock layout and preferences, or start from the defaults.
+    pub fn new(cc: &eframe::CreationContext<'_>, startup: Startup) -> Self {
         let saved = cc.storage.and_then(|storage| storage.get_string(DOCK_KEY));
         let preference = cc
             .storage
             .and_then(|storage| storage.get_string(theme::PREFERENCE_KEY))
-            .map_or(Preference::System, |token| Preference::from_token(&token));
+            .map_or(theme::Preference::System, |token| {
+                theme::Preference::from_token(&token)
+            });
         theme::install(&cc.egui_ctx, preference);
+        let adapter_info = cc
+            .wgpu_render_state
+            .as_ref()
+            .map(|state| state.adapter.get_info());
         Self {
             dock_state: dock::load(saved.as_deref()),
             theme: preference,
             about_open: false,
+            startup,
+            renderer: startup.saved_renderer,
+            adapter_info,
         }
+    }
+
+    /// Why this session is on the software adapter, if it is.
+    fn software_reason(&self) -> Option<(SoftwareReason, &AdapterInfo)> {
+        let info = self.adapter_info.as_ref()?;
+        adapter::software_reason(
+            self.startup.active_renderer,
+            info.device_type,
+            self.startup.cpu_only,
+        )
+        .map(|reason| (reason, info))
     }
 
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
@@ -69,7 +124,11 @@ impl Workbench {
                 });
 
                 ui.menu_button("Theme", |ui| {
-                    for preference in [Preference::System, Preference::Light, Preference::Dark] {
+                    for preference in [
+                        theme::Preference::System,
+                        theme::Preference::Light,
+                        theme::Preference::Dark,
+                    ] {
                         if ui
                             .radio(self.theme == preference, preference.label())
                             .clicked()
@@ -81,6 +140,37 @@ impl Workbench {
                     }
                 });
 
+                ui.menu_button("Renderer", |ui| {
+                    for preference in adapter::Preference::ALL {
+                        if ui
+                            .radio(self.renderer == preference, preference.label())
+                            .clicked()
+                        {
+                            self.renderer = preference;
+                            ui.close();
+                        }
+                    }
+                    ui.separator();
+                    if self.startup.cpu_only {
+                        ui.label("--cpu-only overrides the saved setting for this run.");
+                    } else if self.renderer != self.startup.active_renderer {
+                        ui.label("Restart to apply the new renderer.");
+                        if ui.button("Restart now").clicked() {
+                            request_restart();
+                            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    }
+                    if let Some(info) = &self.adapter_info {
+                        ui.separator();
+                        ui.small(format!(
+                            "Active: {} - {} - {}",
+                            info.name,
+                            adapter::backend_label(info.backend),
+                            adapter::device_type_label(info.device_type)
+                        ));
+                    }
+                });
+
                 ui.menu_button("Help", |ui| {
                     if ui.button("About").clicked() {
                         self.about_open = true;
@@ -89,6 +179,34 @@ impl Workbench {
                 });
             });
         });
+    }
+
+    /// Non-blocking strip shown while the session renders on the software adapter.
+    fn software_banner(&self, ui: &mut egui::Ui) {
+        let Some((reason, info)) = self.software_reason() else {
+            return;
+        };
+        let palette = theme::active_palette(ui.ctx());
+        egui::Panel::top("software_banner")
+            .frame(
+                egui::Frame::new()
+                    .fill(palette.surface_raised)
+                    .inner_margin(theme::margin(theme::space::M)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(
+                        egui::RichText::new("Software rendering")
+                            .strong()
+                            .color(palette.warning),
+                    );
+                    ui.label(adapter::software_banner_text(
+                        reason,
+                        &info.name,
+                        info.backend,
+                    ));
+                });
+            });
     }
 
     fn status_bar(ui: &mut egui::Ui) {
@@ -134,6 +252,7 @@ impl Workbench {
 impl eframe::App for Workbench {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.menu_bar(ui);
+        self.software_banner(ui);
         Self::status_bar(ui);
         self.dock_area(ui);
         self.about_window(ui);
@@ -146,6 +265,7 @@ impl eframe::App for Workbench {
             storage.set_string(DOCK_KEY, text);
         }
         storage.set_string(theme::PREFERENCE_KEY, self.theme.token().to_owned());
+        storage.set_string(adapter::PREFERENCE_KEY, self.renderer.token().to_owned());
     }
 }
 
@@ -163,5 +283,13 @@ mod tests {
         let line = status_line();
         assert!(line.contains(APP_NAME), "{line}");
         assert!(line.contains("Phase 0"), "{line}");
+    }
+
+    #[test]
+    fn the_restart_request_is_consumed_once() {
+        assert!(!take_restart_request());
+        request_restart();
+        assert!(take_restart_request());
+        assert!(!take_restart_request());
     }
 }
