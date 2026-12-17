@@ -4,8 +4,9 @@
 //!
 //! P0-11 built the window, P0-12 fills it with the 27 panel arrangement and remembers
 //! it, P0-13 adds the design tokens and theme, P0-16 chooses the wgpu adapter and shows
-//! a banner when the session runs on the software rasterizer. There is still nothing to
-//! compute: every panel is a placeholder that names the task which will give it content.
+//! a banner when the session runs on the software rasterizer, P0-17 adds the diagnostics
+//! window under Help. There is still nothing to compute: every dock panel is a
+//! placeholder that names the task which will give it content.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -14,6 +15,7 @@ use eframe::wgpu::AdapterInfo;
 use egui_dock::DockState;
 
 use crate::adapter::{self, SoftwareReason};
+use crate::diagnostics;
 use crate::dock::{self, DOCK_KEY, DockTabs, Tab};
 use crate::theme;
 
@@ -56,6 +58,15 @@ pub struct Workbench {
     renderer: adapter::Preference,
     /// The adapter wgpu is actually rendering with (name, backend, device type, driver).
     adapter_info: Option<AdapterInfo>,
+    /// Facts shown in Help > Diagnostics, captured once at startup.
+    diagnostics: diagnostics::Snapshot,
+    /// Whether the Diagnostics window is open.
+    diagnostics_open: bool,
+    /// Whether the report has been copied since the window was opened.
+    diagnostics_copied: bool,
+    /// Incremented each time the window is opened, so its scroll area starts at the top
+    /// rather than where egui remembered it from the previous opening.
+    diagnostics_views: u64,
 }
 
 impl Workbench {
@@ -69,10 +80,15 @@ impl Workbench {
                 theme::Preference::from_token(&token)
             });
         theme::install(&cc.egui_ctx, preference);
-        let adapter_info = cc
-            .wgpu_render_state
-            .as_ref()
-            .map(|state| state.adapter.get_info());
+        let diagnostics = diagnostics::Snapshot::capture(
+            cc.wgpu_render_state.as_ref(),
+            diagnostics::RendererInfo {
+                saved: startup.saved_renderer,
+                active: startup.active_renderer,
+                cpu_only: startup.cpu_only,
+            },
+        );
+        let adapter_info = diagnostics.gpu.as_ref().map(|gpu| gpu.adapter.clone());
         Self {
             dock_state: dock::load(saved.as_deref()),
             theme: preference,
@@ -80,6 +96,10 @@ impl Workbench {
             startup,
             renderer: startup.saved_renderer,
             adapter_info,
+            diagnostics,
+            diagnostics_open: false,
+            diagnostics_copied: false,
+            diagnostics_views: 0,
         }
     }
 
@@ -172,6 +192,12 @@ impl Workbench {
                 });
 
                 ui.menu_button("Help", |ui| {
+                    if ui.button("Diagnostics").clicked() {
+                        self.diagnostics_open = true;
+                        self.diagnostics_copied = false;
+                        self.diagnostics_views = self.diagnostics_views.wrapping_add(1);
+                        ui.close();
+                    }
                     if ui.button("About").clicked() {
                         self.about_open = true;
                         ui.close();
@@ -247,6 +273,52 @@ impl Workbench {
                 ui.label("Apache-2.0, no warranty.");
             });
     }
+
+    /// Help > Diagnostics: the triage report with a button that copies it to the clipboard.
+    fn diagnostics_window(&mut self, ui: &mut egui::Ui) {
+        if !self.diagnostics_open {
+            return;
+        }
+        let ctx = ui.ctx().clone();
+        let mut open = self.diagnostics_open;
+        egui::Window::new("Diagnostics")
+            .open(&mut open)
+            .resizable(true)
+            .collapsible(false)
+            .default_size([760.0, 560.0])
+            .min_size([420.0, 260.0])
+            .show(&ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if ui.button("Copy to clipboard").clicked() {
+                        ui.ctx().copy_text(self.diagnostics.report());
+                        self.diagnostics_copied = true;
+                    }
+                    if self.diagnostics_copied {
+                        let palette = theme::active_palette(ui.ctx());
+                        ui.label(egui::RichText::new("Copied to clipboard").color(palette.success));
+                    }
+                });
+                ui.add_space(theme::space::S);
+                ui.separator();
+                ui.add_space(theme::space::S);
+                egui::ScrollArea::both()
+                    .id_salt(("diagnostics_report", self.diagnostics_views))
+                    .auto_shrink([false; 2])
+                    .show(ui, |ui| {
+                        ui.add(
+                            egui::Label::new(egui::RichText::new(self.diagnostics.report()).font(
+                                egui::FontId::new(theme::text::SMALL, egui::FontFamily::Monospace),
+                            ))
+                            .selectable(true)
+                            .wrap(),
+                        );
+                    });
+            });
+        self.diagnostics_open = open;
+        if !open {
+            self.diagnostics_copied = false;
+        }
+    }
 }
 
 impl eframe::App for Workbench {
@@ -256,6 +328,7 @@ impl eframe::App for Workbench {
         Self::status_bar(ui);
         self.dock_area(ui);
         self.about_window(ui);
+        self.diagnostics_window(ui);
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {

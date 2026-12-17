@@ -7,10 +7,15 @@
 //! The resource script is generated into `OUT_DIR` so that the version fields come from
 //! `CARGO_PKG_VERSION` and cannot drift from the crate. On non-Windows targets
 //! `embed-resource` does nothing.
+//!
+//! It also emits the build identity (`TPMS_BUILD_*`, `TPMS_RUSTC`) that the diagnostics
+//! panel (P0-17) shows, so a report pasted into an issue names the exact executable.
 
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Human-readable product name, shared with the manifest and the About dialog.
 const PRODUCT_NAME: &str = "TPMS Workbench";
@@ -22,8 +27,10 @@ fn main() {
         println!("cargo:rerun-if-changed={file}");
     }
     println!("cargo:rerun-if-env-changed=CARGO_PKG_VERSION");
+    println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
 
     let manifest_dir = PathBuf::from(env("CARGO_MANIFEST_DIR"));
+    emit_build_identity(&manifest_dir);
     let out_dir = PathBuf::from(env("OUT_DIR"));
     let version = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| String::from("0.0.0"));
 
@@ -38,6 +45,75 @@ fn main() {
 
 fn env(name: &str) -> String {
     env::var(name).unwrap_or_else(|_| panic!("{name} is set by Cargo during the build"))
+}
+
+/// Emit the build identity the diagnostics panel reports. A missing `git`, a detached or
+/// shallow checkout, and an unset `SOURCE_DATE_EPOCH` all degrade to an honest
+/// `unknown`/empty value rather than failing the build.
+fn emit_build_identity(manifest_dir: &Path) {
+    println!("cargo:rustc-env=TPMS_BUILD_PROFILE={}", env("PROFILE"));
+    println!("cargo:rustc-env=TPMS_BUILD_TARGET={}", env("TARGET"));
+
+    let commit = git(manifest_dir, &["rev-parse", "--short=9", "HEAD"])
+        .filter(|hash| !hash.is_empty())
+        .unwrap_or_else(|| String::from("unknown"));
+    let dirty = git(manifest_dir, &["status", "--porcelain"]).is_some_and(|out| !out.is_empty());
+    let commit = if dirty && commit != "unknown" {
+        format!("{commit}-dirty")
+    } else {
+        commit
+    };
+    println!("cargo:rustc-env=TPMS_BUILD_COMMIT={commit}");
+
+    // `SOURCE_DATE_EPOCH` makes the embedded time reproducible; otherwise it is "now".
+    let epoch = env::var("SOURCE_DATE_EPOCH")
+        .ok()
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .or_else(|| {
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .ok()
+                .map(|since| since.as_secs())
+        });
+    println!(
+        "cargo:rustc-env=TPMS_BUILD_EPOCH={}",
+        epoch.map_or_else(String::new, |secs| secs.to_string())
+    );
+
+    let rustc = env::var("RUSTC")
+        .ok()
+        .and_then(|rustc| Command::new(rustc).arg("--version").output().ok())
+        .filter(|output| output.status.success())
+        .map_or_else(
+            || String::from("unknown"),
+            |output| String::from_utf8_lossy(&output.stdout).trim().to_owned(),
+        );
+    println!("cargo:rustc-env=TPMS_RUSTC={rustc}");
+
+    // Re-run when the checkout changes, so the embedded commit is never stale.
+    for name in ["HEAD", "index"] {
+        if let Some(path) = git(manifest_dir, &["rev-parse", "--git-path", name]) {
+            println!("cargo:rerun-if-changed={path}");
+        }
+    }
+    if let Some(branch) = git(manifest_dir, &["symbolic-ref", "-q", "HEAD"])
+        && let Some(path) = git(manifest_dir, &["rev-parse", "--git-path", &branch])
+    {
+        println!("cargo:rerun-if-changed={path}");
+    }
+}
+
+/// Run `git` in `dir` and return trimmed stdout, or `None` when git is absent or fails.
+fn git(dir: &Path, args: &[&str]) -> Option<String> {
+    let output = Command::new("git")
+        .args(args)
+        .current_dir(dir)
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    Some(String::from_utf8_lossy(&output.stdout).trim().to_owned())
 }
 
 /// Resource paths in a `.rc` file use forward slashes in quoted strings.

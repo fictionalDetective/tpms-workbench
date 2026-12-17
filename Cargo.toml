@@ -13,6 +13,9 @@ rust-version = "1.100"
 # GUI stack: upgraded together (§8). eframe 0.38.1 requires wgpu ^30, so a direct
 # `wgpu = "31"` pin would conflict with egui-wgpu.
 eframe = { version = "0.38.1", default-features = false, features = [
+    # Real OS clipboard (P0-17): without it egui-winit only has an in-process fallback,
+    # so "Copy to clipboard" would look like it worked and leave the clipboard untouched.
+    "clipboard",
     "default_fonts",
     "persistence",
     "wgpu",
@@ -34,6 +37,9 @@ pollster = "1.0.3"
 # the window exists, so the store is parsed directly. Already in the tree via eframe's
 # persistence feature.
 ron = "0.12.3"
+# OS name and version for the diagnostics panel (P0-17). Safe wrapper over the platform
+# version APIs; no default features, the serde one is not needed.
+os_info = { version = "3.15.0", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

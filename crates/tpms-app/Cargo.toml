@@ -8,6 +8,7 @@ rust-version.workspace = true
 [dependencies]
 eframe.workspace = true
 egui_dock.workspace = true
+os_info.workspace = true
 pollster.workspace = true
 ron.workspace = true
 serde.workspace = true

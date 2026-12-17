@@ -11,6 +11,7 @@
 
 mod adapter;
 mod app;
+mod diagnostics;
 mod dock;
 mod theme;
 
