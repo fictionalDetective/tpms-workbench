@@ -1,3 +1,10 @@
 # `cargo xtask <command>` is the project's build automation entry point.
 [alias]
 xtask = "run --package xtask --"
+
+# Static C runtime (P0-15). The release exe must launch on a machine without the VC++
+# redistributable, so the MSVC CRT (libcmt, libvcruntime, libucrt) is linked in rather
+# than imported from VCRUNTIME140.dll / MSVCP140.dll / ucrtbase.dll. This applies to
+# every binary for the target, including debug builds and xtask itself.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
