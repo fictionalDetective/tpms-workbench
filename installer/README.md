@@ -92,9 +92,12 @@ install (`msiexec /a`) extracts the payload without touching the machine.
 
 ## Live install/uninstall (needs an elevated shell)
 
+PowerShell (use `%TEMP%` instead of `$env:TEMP` in cmd.exe; `%TEMP%` is passed literally
+by pwsh, which makes msiexec fail with "Error Opening Installation Log File"):
+
 ```
-msiexec /i target\dist\TPMS-Workbench-<version>-x64.msi /l*v %TEMP%\tpms-install.log
-msiexec /x target\dist\TPMS-Workbench-<version>-x64.msi /l*v %TEMP%\tpms-uninstall.log
+msiexec /i "target\dist\TPMS-Workbench-<version>-x64.msi" /l*v "$env:TEMP\tpms-install.log"
+msiexec /x "target\dist\TPMS-Workbench-<version>-x64.msi" /l*v "$env:TEMP\tpms-uninstall.log"
 ```
 
 Then check: Apps and Features entry, Start Menu shortcut, `.tpms` association
