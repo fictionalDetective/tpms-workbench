@@ -146,6 +146,7 @@ fn main() -> ExitCode {
                 ExitCode::from(1)
             }
         },
+        "dist" => dist(&flags),
         other => {
             if let Some(stage) = Stage::parse(other) {
                 gate_stages(&[stage])
@@ -166,9 +167,343 @@ fn print_usage() {
     println!("  check --full      check + spdx + deny + doc");
     println!("  ci                alias for check --full");
     println!("  fix               apply rustfmt (the fmt stage only checks)");
+    println!(
+        "  dist [--version X.Y.Z]   release build + staged files + MSI + portable ZIP (P0-20)"
+    );
     println!("  fmt|clippy|test|spdx|deny|doc   run one stage");
     println!();
     println!("Failures print {HEAD_LINES} lines and are logged to {CHECK_LOG}.");
+}
+
+// ---------------------------------------------------------------------------
+// `cargo xtask dist` (P0-20): release binary, staged files, MSI, portable ZIP.
+//
+// Outputs (all under target/dist/, which is git-ignored):
+//   THIRD-PARTY-LICENSES.html
+//   TPMS-Workbench-<version>-x64/              staged files (the portable folder)
+//   TPMS-Workbench-<version>-x64.msi           WiX v7 installer
+//   TPMS-Workbench-<version>-x64-portable.zip  the staged folder zipped
+// ---------------------------------------------------------------------------
+
+const APP_MANIFEST: &str = "crates/tpms-app/Cargo.toml";
+const DIST_DIR: &str = "target/dist";
+const FONT_MARKER: &str = "<!-- FONT-LICENCE-TEXTS -->";
+/// The four font licence texts D-002 requires in `THIRD-PARTY-LICENSES.html`:
+/// `Ubuntu-Light` and `NotoEmoji` (epaint default fonts) plus `Inter` and
+/// `JetBrains Mono`.
+const FONT_LICENCES: [(&str, &str); 4] = [
+    (
+        "Ubuntu Light (Ubuntu Font Licence 1.0) - egui default font",
+        "crates/tpms-app/assets/fonts/Ubuntu-Light-UFL.txt",
+    ),
+    (
+        "Noto Emoji (SIL Open Font License 1.1) - egui default font",
+        "crates/tpms-app/assets/fonts/NotoEmoji-OFL.txt",
+    ),
+    (
+        "Inter (SIL Open Font License 1.1)",
+        "crates/tpms-app/assets/fonts/Inter-LICENSE.txt",
+    ),
+    (
+        "JetBrains Mono (SIL Open Font License 1.1)",
+        "crates/tpms-app/assets/fonts/JetBrainsMono-OFL.txt",
+    ),
+];
+
+fn cargo() -> String {
+    env::var("CARGO").unwrap_or_else(|_| String::from("cargo"))
+}
+
+fn workspace_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
+}
+
+fn dist(flags: &[String]) -> ExitCode {
+    match run_dist(flags) {
+        Ok(()) => {
+            println!("dist: PASS");
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("dist: FAIL");
+            for line in message.lines() {
+                eprintln!("  {line}");
+            }
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn run_dist(flags: &[String]) -> Result<(), String> {
+    let root = workspace_root();
+    let version = dist_version(&root, flags)?;
+    let dist_dir = root.join(DIST_DIR);
+    let staging = dist_dir.join(format!("TPMS-Workbench-{version}-x64"));
+    let msi = dist_dir.join(format!("TPMS-Workbench-{version}-x64.msi"));
+    let zip = dist_dir.join(format!("TPMS-Workbench-{version}-x64-portable.zip"));
+    let html = dist_dir.join("THIRD-PARTY-LICENSES.html");
+    fs::create_dir_all(&dist_dir)
+        .map_err(|err| format!("cannot create {}: {err}", dist_dir.display()))?;
+
+    println!("== building tpms-app (release)");
+    let mut build = Command::new(cargo());
+    build
+        .args(["build", "--release", "--locked", "-p", "tpms-app"])
+        .current_dir(&root);
+    run_visible(&mut build, "cargo build --release")?;
+
+    println!("== staging files in {}", staging.display());
+    if staging.exists() {
+        fs::remove_dir_all(&staging)
+            .map_err(|err| format!("cannot clear {}: {err}", staging.display()))?;
+    }
+    fs::create_dir_all(&staging)
+        .map_err(|err| format!("cannot create {}: {err}", staging.display()))?;
+    copy_into(
+        &root.join("target/release/tpms-app.exe"),
+        &staging.join("tpms-app.exe"),
+    )?;
+    for doc in ["LICENSE", "NOTICE"] {
+        copy_into(&root.join(doc), &staging.join(doc))?;
+    }
+
+    println!("== generating THIRD-PARTY-LICENSES.html (cargo-about + 4 font licences)");
+    generate_licences(&root, &html)?;
+    copy_into(&html, &staging.join("THIRD-PARTY-LICENSES.html"))?;
+
+    println!("== building MSI with WiX");
+    build_msi(&root, &version, &staging, &msi)?;
+
+    println!("== packing portable ZIP");
+    make_zip(&staging, &zip)?;
+
+    for (label, path) in [
+        ("THIRD-PARTY-LICENSES.html", &html),
+        ("staged folder", &staging),
+        ("MSI", &msi),
+        ("portable ZIP", &zip),
+    ] {
+        println!("   {label}: {}", display_from(&root, path));
+    }
+    Ok(())
+}
+
+/// `--version X.Y.Z` overrides the version from `tpms-app`'s manifest (used by the
+/// upgrade/downgrade tests in P0-23, which need two MSIs that differ only in version).
+fn dist_version(root: &Path, flags: &[String]) -> Result<String, String> {
+    let mut override_version: Option<String> = None;
+    let mut iter = flags.iter();
+    while let Some(flag) = iter.next() {
+        match flag.as_str() {
+            "--version" => {
+                let value = iter
+                    .next()
+                    .ok_or_else(|| String::from("--version needs a value, e.g. --version 0.1.0"))?;
+                override_version = Some(value.clone());
+            }
+            other => return Err(format!("unknown flag: {other}")),
+        }
+    }
+    let version = if let Some(value) = override_version {
+        value
+    } else {
+        let text = fs::read_to_string(root.join(APP_MANIFEST))
+            .map_err(|err| format!("cannot read {APP_MANIFEST}: {err}"))?;
+        parse_manifest_version(&text)
+            .ok_or_else(|| format!("no [package] version in {APP_MANIFEST}"))?
+    };
+    validate_msi_version(&version)?;
+    Ok(version)
+}
+
+fn parse_manifest_version(manifest: &str) -> Option<String> {
+    let mut in_package = false;
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_package = line == "[package]";
+            continue;
+        }
+        if !in_package || line.starts_with('#') {
+            continue;
+        }
+        if let Some((key, value)) = line.split_once('=')
+            && key.trim() == "version"
+        {
+            return Some(String::from(value.trim().trim_matches('"')));
+        }
+    }
+    None
+}
+
+/// Windows Installer `ProductVersion` is 1-3 dot-separated numbers: major and minor
+/// at most 255, build at most 65535.
+fn validate_msi_version(version: &str) -> Result<(), String> {
+    let fields: Vec<&str> = version.split('.').collect();
+    let limits = [255_u32, 255, 65_535];
+    if fields.is_empty() || fields.len() > limits.len() {
+        return Err(format!(
+            "invalid version '{version}': use major.minor.patch (1-3 numeric fields)"
+        ));
+    }
+    for (index, field) in fields.iter().enumerate() {
+        let limit = limits[index];
+        if field.is_empty() || !field.bytes().all(|byte| byte.is_ascii_digit()) {
+            return Err(format!(
+                "invalid version '{version}': every field must be a number"
+            ));
+        }
+        let value: u32 = field
+            .parse()
+            .map_err(|_| format!("invalid version '{version}': field out of range"))?;
+        if value > limit {
+            return Err(format!(
+                "invalid version '{version}': field {} must be at most {limit}",
+                index + 1
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn display_from(root: &Path, path: &Path) -> String {
+    path.strip_prefix(root)
+        .unwrap_or(path)
+        .display()
+        .to_string()
+}
+
+fn copy_into(from: &Path, to: &Path) -> Result<(), String> {
+    fs::copy(from, to)
+        .map(|_| ())
+        .map_err(|err| format!("cannot copy {} to {}: {err}", from.display(), to.display()))
+}
+
+fn run_visible(command: &mut Command, label: &str) -> Result<(), String> {
+    let status = command
+        .status()
+        .map_err(|err| format!("could not run {label}: {err}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("{label} failed ({status})"))
+    }
+}
+
+fn run_captured(command: &mut Command, label: &str) -> Result<(), String> {
+    let output = command
+        .output()
+        .map_err(|err| format!("could not run {label}: {err}"))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{label} failed ({})\n{}",
+            output.status,
+            merged(&output)
+        ))
+    }
+}
+
+/// Run `cargo about generate` with `installer/licenses.hbs`, then fill the template's
+/// font marker with the four licence texts D-002 requires.
+fn generate_licences(root: &Path, output: &Path) -> Result<(), String> {
+    let template = root.join("installer").join("licenses.hbs");
+    let mut cmd = Command::new(cargo());
+    cmd.args(["about", "generate", "--manifest-path"])
+        .arg(root.join("Cargo.toml"))
+        .arg("--config")
+        .arg(root.join("about.toml"))
+        .args(["--locked", "--output-file"])
+        .arg(output)
+        .arg(&template)
+        .current_dir(root);
+    let result = run_captured(&mut cmd, "cargo about generate");
+    if let Err(message) = result {
+        return Err(format!(
+            "{message}\n(cargo-about must be installed, see docs/guide/07-first-day-machine-setup.md)"
+        ));
+    }
+    let text = fs::read_to_string(output)
+        .map_err(|err| format!("cannot read {}: {err}", output.display()))?;
+    if !text.contains(FONT_MARKER) {
+        return Err(format!(
+            "installer/licenses.hbs no longer contains the {FONT_MARKER} marker"
+        ));
+    }
+    let section = font_licences_html(root)?;
+    fs::write(output, text.replacen(FONT_MARKER, &section, 1))
+        .map_err(|err| format!("cannot write {}: {err}", output.display()))
+}
+
+fn font_licences_html(root: &Path) -> Result<String, String> {
+    let mut html = String::new();
+    for (title, relative) in FONT_LICENCES {
+        let text = fs::read_to_string(root.join(relative))
+            .map_err(|err| format!("cannot read font licence {relative}: {err}"))?;
+        html.push_str("        <h3>");
+        html.push_str(title);
+        html.push_str("</h3>\n        <pre class=\"license-text\">");
+        html.push_str(&escape_html(&text));
+        html.push_str("</pre>\n");
+    }
+    Ok(html)
+}
+
+fn escape_html(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn build_msi(root: &Path, version: &str, staging: &Path, msi: &Path) -> Result<(), String> {
+    let wix = env::var("WIX").unwrap_or_else(|_| String::from("wix"));
+    let staging = staging
+        .to_str()
+        .ok_or_else(|| String::from("staging path is not valid UTF-8"))?;
+    let mut cmd = Command::new(wix);
+    cmd.args([
+        "build",
+        "installer/tpms-workbench.wxs",
+        "-arch",
+        "x64",
+        "-ext",
+        "WixToolset.UI.wixext",
+        "-d",
+        &format!("Version={version}"),
+        "-d",
+        &format!("StagingDir={staging}"),
+        "-o",
+    ])
+    .arg(msi)
+    .current_dir(root);
+    run_captured(&mut cmd, "wix build").map_err(|message| {
+        format!(
+            "{message}\n(WiX v7 with the UI extension is required: `wix eula accept wix7` and `wix extension add WixToolset.UI.wixext`; see installer/README.md)"
+        )
+    })
+}
+
+fn make_zip(staging: &Path, zip: &Path) -> Result<(), String> {
+    // Zip the staging folder itself, so extracting gives TPMS-Workbench-<ver>-x64\
+    // with the exe and licence files inside rather than scattering them in the cwd.
+    let script = format!(
+        "Compress-Archive -Path '{}' -DestinationPath '{}' -Force",
+        staging.display().to_string().replace('\'', "''"),
+        zip.display().to_string().replace('\'', "''")
+    );
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    run_captured(&mut cmd, "Compress-Archive")
 }
 
 fn parse_mode(flags: &[String]) -> Result<Mode, String> {
@@ -543,5 +878,46 @@ mod tests {
         assert_eq!(parse_mode(&[String::from("--quick")]), Ok(Mode::Quick));
         assert_eq!(parse_mode(&[String::from("--full")]), Ok(Mode::Full));
         assert!(parse_mode(&[String::from("--wat")]).is_err());
+    }
+
+    #[test]
+    fn manifest_version_reads_package_version_only() {
+        let manifest = "[package]\nname = \"tpms-app\"\nversion = \"1.2.3\"\n\n[dependencies]\nserde = \"1\"\n";
+        assert_eq!(
+            parse_manifest_version(manifest),
+            Some(String::from("1.2.3"))
+        );
+        assert_eq!(
+            parse_manifest_version("[dependencies]\nversion = \"9\"\n"),
+            None
+        );
+        assert_eq!(parse_manifest_version("[package]\nname = \"x\"\n"), None);
+    }
+
+    #[test]
+    fn msi_version_accepts_installer_versions_within_limits() {
+        for ok in ["0.0.0", "1", "1.2", "1.2.3", "255.255.65535"] {
+            assert!(validate_msi_version(ok).is_ok(), "{ok}");
+        }
+        for bad in [
+            "",
+            "1.2.3.4",
+            "1.x",
+            "256.0.0",
+            "1.256.0",
+            "1.0.65536",
+            "1..2",
+            "-1.0.0",
+        ] {
+            assert!(validate_msi_version(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn html_escape_covers_markup_characters() {
+        assert_eq!(
+            escape_html("a < b && c > \"d\""),
+            "a &lt; b &amp;&amp; c &gt; &quot;d&quot;"
+        );
     }
 }

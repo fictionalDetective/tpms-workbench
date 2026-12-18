@@ -3,8 +3,14 @@
 The two fonts in this directory are compiled into `tpms-app` with `include_bytes!`, so
 there is nothing to install on the user's machine. Both are under the SIL Open Font
 License 1.1 (`OFL-1.1`), which permits redistribution provided the copyright notice and
-licence travel with the font. Their licence texts sit next to them and must be included
-in `THIRD-PARTY-LICENSES.html` when P0-20 builds it.
+licence travel with the font. Their licence texts sit next to them and are embedded in
+`THIRD-PARTY-LICENSES.html` by `cargo xtask dist` (P0-20).
+
+Two more font licences are vendored here only so `cargo xtask dist` can reproduce them
+in `THIRD-PARTY-LICENSES.html` (D-002 Amendment 1): egui's default fonts come from the
+`epaint_default_fonts 0.38.1` crate and are compiled into `tpms-app` too, so their
+licence texts must ship with the binary. `Ubuntu-Light-UFL.txt` and `NotoEmoji-OFL.txt`
+are verbatim copies of `fonts/UFL.txt` and `fonts/OFL.txt` from that crate.
 
 | File | Family | Role | Bytes | SHA-256 |
 | --- | --- | --- | ---: | --- |
@@ -12,6 +18,8 @@ in `THIRD-PARTY-LICENSES.html` when P0-20 builds it.
 | `Inter-LICENSE.txt` | — | Inter's OFL-1.1 text | 4,380 | `262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a` |
 | `JetBrainsMono-Regular.ttf` | JetBrains Mono Regular | formulas and logs (`FontFamily::Monospace`) | 270,224 | `e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1` |
 | `JetBrainsMono-OFL.txt` | — | JetBrains Mono's OFL-1.1 text | 4,399 | `a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697` |
+| `Ubuntu-Light-UFL.txt` | Ubuntu Light (egui default) | Ubuntu Font Licence 1.0 text, vendored from `epaint_default_fonts` | 4,673 | `2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002` |
+| `NotoEmoji-OFL.txt` | Noto Emoji (egui default) | OFL-1.1 text, vendored from `epaint_default_fonts` | 4,301 | `6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2` |
 
 ## Where they came from
 

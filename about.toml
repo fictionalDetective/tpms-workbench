@@ -1,0 +1,22 @@
+# cargo-about configuration for THIRD-PARTY-LICENSES.html (P0-20).
+#
+# Mirrors the licence allowlist in deny.toml and D-002: the gate accepts a crate only
+# if its licence is listed there, and the generated notice accepts the same set.
+accepted = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "MPL-2.0",
+    "CC0-1.0",
+    "BSL-1.0",
+    # Font asset licences: epaint_default_fonts bundles Ubuntu-Light and NotoEmoji.
+    "OFL-1.1",
+    "Ubuntu-font-1.0",
+]
