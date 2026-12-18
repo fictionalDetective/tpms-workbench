@@ -16,7 +16,26 @@ Outputs under `target/dist/` (git-ignored):
 | `THIRD-PARTY-LICENSES.html` | Licence texts for every linked Rust crate plus the four compiled-in fonts (D-002) |
 | `TPMS-Workbench-<version>-x64/` | Staged files: `tpms-app.exe`, `LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.html` |
 | `TPMS-Workbench-<version>-x64.msi` | Per-machine installer (x64) |
+| `TPMS-Workbench-<version>-x64.msi.sha256` | SHA-256 checksum of the MSI (P0-21) |
 | `TPMS-Workbench-<version>-x64-portable.zip` | The staged folder zipped; no install needed |
+| `TPMS-Workbench-<version>-x64-portable.zip.sha256` | SHA-256 checksum of the portable ZIP (P0-21) |
+
+## Checksums (P0-21)
+
+`cargo xtask dist` writes `<artifact>.sha256` beside the MSI and the portable ZIP, one
+line in `sha256sum` format (`<64 lowercase hex>  <file name>\n`). Verify in PowerShell
+(or compare with `certutil -hashfile <file> SHA256`):
+
+```powershell
+foreach ($f in 'TPMS-Workbench-<version>-x64.msi', 'TPMS-Workbench-<version>-x64-portable.zip') {
+    $line = (Get-Content "target\dist\$f.sha256" -Raw).Trim().Split('  ')
+    $ok = (Get-FileHash "target\dist\$f" -Algorithm SHA256).Hash.ToLower() -eq $line[0]
+    "$f : $ok"
+}
+```
+
+Checksums prove the file is intact and matches the published sidecar; they are not a
+signature (the sidecar travels with the artifact, and anyone can regenerate both).
 
 ## Identity (never change)
 
@@ -108,6 +127,6 @@ user data survives.
 
 ## Not yet covered
 
-- The MSI and exe are not code-signed (P0-21 and later).
-- No SBOM (cargo-cyclonedx) is produced yet; `THIRD-PARTY-LICENSES.html` is the licence
-  notice required now.
+- The MSI and exe are not code-signed (a later release task, §16).
+- No SBOM (cargo-cyclonedx) or tagged-release GitHub workflow yet;
+  `THIRD-PARTY-LICENSES.html` is the licence notice required now.

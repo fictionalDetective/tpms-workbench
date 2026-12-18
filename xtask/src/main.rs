@@ -182,7 +182,9 @@ fn print_usage() {
 //   THIRD-PARTY-LICENSES.html
 //   TPMS-Workbench-<version>-x64/              staged files (the portable folder)
 //   TPMS-Workbench-<version>-x64.msi           WiX v7 installer
+//   TPMS-Workbench-<version>-x64.msi.sha256    its SHA-256 checksum
 //   TPMS-Workbench-<version>-x64-portable.zip  the staged folder zipped
+//   TPMS-Workbench-<version>-x64-portable.zip.sha256  its SHA-256 checksum
 // ---------------------------------------------------------------------------
 
 const APP_MANIFEST: &str = "crates/tpms-app/Cargo.toml";
@@ -279,11 +281,17 @@ fn run_dist(flags: &[String]) -> Result<(), String> {
     println!("== packing portable ZIP");
     make_zip(&staging, &zip)?;
 
+    println!("== writing SHA-256 checksum files");
+    let msi_sha = write_checksum_for(&msi)?;
+    let zip_sha = write_checksum_for(&zip)?;
+
     for (label, path) in [
         ("THIRD-PARTY-LICENSES.html", &html),
         ("staged folder", &staging),
         ("MSI", &msi),
+        ("MSI SHA-256", &msi_sha),
         ("portable ZIP", &zip),
+        ("portable ZIP SHA-256", &zip_sha),
     ] {
         println!("   {label}: {}", display_from(&root, path));
     }
@@ -504,6 +512,62 @@ fn make_zip(staging: &Path, zip: &Path) -> Result<(), String> {
     let mut cmd = Command::new("powershell");
     cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     run_captured(&mut cmd, "Compress-Archive")
+}
+
+/// SHA-256 of a file as 64 lowercase hex digits, via PowerShell + .NET
+/// (`SHA256` directly, no extra crate and no module autoload; `Compress-Archive`
+/// already requires PowerShell).
+fn sha256_file(path: &Path) -> Result<String, String> {
+    let script = format!(
+        "$s = [IO.File]::OpenRead('{}'); try {{ ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($s))).Replace('-', '') }} finally {{ $s.Dispose() }}",
+        path.display().to_string().replace('\'', "''")
+    );
+    let mut cmd = Command::new("powershell");
+    cmd.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    let output = cmd
+        .output()
+        .map_err(|err| format!("could not run SHA-256 PowerShell: {err}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "SHA-256 PowerShell failed ({})\n{}",
+            output.status,
+            merged(&output)
+        ));
+    }
+    parse_sha256(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Accepts exactly 64 hex digits (any case, surrounding whitespace/newline allowed)
+/// and returns them lowercase.
+fn parse_sha256(text: &str) -> Result<String, String> {
+    let hash = text.trim().to_ascii_lowercase();
+    if hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Ok(hash)
+    } else {
+        Err(format!("unexpected SHA-256 output: {text:?}"))
+    }
+}
+
+/// One line in `sha256sum` format (`<hex>  <name>\n`), so both `sha256sum -c` and a
+/// PowerShell hash comparison can check an artifact.
+fn checksum_line(file_name: &str, hash: &str) -> String {
+    format!("{hash}  {file_name}\n")
+}
+
+/// Writes `<artifact>.sha256` beside the artifact in `sha256sum` format and returns
+/// the sidecar's path.
+fn write_checksum_for(artifact: &Path) -> Result<PathBuf, String> {
+    let name = artifact
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| format!("{} has no UTF-8 file name", artifact.display()))?;
+    let hash = sha256_file(artifact)?;
+    let mut sidecar_name = artifact.as_os_str().to_os_string();
+    sidecar_name.push(".sha256");
+    let sidecar = PathBuf::from(sidecar_name);
+    fs::write(&sidecar, checksum_line(name, &hash))
+        .map_err(|err| format!("cannot write {}: {err}", sidecar.display()))?;
+    Ok(sidecar)
 }
 
 fn parse_mode(flags: &[String]) -> Result<Mode, String> {
@@ -919,5 +983,29 @@ mod tests {
             escape_html("a < b && c > \"d\""),
             "a &lt; b &amp;&amp; c &gt; &quot;d&quot;"
         );
+    }
+
+    #[test]
+    fn checksum_sidecar_is_sha256sum_compatible() {
+        assert_eq!(
+            checksum_line("TPMS-Workbench-0.0.0-x64.msi", "0123456789abcdef"),
+            "0123456789abcdef  TPMS-Workbench-0.0.0-x64.msi\n"
+        );
+    }
+
+    #[test]
+    fn parse_sha256_accepts_64_hex_digits_and_normalizes_case() {
+        let upper = "AB".repeat(32);
+        let lower = "ab".repeat(32);
+        assert_eq!(parse_sha256(&format!("{upper}\r\n")), Ok(lower));
+        for bad in [
+            String::new(),
+            String::from("abc"),
+            "a".repeat(63),
+            "g".repeat(64),
+            format!("{}{}", "a".repeat(64), "a"),
+        ] {
+            assert!(parse_sha256(&bad).is_err(), "{bad:?}");
+        }
     }
 }
