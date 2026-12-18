@@ -57,6 +57,7 @@ fn main() -> eframe::Result {
     // preference is resolved here: `--cpu-only` wins, then the saved setting. The settings
     // file (P0-19) is read first: the preference has to be known before the wgpu instance.
     let launch = adapter::parse_args(args.iter().cloned());
+    let smoke_test = launch.smoke_test;
     let (settings_file, saved_renderer) = load_renderer_preference();
     let active_renderer = adapter::effective(launch.cpu_only, saved_renderer);
     tracing::info!(
@@ -75,6 +76,7 @@ fn main() -> eframe::Result {
     };
     let startup = app::Startup {
         cpu_only: launch.cpu_only,
+        smoke_test,
         saved_renderer,
         active_renderer,
         logging: logging_info,
@@ -109,6 +111,24 @@ fn main() -> eframe::Result {
     match &result {
         Ok(()) => tracing::info!(target: "app", "event loop finished"),
         Err(err) => tracing::error!(target: "app", "event loop failed: {err}"),
+    }
+    // P0-22: `--smoke-test` exits 0 only if the event loop succeeded and the app painted
+    // its frames with a wgpu adapter open; every other outcome is a non-zero exit.
+    if smoke_test {
+        if result.is_ok() && app::smoke_passed() {
+            tracing::info!(
+                target: "app",
+                "smoke test passed: window opened, frames rendered with a wgpu adapter, closed cleanly"
+            );
+        } else {
+            let reason = match &result {
+                Ok(()) => String::from("the window closed without a wgpu adapter"),
+                Err(err) => format!("event loop error: {err}"),
+            };
+            tracing::error!(target: "app", "smoke test failed: {reason}");
+            drop(reporter);
+            std::process::exit(1);
+        }
     }
     result
 }

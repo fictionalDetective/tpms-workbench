@@ -27,6 +27,47 @@ pub const APP_NAME: &str = "TPMS Workbench";
 /// it after `eframe::run_native` returns (storage saved, window destroyed) and relaunches.
 static RESTART_REQUESTED: AtomicBool = AtomicBool::new(false);
 
+/// Set by a `--smoke-test` run once both frames have painted with a wgpu adapter open.
+/// `main` reads it after the event loop returns to choose the process exit code.
+static SMOKE_PASSED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the `--smoke-test` run painted its frames with a wgpu adapter open.
+pub fn smoke_passed() -> bool {
+    SMOKE_PASSED.load(Ordering::SeqCst)
+}
+
+/// Frames a `--smoke-test` run paints before asking the window to close: the first proves
+/// the UI tree builds, the second that the event loop repaints with the context open.
+const SMOKE_FRAMES: u32 = 2;
+
+/// State of a `--smoke-test` run (P0-22).
+#[derive(Debug, Default)]
+struct SmokeTest {
+    frames: u32,
+    passed: bool,
+}
+
+impl SmokeTest {
+    /// Record one painted frame; returns `true` when the window should close now.
+    fn on_frame(&mut self, adapter_present: bool) -> bool {
+        self.frames += 1;
+        if self.frames > SMOKE_FRAMES {
+            return true;
+        }
+        tracing::info!(
+            target: "app.smoke",
+            "smoke test: frame {} rendered (wgpu adapter present: {adapter_present})",
+            self.frames
+        );
+        if self.frames == SMOKE_FRAMES {
+            self.passed = adapter_present;
+            true
+        } else {
+            false
+        }
+    }
+}
+
 /// Ask `main` to relaunch the process once the window has closed.
 pub fn request_restart() {
     RESTART_REQUESTED.store(true, Ordering::SeqCst);
@@ -42,6 +83,8 @@ pub fn take_restart_request() -> bool {
 pub struct Startup {
     /// `--cpu-only` was passed for this run.
     pub cpu_only: bool,
+    /// `--smoke-test` was passed: paint two frames, close and exit 0 if an adapter opened.
+    pub smoke_test: bool,
     /// The renderer preference found in storage (what the Renderer menu edits).
     pub saved_renderer: adapter::Preference,
     /// The preference the adapter was actually chosen with (`--cpu-only` included).
@@ -74,6 +117,8 @@ pub struct Workbench {
     /// Incremented each time the window is opened, so its scroll area starts at the top
     /// rather than where egui remembered it from the previous opening.
     diagnostics_views: u64,
+    /// Present only on a `--smoke-test` run (P0-22).
+    smoke: Option<SmokeTest>,
 }
 
 impl Workbench {
@@ -114,6 +159,7 @@ impl Workbench {
         let adapter_info = diagnostics.gpu.as_ref().map(|gpu| gpu.adapter.clone());
         let renderer = startup.saved_renderer;
         let settings = startup.settings.clone();
+        let smoke = startup.smoke_test.then(SmokeTest::default);
         Self {
             dock_state: dock::load(dock_text.as_deref()),
             theme,
@@ -125,7 +171,32 @@ impl Workbench {
             diagnostics_open: false,
             diagnostics_copied: false,
             diagnostics_views: 0,
+            smoke,
             settings,
+        }
+    }
+
+    /// P0-22: on a `--smoke-test` run, count painted frames and close the window after
+    /// [`SMOKE_FRAMES`]; record the pass once an adapter was open for the second frame.
+    fn smoke_frame(&mut self, ctx: &egui::Context) {
+        let Some(smoke) = self.smoke.as_mut() else {
+            return;
+        };
+        let close = smoke.on_frame(self.adapter_info.is_some());
+        if smoke.passed {
+            SMOKE_PASSED.store(true, Ordering::SeqCst);
+        }
+        if close {
+            if smoke.frames == SMOKE_FRAMES {
+                tracing::info!(
+                    target: "app.smoke",
+                    "smoke test: closing after {} frame(s)",
+                    smoke.frames
+                );
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        } else {
+            ctx.request_repaint();
         }
     }
 
@@ -360,6 +431,7 @@ impl eframe::App for Workbench {
         self.dock_area(ui);
         self.about_window(ui);
         self.diagnostics_window(ui);
+        self.smoke_frame(ui.ctx());
     }
 
     fn save(&mut self, _storage: &mut dyn eframe::Storage) {
@@ -409,5 +481,25 @@ mod tests {
         request_restart();
         assert!(take_restart_request());
         assert!(!take_restart_request());
+    }
+
+    #[test]
+    fn smoke_test_paints_two_frames_and_passes_only_with_an_adapter() {
+        let mut passed = SmokeTest::default();
+        assert!(!passed.on_frame(true));
+        assert!(!passed.passed);
+        assert!(passed.on_frame(true));
+        assert!(passed.passed);
+        assert!(passed.on_frame(true), "stays closed once requested");
+
+        let mut failed = SmokeTest::default();
+        assert!(!failed.on_frame(true));
+        assert!(failed.on_frame(false), "still closes without an adapter");
+        assert!(!failed.passed);
+
+        let mut missing_then_present = SmokeTest::default();
+        assert!(!missing_then_present.on_frame(false));
+        assert!(missing_then_present.on_frame(true));
+        assert!(missing_then_present.passed, "the second frame decides");
     }
 }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Windows Sandbox configuration for the TPMS Workbench clean-machine lifecycle test
+  (P0-22). Do not open this template directly: `cargo xtask sandbox` fills in the two
+  host-folder placeholders with absolute paths and writes target/dist/smoke-test.wsb.
+
+  The sandbox has no network (nothing here needs one). installer/ is mapped
+  read-only for smoke-test.ps1; target/dist is mapped read-write so the MSI goes in
+  and the report plus logs come back out under target/dist/sandbox/.
+-->
+<Configuration>
+  <vGPU>Enable</vGPU>
+  <Networking>Disable</Networking>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>{{SCRIPT_DIR}}</HostFolder>
+      <SandboxFolder>C:\TPMS\script</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{DIST_DIR}}</HostFolder>
+      <SandboxFolder>C:\TPMS\dist</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\TPMS\script\smoke-test.ps1 -ArtifactsDir C:\TPMS\dist -OutDir C:\TPMS\dist\sandbox</Command>
+  </LogonCommand>
+</Configuration>

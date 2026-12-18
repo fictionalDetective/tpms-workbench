@@ -58,8 +58,9 @@ by side with the old one instead of upgrading it.
   (`LICENSE`, `NOTICE`, `THIRD-PARTY-LICENSES.html`), all under `%ProgramFiles%\TPMS Workbench`.
 - Adds a Start Menu shortcut (`TPMS Workbench`) in a folder of the same name.
 - Registers the `.tpms` extension (`TPMSWorkbench.Document`, `application/x-tpms`) with
-  an `open` verb running `tpms-app.exe "%1"`. The app ignores arguments it does not know
-  (`--cpu-only` is the only one it reads), so opening an associated file starts the app.
+  an `open` verb running `tpms-app.exe "%1"`. The app ignores arguments it does not know;
+  `--cpu-only` and `--smoke-test` are the two flags it reads, so opening an associated
+  file starts the app normally.
 - The application never writes into its install directory; user settings live in
   `%APPDATA%\TPMSWorkbench`, logs and crash dumps in `%LOCALAPPDATA%\TPMSWorkbench`.
 - Uninstall: Apps and Features shows the entry (no Modify or Repair, `ARPNOMODIFY`).
@@ -125,8 +126,66 @@ contains the four files, and after uninstall the folder and shortcut are gone. R
 uninstall once interactively to see `RemoveUserDataDlg` and once silently to confirm
 user data survives.
 
+## Clean-machine lifecycle test (P0-22)
+
+`tpms-app.exe --smoke-test` opens the real 1280x800 window, paints two frames with the
+wgpu context open, closes the window and exits 0 only when the event loop succeeded and
+a wgpu adapter was present; any other outcome exits 1. It is the launch check every
+later phase's clean-machine test reuses.
+
+`installer/smoke-test.ps1` drives the whole lifecycle as administrator on a fresh
+machine. Every step prints `PASS` or `FAIL`:
+
+1. preflight: an elevated shell, exactly one `TPMS-Workbench-*-x64.msi` in the artifacts
+   folder, and no existing install (`%ProgramFiles%\TPMS Workbench` or Apps and Features
+   entry) — it refuses to run on a machine that is not clean
+2. install: `msiexec /i <msi> /qn /norestart /l*v install.log`
+3. verify: the four files in `%ProgramFiles%\TPMS Workbench`, the Apps and Features
+   entry with the MSI's version, the Start Menu shortcut, the `.tpms` ProgId, content
+   type and `open` verb command
+4. smoke: run the installed `tpms-app.exe --smoke-test` (must exit 0), then check the
+   app wrote `%APPDATA%\TPMSWorkbench\config\settings.json` and a `smoke test passed`
+   line in its log under `%LOCALAPPDATA%\TPMSWorkbench\logs`
+5. uninstall: `msiexec /x <msi> /qn /norestart /l*v uninstall.log`
+6. cleanup: program folder, Apps and Features entry, shortcut and `.tpms` keys are gone,
+   while the silent uninstall kept the settings and logs the smoke run created
+
+The exit code is 0 only when every step passed. The report is written to
+`<OutDir>\smoke-test-report.txt` (default `<ArtifactsDir>\sandbox\`) together with
+`install.log`, `uninstall.log` and copies of the app's settings and logs.
+
+### Windows Sandbox
+
+```
+cargo xtask dist        # produces target/dist/TPMS-Workbench-<version>-x64.msi
+cargo xtask sandbox     # self-tests the script, writes target/dist/smoke-test.wsb
+```
+
+Open `target/dist/smoke-test.wsb` on Windows Pro or Enterprise with Windows Sandbox
+enabled (double-click or run the `.wsb` file). The template
+`installer/smoke-test.wsb.template` has no network, enables vGPU, maps `installer/`
+read-only to `C:\TPMS\script` and `target/dist/` read-write to `C:\TPMS\dist`, and runs
+the script as the logon command. The report and logs come back to `target/dist/sandbox/`.
+Only one MSI may be in `target/dist/`: the script fails asking for `-Msi` if there are
+several. Close the sandbox once the report ends in `RESULT: PASS (exit 0)`.
+
+### Clean VM instead of Sandbox
+
+Copy the MSI and `installer/smoke-test.ps1` onto a clean VM checkpoint and run from an
+elevated PowerShell:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File installer\smoke-test.ps1 -ArtifactsDir C:\TPMS\dist -OutDir C:\TPMS\dist\sandbox
+```
+
+`-SelfTest` runs only the script's helper checks (MSI discovery, version parsing,
+report text, registry reader) without changing the machine; `cargo xtask sandbox` runs
+it before writing the `.wsb`. `-ShutdownOnPass` shuts the sandbox down after a pass.
+
 ## Not yet covered
 
 - The MSI and exe are not code-signed (a later release task, §16).
 - No SBOM (cargo-cyclonedx) or tagged-release GitHub workflow yet;
   `THIRD-PARTY-LICENSES.html` is the licence notice required now.
+- The clean-machine lifecycle run itself needs a Windows Pro/Enterprise host with
+  Windows Sandbox enabled or a clean VM checkpoint; the agent's host is not elevated.

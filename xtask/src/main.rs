@@ -147,6 +147,7 @@ fn main() -> ExitCode {
             }
         },
         "dist" => dist(&flags),
+        "sandbox" => sandbox(&flags),
         other => {
             if let Some(stage) = Stage::parse(other) {
                 gate_stages(&[stage])
@@ -169,6 +170,9 @@ fn print_usage() {
     println!("  fix               apply rustfmt (the fmt stage only checks)");
     println!(
         "  dist [--version X.Y.Z]   release build + staged files + MSI + portable ZIP (P0-20)"
+    );
+    println!(
+        "  sandbox           write target/dist/smoke-test.wsb for the clean-machine test (P0-22)"
     );
     println!("  fmt|clippy|test|spdx|deny|doc   run one stage");
     println!();
@@ -568,6 +572,151 @@ fn write_checksum_for(artifact: &Path) -> Result<PathBuf, String> {
     fs::write(&sidecar, checksum_line(name, &hash))
         .map_err(|err| format!("cannot write {}: {err}", sidecar.display()))?;
     Ok(sidecar)
+}
+
+// ---------------------------------------------------------------------------
+// `cargo xtask sandbox` (P0-22): Windows Sandbox configuration for the clean-machine
+// lifecycle test. Fills `installer/smoke-test.wsb.template` with absolute host paths
+// and writes `target/dist/smoke-test.wsb`; `installer/smoke-test.ps1` runs inside.
+// ---------------------------------------------------------------------------
+
+const WSB_TEMPLATE: &str = "installer/smoke-test.wsb.template";
+
+fn sandbox(flags: &[String]) -> ExitCode {
+    match run_sandbox(flags) {
+        Ok(()) => {
+            println!("sandbox: PASS");
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("sandbox: FAIL");
+            for line in message.lines() {
+                eprintln!("  {line}");
+            }
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn run_sandbox(flags: &[String]) -> Result<(), String> {
+    if let Some(flag) = flags.first() {
+        return Err(format!("unknown flag: {flag}"));
+    }
+    let root = workspace_root();
+    // Same folder as DIST_DIR, joined with backslashes so `<HostFolder>` gets a native path.
+    let dist = root.join("target").join("dist");
+    let msis = msi_names(&dist)?;
+    if msis.len() != 1 {
+        return Err(if msis.is_empty() {
+            format!(
+                "no TPMS-Workbench-*-x64.msi in {} (run `cargo xtask dist` first)",
+                dist.display()
+            )
+        } else {
+            format!(
+                "{} MSIs in {} ({}): the lifecycle test installs one — keep one MSI in {}",
+                msis.len(),
+                dist.display(),
+                msis.join(", "),
+                dist.display()
+            )
+        });
+    }
+    let template_path = root.join(WSB_TEMPLATE);
+    let template = fs::read_to_string(&template_path)
+        .map_err(|err| format!("cannot read {}: {err}", template_path.display()))?;
+    println!("== self-test of installer/smoke-test.ps1");
+    run_script_selftest(&root)?;
+    let script_dir = root.join("installer");
+    let xml = render_wsb(&template, &script_dir, &dist)?;
+    let wsb = dist.join("smoke-test.wsb");
+    fs::write(&wsb, xml).map_err(|err| format!("cannot write {}: {err}", wsb.display()))?;
+    let out_dir = dist.join("sandbox");
+    println!("== Windows Sandbox configuration for the P0-22 lifecycle test");
+    println!("   MSI installed inside the sandbox: {}", msis[0]);
+    println!("   wrote {}", display_from(&root, &wsb));
+    println!(
+        "   report and logs will be written to {}",
+        display_from(&root, &out_dir)
+    );
+    println!(
+        "   open {} to run it (Windows Pro/Enterprise with Windows Sandbox enabled)",
+        display_from(&root, &wsb)
+    );
+    Ok(())
+}
+
+/// Names of `TPMS-Workbench-<version>-x64.msi` files in `dist`, sorted.
+fn msi_names(dist: &Path) -> Result<Vec<String>, String> {
+    let entries =
+        fs::read_dir(dist).map_err(|err| format!("cannot read {}: {err}", dist.display()))?;
+    let mut names = Vec::new();
+    for entry in entries {
+        let entry = entry.map_err(|err| format!("cannot read {}: {err}", dist.display()))?;
+        let file_name = entry.file_name();
+        let Some(name) = file_name.to_str() else {
+            continue;
+        };
+        if let Some(rest) = name.strip_prefix("TPMS-Workbench-")
+            && rest.strip_suffix("-x64.msi").is_some()
+        {
+            names.push(String::from(name));
+        }
+    }
+    names.sort();
+    Ok(names)
+}
+
+/// Fill the Sandbox template's `{{SCRIPT_DIR}}` and `{{DIST_DIR}}` markers with
+/// XML-escaped absolute host paths.
+fn render_wsb(template: &str, script_dir: &Path, dist_dir: &Path) -> Result<String, String> {
+    for marker in ["{{SCRIPT_DIR}}", "{{DIST_DIR}}"] {
+        if !template.contains(marker) {
+            return Err(format!("{WSB_TEMPLATE} must contain {marker}"));
+        }
+    }
+    let script = escape_html(&script_dir.display().to_string());
+    let dist = escape_html(&dist_dir.display().to_string());
+    let xml = template
+        .replace("{{SCRIPT_DIR}}", &script)
+        .replace("{{DIST_DIR}}", &dist);
+    if xml.contains("{{") || xml.contains("}}") {
+        return Err(format!(
+            "{WSB_TEMPLATE} still contains an unreplaced marker"
+        ));
+    }
+    Ok(xml)
+}
+
+/// Run `installer/smoke-test.ps1 -SelfTest` (the script's machine-safe helper checks) so
+/// a broken script is reported before the user opens the Sandbox file.
+fn run_script_selftest(root: &Path) -> Result<(), String> {
+    let script = root.join("installer").join("smoke-test.ps1");
+    let mut cmd = Command::new("powershell");
+    cmd.args([
+        "-NoProfile",
+        "-NonInteractive",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+    ])
+    .arg(&script)
+    .arg("-SelfTest")
+    .current_dir(root);
+    let output = cmd
+        .output()
+        .map_err(|err| format!("could not run PowerShell: {err}"))?;
+    for line in merged(&output).lines() {
+        println!("   {line}");
+    }
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "installer/smoke-test.ps1 -SelfTest failed ({})",
+            output.status
+        ))
+    }
 }
 
 fn parse_mode(flags: &[String]) -> Result<Mode, String> {
@@ -1007,5 +1156,75 @@ mod tests {
         ] {
             assert!(parse_sha256(&bad).is_err(), "{bad:?}");
         }
+    }
+
+    #[test]
+    fn render_wsb_fills_xml_escaped_absolute_paths() {
+        let template = "<A>{{SCRIPT_DIR}}</A><B>{{DIST_DIR}}</B>";
+        let xml = render_wsb(
+            template,
+            Path::new(r"D:\a&b\installer"),
+            Path::new(r"D:\a&b\target\dist"),
+        )
+        .expect("render");
+        assert_eq!(
+            xml,
+            r"<A>D:\a&amp;b\installer</A><B>D:\a&amp;b\target\dist</B>"
+        );
+        assert!(render_wsb("<A>{{SCRIPT_DIR}}</A>", Path::new("x"), Path::new("y")).is_err());
+        assert!(
+            render_wsb(
+                "<A>{{SCRIPT_DIR}}</A><B>{{DIST_DIR}}</B>{{EXTRA}}",
+                Path::new("x"),
+                Path::new("y")
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn msi_names_lists_only_release_installers_sorted() {
+        let dir = env::temp_dir().join(format!("tpms-xtask-msi-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("temp dir");
+        for name in [
+            "TPMS-Workbench-0.2.0-x64.msi",
+            "TPMS-Workbench-0.0.0-x64.msi",
+            "TPMS-Workbench-0.0.0-x64.msi.sha256",
+            "TPMS-Workbench-0.0.0-x64-portable.zip",
+            "other.msi",
+        ] {
+            fs::write(dir.join(name), b"x").expect("fixture");
+        }
+        assert_eq!(
+            msi_names(&dir),
+            Ok(vec![
+                String::from("TPMS-Workbench-0.0.0-x64.msi"),
+                String::from("TPMS-Workbench-0.2.0-x64.msi"),
+            ])
+        );
+        fs::remove_dir_all(&dir).expect("cleanup");
+        assert!(
+            msi_names(&dir).is_err(),
+            "a missing dist folder is an error"
+        );
+    }
+
+    #[test]
+    fn the_sandbox_template_maps_the_installer_and_dist_folders() {
+        let template = include_str!("../../installer/smoke-test.wsb.template");
+        let xml = render_wsb(
+            template,
+            Path::new(r"C:\work\installer"),
+            Path::new(r"C:\work\target\dist"),
+        )
+        .expect("render");
+        assert!(xml.contains(r"<HostFolder>C:\work\installer</HostFolder>"));
+        assert!(xml.contains(r"<HostFolder>C:\work\target\dist</HostFolder>"));
+        assert!(
+            xml.contains(r"smoke-test.ps1 -ArtifactsDir C:\TPMS\dist -OutDir C:\TPMS\dist\sandbox")
+        );
+        assert!(xml.contains("<LogonCommand>"));
+        assert!(!xml.contains("{{"));
     }
 }

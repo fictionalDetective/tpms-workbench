@@ -35,6 +35,10 @@ pub const PREFERENCE_KEY: &str = "adapter_preference_v1";
 
 /// Command-line flag that forces software rendering for this run only.
 pub const CPU_ONLY_FLAG: &str = "--cpu-only";
+/// P0-22: render two frames in the real window, then close and exit 0 if a wgpu adapter
+/// was open; any other outcome (no adapter, window error) exits non-zero. Reused by the
+/// sandbox lifecycle script and every later phase's clean-machine test.
+pub const SMOKE_TEST_FLAG: &str = "--smoke-test";
 
 /// Backends the wgpu instance is created with (guide P0-16): DX12 and Vulkan.
 pub const BACKENDS: Backends = Backends::DX12.union(Backends::VULKAN);
@@ -88,13 +92,24 @@ impl Preference {
 pub struct Launch {
     /// `--cpu-only` was passed: use the software adapter for this run.
     pub cpu_only: bool,
+    /// `--smoke-test` was passed: paint two frames, close and exit 0 if an adapter opened.
+    pub smoke_test: bool,
 }
 
 /// Parse the command line (without the program name). Unknown arguments are ignored.
 pub fn parse_args(args: impl IntoIterator<Item = String>) -> Launch {
-    Launch {
-        cpu_only: args.into_iter().any(|arg| arg == CPU_ONLY_FLAG),
+    let mut launch = Launch {
+        cpu_only: false,
+        smoke_test: false,
+    };
+    for arg in args {
+        if arg == CPU_ONLY_FLAG {
+            launch.cpu_only = true;
+        } else if arg == SMOKE_TEST_FLAG {
+            launch.smoke_test = true;
+        }
     }
+    launch
 }
 
 /// The preference for this run: the flag wins over the saved setting.
@@ -460,6 +475,18 @@ mod tests {
         assert!(!flag(&[]).cpu_only);
         assert!(!flag(&["--cpu-only=yes"]).cpu_only);
         assert!(!flag(&["cpu-only"]).cpu_only);
+    }
+
+    #[test]
+    fn the_smoke_test_flag_is_recognised_among_other_arguments() {
+        let flag = |args: &[&str]| parse_args(args.iter().map(|s| (*s).to_owned()));
+        assert!(flag(&["--smoke-test"]).smoke_test);
+        assert!(!flag(&["--smoke-test"]).cpu_only);
+        assert!(flag(&["--cpu-only", "--smoke-test"]).smoke_test);
+        assert!(flag(&["--cpu-only", "--smoke-test"]).cpu_only);
+        assert!(!flag(&[]).smoke_test);
+        assert!(!flag(&["--smoke-test=1"]).smoke_test);
+        assert!(!flag(&["smoke-test"]).smoke_test);
     }
 
     #[test]
