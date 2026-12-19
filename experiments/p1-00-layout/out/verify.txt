@@ -1,0 +1,29 @@
+PASS A1 graph: V=8 E=24 F=8 chi=-8 genus=5
+PASS A2 vertex degree: [6, 6, 6, 6, 6, 6, 6, 6] (6 germs each: 2 per cut plane)
+PASS A3 face degrees: [6, 6, 6, 6, 6, 6, 6, 6] (8 hexagons)
+PASS A4 arc lengths: min=0.577247 max=0.577247 (all 24 arcs equal)
+PASS B voxel genus: N=32 chi=-8 genus=5; N=64 chi=-8 genus=5 (matches V-E+F=-8)
+PASS C1 germ tangents: min dot(traced step, germ tangent) = 1.000000
+PASS C2 traced on f=0: max |f|/|grad f| over 1968 traced points = 7.831e-15
+PASS C3 total traced length: 13.8539
+PASS D edge use: each of 24 edges appears once per dart direction in 2 face cycles
+PASS E1 n-gon split: 8 faces x 6 = 48 quads
+PASS E2 interior curves stay on the sheet: max consecutive step / median step over 48 curves (121 samples each) = 1.072
+PASS E3 sibling quads share interior curves: max gap = 0.0e+00 (same Polyline object, bit-identical)
+PASS E4 faces share edge half-arcs: 48 edge halves, 2 users each, max gap after lattice shift = 4.04e-16
+PASS F1 no folds: 0 of 12288 grid cells inverted
+PASS F2 min scaled Jacobian: 0.8552 (quad 0, face 0, k=0)
+PASS F3 Newton convergence: max |f|/|grad f| of projected samples = 9.797e-13
+PASS F4 min cell area: 2.230e-04 (no degenerate cells)
+PASS F5 orientation consistency: all 48 quads have the same orientation relative to +grad f: [-1]
+PASS F6 grid corners are the split points: max gap = 0.0e+00
+INFO area N=9: 3.092403
+INFO area N=17: 3.091830
+INFO area N=25: 3.091727
+INFO area N=33: 3.091691
+PASS G area vs literature: quads at N=33: 3.091691; literature gyroid area 3.0911 a^2 (diff 0.019%)
+PASS G2 area convergence: N=9 3.092403 > N=17 3.091830 > N=25 3.091727 > N=33 3.091691
+INFO area independent marching-tetrahedra: N=24 3.102262, N=48 3.094228, N=64 3.093110, O(h^2) extrapolation 3.091674
+PASS G3 independent area estimate: marching-tetrahedra extrapolation 3.091674 vs quad sum at N=33 3.091691 (diff 0.002%)
+PASS H negative control: swapped interior sides on quad 0 -> 30 folded cells, min scaled Jacobian -0.999
+RESULT: PASS

@@ -9,3 +9,7 @@
 
 # mdBook output (`cargo xtask docs`)
 /docs/book
+
+# P1-00 throwaway prototype output (plots live in docs/reports/p1-00)
+experiments/p1-00-layout/out/*.png
+__pycache__/

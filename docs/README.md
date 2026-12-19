@@ -8,10 +8,12 @@ symmetries thereof), the workbench builds a field, traces the level set, fits it
 B-splines, sews a B-rep and writes STEP AP242 - directly from the field, never through
 an intermediate mesh.
 
-**Status: Phase 0, foundation.** The workspace, the gate and the installer tooling
-work, and `cargo run -p tpms-app` opens the application shell - a window with a menu
-bar, a dock layout and a status bar. There is no viewport, no geometry and no usable
-workbench in this tree until Phase 1 closes.
+**Status: Phase 1, geometry spike in progress.** The workspace, the gate and the
+installer tooling work, and `cargo run -p tpms-app` opens the application shell - a
+window with a menu bar, a dock layout and a status bar. P1-00 has validated the patch
+layout in a throwaway prototype (see the report in this book); the Rust geometry
+crates are being built. There is no viewport and no geometry in the product yet, so
+do not expect a working workbench in this tree until Phase 1 closes.
 
 ## What is in this book
 

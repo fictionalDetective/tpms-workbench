@@ -9,6 +9,7 @@
   - [D-001: Rust-first language policy](decisions/D-001-rust-first.md)
   - [D-002: Licence and dependency policy](decisions/D-002-license-policy.md)
   - [D-003: Direct-from-field tracing](decisions/D-003-direct-field-tracing.md)
+  - [D-004: Patch layout strategy](decisions/D-004-patch-layout.md)
 
 # Task records
 
@@ -34,6 +35,11 @@
 - [P0-22 - Clean-machine lifecycle test and `--smoke-test`](tasks/P0-22.md)
 - [P0-23 - Upgrade and downgrade test](tasks/P0-23.md)
 - [P0-24 - mdBook skeleton, deployed to GitHub Pages](tasks/P0-24.md)
+- [P1-00 - Layout experiment](tasks/P1-00.md)
+
+# Reports
+
+- [P1-00 - Layout experiment: section curves, n-gon split, Coons-Newton patches](reports/P1-00-layout-experiment.md)
 
 # Development guide
 
