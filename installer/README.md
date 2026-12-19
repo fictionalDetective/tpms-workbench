@@ -162,12 +162,20 @@ cargo xtask sandbox     # self-tests the script, writes target/dist/smoke-test.w
 ```
 
 Open `target/dist/smoke-test.wsb` on Windows Pro or Enterprise with Windows Sandbox
-enabled (double-click or run the `.wsb` file). The template
-`installer/smoke-test.wsb.template` has no network, enables vGPU, maps `installer/`
-read-only to `C:\TPMS\script` and `target/dist/` read-write to `C:\TPMS\dist`, and runs
-the script as the logon command. The report and logs come back to `target/dist/sandbox/`.
-Only one MSI may be in `target/dist/`: the script fails asking for `-Msi` if there are
-several. Close the sandbox once the report ends in `RESULT: PASS (exit 0)`.
+enabled (or run `& 'C:\Windows\System32\WindowsSandbox.exe' <path to .wsb>` if `.wsb` is
+associated with another program). The template `installer/smoke-test.wsb.template` has
+no network and no vGPU, caps sandbox memory at 2048 MB, maps `installer/` read-only to
+`C:\TPMS\script` and `target/dist/` read-write to `C:\TPMS\dist`, and runs the script as
+the logon command. The script's console window closes when it finishes, so the result
+is in the report and logs that come back to `target/dist/sandbox/`. Only one MSI may be
+in `target/dist/`: the script fails asking for `-Msi` if there are several. Close the
+sandbox once the report ends in `RESULT: PASS (exit 0)`.
+
+On the reference 8 GB hybrid-GPU laptop the sandbox failed to connect at boot
+(`The connection to the sandbox was lost. Error 0x80072746`) with vGPU enabled and the
+default 4 GB memory; disabling vGPU and setting `MemoryInMB` to 2048 connects, and the
+smoke test passes on the WARP adapter. Windows Sandbox also needs the pending feature
+install to be followed by a reboot before `WindowsSandbox.exe` starts.
 
 ### Clean VM instead of Sandbox
 
@@ -187,5 +195,6 @@ it before writing the `.wsb`. `-ShutdownOnPass` shuts the sandbox down after a p
 - The MSI and exe are not code-signed (a later release task, §16).
 - No SBOM (cargo-cyclonedx) or tagged-release GitHub workflow yet;
   `THIRD-PARTY-LICENSES.html` is the licence notice required now.
-- The clean-machine lifecycle run itself needs a Windows Pro/Enterprise host with
-  Windows Sandbox enabled or a clean VM checkpoint; the agent's host is not elevated.
+- The Sandbox lifecycle run is a manual user step on a Pro/Enterprise host (passed
+  2026-12-19 on the reference laptop; report in `target/dist/sandbox/`); the clean-VM
+  command has not been exercised. Re-run it by hand for each release candidate.

@@ -1225,6 +1225,9 @@ mod tests {
             xml.contains(r"smoke-test.ps1 -ArtifactsDir C:\TPMS\dist -OutDir C:\TPMS\dist\sandbox")
         );
         assert!(xml.contains("<LogonCommand>"));
+        assert!(xml.contains("<vGPU>Disable</vGPU>"));
+        assert!(xml.contains("<Networking>Disable</Networking>"));
+        assert!(xml.contains("<MemoryInMB>2048</MemoryInMB>"));
         assert!(!xml.contains("{{"));
     }
 }

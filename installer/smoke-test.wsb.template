@@ -4,13 +4,18 @@
   (P0-22). Do not open this template directly: `cargo xtask sandbox` fills in the two
   host-folder placeholders with absolute paths and writes target/dist/smoke-test.wsb.
 
-  The sandbox has no network (nothing here needs one). installer/ is mapped
-  read-only for smoke-test.ps1; target/dist is mapped read-write so the MSI goes in
-  and the report plus logs come back out under target/dist/sandbox/.
+  The sandbox has no network (nothing here needs one) and no vGPU: on the reference
+  hybrid-GPU 8 GB laptop a vGPU sandbox crashed at boot (connection lost,
+  0x80072746), while vGPU off with 2048 MB of memory connects and the smoke test
+  passes on the WARP adapter. 2048 MB leaves the host enough RAM to run alongside
+  the sandbox. installer/ is mapped read-only for smoke-test.ps1; target/dist is
+  mapped read-write so the MSI goes in and the report plus logs come back out
+  under target/dist/sandbox/.
 -->
 <Configuration>
-  <vGPU>Enable</vGPU>
+  <vGPU>Disable</vGPU>
   <Networking>Disable</Networking>
+  <MemoryInMB>2048</MemoryInMB>
   <MappedFolders>
     <MappedFolder>
       <HostFolder>{{SCRIPT_DIR}}</HostFolder>
