@@ -71,6 +71,67 @@ pub fn write_step(b: &Brep, o: &StepOptions) -> Result<String, StepError>;
 // pure and deterministic
 ```
 
+##### **v0.1 product-scope contracts**
+
+These extend the sketches above; names are proposals until the first implementation.
+
+```
+pub enum ModelMode { Uniform, Gradient, Heterogeneous }
+pub enum ThicknessMode { TrueUniform, NominalFieldOffset }
+pub enum Distribution {
+    Linear { start: f64, end: f64 },
+    Radial { centre: f64, radius: f64, inner: f64, outer: f64 },
+    Smoothstep { start: f64, end: f64, inner: f64, outer: f64 },
+    Formula { expr: ExprId },
+}
+
+pub struct ThicknessSpec {
+    pub target_mm: f64,
+    pub tolerance_mm: f64,
+    pub mode: ThicknessMode,
+}
+pub struct DensityTarget { pub relative: f64, pub tolerance: f64 }
+pub struct DistributionMap {
+    pub parameter: GradedParameter, // Thickness, Level, TargetDensity
+    pub distribution: Distribution,
+    pub per_region: bool,
+}
+pub struct Region {
+    pub family: Preset,
+    pub bounds: RegionGrid,
+    pub parameters: Params,
+    pub target_density: Option<DensityTarget>,
+    pub thickness: ThicknessSpec,
+}
+pub struct Specimen {
+    pub shape: DomainShape,
+    pub size_mm: [f64; 3],
+    pub cells: [u32; 3],
+    pub family: Preset,
+    pub mode: ModelMode,
+    pub density: Option<DensityTarget>,
+    pub thickness: ThicknessSpec,
+    pub maps: Vec<DistributionMap>,
+    pub regions: Vec<Region>,
+    pub fit_tol: FitTolerance,
+}
+
+// tpms-engine / tpms-brep
+pub fn calibrate_density(s: &Specimen, o: &CalibrateOpts) -> Result<Calibration, DensityError>;
+pub fn build_shell(s: &Specimen, o: &ShellOpts) -> Result<Shell, ShellError>;
+pub fn validate_shell(sh: &Shell) -> ValidationReport;
+pub fn assemble_compound(solids: &[Solid]) -> Result<Compound, AssemblyError>;
+
+// tpms-step / export
+pub fn write_stl(c: &Compound, o: &StlOptions) -> Result<Vec<u8>, StlError>;
+pub fn write_csv(r: &Report, o: &CsvOptions) -> Result<String, CsvError>;
+// project file: .tpms RON v1, parse/write/migrate with golden files
+```
+
+`Shell` carries the true or nominal thickness mode, target/achieved
+`ThicknessReport` (minimum, mean, maximum, worst error), and validation results.
+`write_stl` tessellates the validated B-rep and returns watertight shells in millimetres.
+
 #### **Engineering policies (enforce in CI where possible):**
 
 1. **Typed errors in libraries** ( `thiserror` ), `anyhow` only in binaries. No `unwrap` or `expect` on data-dependent paths; use `clippy::unwrap_used` as a warning in the

@@ -89,11 +89,47 @@ Keep the WIT package versioned separately from the app, and publish a compatibil
 ```
 (
     version: 1,
-    field: (preset: Gyroid, cell_size_mm: 10.0, level: 0.0, thickness: 0.3),
-    domain: Box(size_mm: (50.0, 50.0, 50.0)),
-    fit: (tolerance_rel: 0.001, degree: 3),
+    mode: Gradient,
+    specimen: (
+        shape: Box,
+        size_mm: (50.0, 50.0, 50.0),
+        cells: (5, 5, 5),
+        family: Gyroid,
+        level: 0.0,
+        thickness: (target_mm: 0.3, tolerance_mm: 0.02, mode: TrueUniform),
+        density: Some((relative: 0.30, tolerance: 0.01)),
+        fit: (tolerance_rel: 0.001, degree: 3),
+    ),
+    maps: [
+        (
+            parameter: TargetDensity,
+            distribution: Linear(start: 0.25, end: 0.35),
+            per_region: false,
+        ),
+    ],
+    regions: [],
+    export: (
+        step_schema: AP242,
+        stl_tolerance_mm: 0.01,
+        csv_sections: [Parameters, Metrics, Validation],
+    ),
+    last_report: Some((
+        fit_max_error_rel: 0.0004,
+        thickness_ok: true,
+        density_ok: true,
+        compound_valid: true,
+    )),
     backend: Auto,
 )
 ```
 
-**Rules:** an explicit `version` from the first release; one `migrate_vN_to_vN+1` function per step, never deleted; a file from a _newer_ version opens read-only with a clear message instead of failing or being silently downgraded; unknown optional fields are preserved on save when possible; a golden-file test per released version guards against accidental format breaks.
+The v1 fields are the design definition, not derived data:
+
+- `mode` is `Uniform`, `Gradient` or `Heterogeneous`; it selects validation and assembly rules.
+- `specimen` carries the domain shape and size, cell counts, family, level, target physical thickness and tolerance (with `TrueUniform` or `NominalFieldOffset`), optional target relative density and tolerance, and fit settings.
+- `maps` stores gradient definitions (`Linear`, `Radial`, `Smoothstep` or `Formula`) bound to `Thickness`, `Level` or `TargetDensity`, per cell or region. Sampled values are recomputed, never stored.
+- `regions` is empty in Uniform and Gradient modes; a Heterogeneous project lists each region's family, grid bounds, parameters, thickness target and optional density target.
+- `export` records the STEP schema, STL chordal tolerance and CSV sections; `backend` records the execution preference.
+- `last_report` is an optional informational summary of the last validation, recomputed on load and never trusted as proof of validity.
+
+**Rules:** an explicit `version` from the first release; one `migrate_vN_to_vN+1` function per step, never deleted; a file from a _newer_ version opens read-only with a clear message instead of failing or being silently downgraded; unknown optional fields are preserved on save when possible; a golden-file test per released version guards against accidental format breaks. Phase 3 adds optional plugin state fields; it does not renumber v1 fields.

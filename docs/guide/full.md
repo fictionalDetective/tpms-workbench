@@ -72,54 +72,50 @@ The guide is ordered so that every step ends with something you can run and chec
 
 After day 10, move straight into Section 17. Everything before it exists so that the geometry work lands in a project that already builds, tests, and installs. 
 
-## 3. Effort and calendar 
+## 3. Effort and calendar
 
-Phases 0 and 1 are estimated task by task (Sections 15 and 18). Phases 2 to 5 are **rough, plus or minus 50 percent** ; replace each with a task table like the ones in Sections 15 and 18 when the previous phase is about 70 percent done, because by then you will know much more. 
+Phases 0 and 1 are estimated task by task (Sections 15 and 18). Phases 2 to 5 are **rough, plus or minus 50 percent** ; replace each with a task table like the ones in Sections 15 and 18 when the previous phase is about 70 percent done, because by then you will know much more.
 
 |Phase|Effort<br>(dev-days)|One developer (with<br>1.5x buffer)|Three developers (about 80<br>percent efficiency, 1.5x buffer)|
 |---|---|---|---|
 |0 Foundation|22|about 7 weeks|about 3 weeks|
 |1 Geometry spike|61|about 18 weeks|about 8 weeks|
-|2 Workbench MVP<br>(v0.1)|90|about 27 weeks|about 11 weeks|
+|2 Workbench MVP<br>(v0.1)|140-160 (provisional,<br>pending P2-00)|about 42-48 weeks|about 18-20 weeks|
 |3 Plugin platform<br>(v0.2)|70|about 21 weeks|about 9 weeks|
 |4 Remote compute<br>(v0.3)|60|about 18 weeks|about 8 weeks|
 |5 WASM and<br>scripting (v0.4)|50|about 15 weeks|about 6 weeks|
-|**Total to v0.4**|**353**|**about 106 weeks**|**about 45 weeks**|
+|**Total to v0.4**|**403-423**|**about 121-127<br>weeks**|**about 50-53 weeks**|
 
 
+The Phase 2 range (up from 90 developer-days) covers the purpose scope recorded in Section 19: three modelling modes, target relative density with calibration, true uniform thickness gated by P2-00, multi-body compound assembly, and STEP/STL/CSV/project exports. The P2-00 spike has a 5-10 day time-box; if it fails and a fallback is selected, replace the Phase 2 figure again before writing the task table.
 
-The three-developer figure is close to the 50-week roadmap in the first draft of this guide, which assumed a small full-time team. **A solo developer should expect roughly two years to v0.4 working full time, and about three times longer part time (10 to 15 hours a week).** If that is too long, the options are to narrow scope (ship v0.1 and the plugin platform, defer remote compute and WASM), or to cut Phase 1 ambition (fallback (c) in Section 18.1) so a useful release appears sooner. 
+The three-developer figure is close to the 50-week roadmap in the first draft of this guide, which assumed a small full-time team. **A solo developer should expect roughly two and a half years to v0.4 working full time, and about three times longer part time (10 to 15 hours a week).** If that is too long, the options are to narrow scope (ship v0.1 and the plugin platform, defer remote compute and WASM), or to cut Phase 1 ambition (fallback (c) in Section 18.1) so a useful release appears sooner.
 
-3 / 63 
 
-#### **Milestones (use these as the public-facing checkpoints):** 
+#### **Milestones (use these as the public-facing checkpoints):**
 
 |Milestone|When|Meaning|
 |---|---|---|
 |M0|End of Phase 0|Installer works; CI and licensing in<br>place|
 |M1|Layout gate, about 3 weeks into<br>Phase 1 for a team|Decision D-001 made; the project<br>knows its patch strategy|
 |M2|End of Phase 1|First valid STEP solid, validated in<br>FreeCAD and a commercial CAD tool|
-|M3|v0.1|Usable workbench: design, preview,<br>export a lattice|
+|M3|v0.1, date set after P2-00|Usable workbench: design and<br>validate uniform, gradient and<br>heterogeneous specimens with<br>target thickness/density; export<br>STEP, STL, CSV and `.tpms`|
 |M4|v0.2|Third-party plugins possible|
 |M5|v0.3|Remote compute works and survives<br>failures|
 |M6|v0.4|Sandboxed WASM plugins and<br>scripting|
 
 
+**Do not announce the project publicly before M2.** Before then you cannot honestly claim the core idea works, and the first impression matters for an open-source project. A public repo and a readme that says "early development" is fine.
 
-**Do not announce the project publicly before M2.** Before then you cannot honestly claim the core idea works, and the first impression matters for an open-source project. A public repo and a readme that says "early development" is fine. 
+## 4. Risk register
 
-## 4. Risk register 
-
-Likelihood (L) and impact (I) use Low, Medium, High. Review this table at the end of every phase and whenever an early signal appears. 
+Likelihood (L) and impact (I) use Low, Medium, High. Review this table at the end of every phase and whenever an early signal appears.
 
 |ID|Risk|L|I|Early signal|Mitigation or fallback|
 |---|---|---|---|---|---|
 |R1|Patch layout strategy<br>does not work (Section<br>18.1)|M|H|P1-00 report inconclusive;<br>non-disc regions|Fallbacks (a), (b), (c) with<br>pre-agreed triggers|
 |R2|Clipped-cell assembly<br>leaves gaps or<br>inconsistent orientation|M|H|Edge-use check fails;<br>FreeCAD reports an open<br>shell|Synthetic solids first;<br>strict topology validator;<br>check curve sharing<br>before fitting|
 
-
-
-4 / 63 
 
 |ID|Risk|L|I|Early signal|Mitigation or fallback|
 |---|---|---|---|---|---|
@@ -136,19 +132,19 @@ Likelihood (L) and impact (I) use Low, Medium, High. Review this table at the en
 |R13|A key dependency (for<br>example CubeCL) is too<br>immature|M|M|D-002 experiment shows<br>poor ergonomics or bugs|Hand-written WGSL plus<br>a CPU twin is the planned<br>fallback|
 
 
-
-5 / 63 
-
 |ID|Risk|L|I|Early signal|Mitigation or fallback|
 |---|---|---|---|---|---|
 |R14|Preview is too slow on<br>integrated GPUs|M|M|Frame times above budget<br>on low-end hardware|Resolution scaling while<br>interacting; reduced step<br>counts; CPU-assisted<br>preview tier|
 |R15|Maintainer burnout or<br>funding gap|M|H|Declining commit rate;<br>unanswered issues|Narrow scope; document<br>governance; recruit co-<br>maintainers early; decide<br>on an open-core boundary<br>only if revenue is needed|
+|R16|True uniform thickness<br>self-intersects or misses<br>tolerance near high<br>curvature|M|H|P2-00 thickness error or<br>self-intersection check<br>fails; thin walls collapse|P2-00 spike with criteria<br>written first; curvature<br>warnings and feasible range;<br>fallback to nominal field<br>offset or STL-only true<br>thickness, recorded in D-011|
+|R17|Relative-density<br>calibration fails or is too<br>slow|M|M|Target not reached within<br>iteration budget; density<br>sweep times out|Bounded iterations and typed<br>infeasible-target error with<br>suggested range; per-cell<br>cache; pre-check against<br>thickness limits|
+|R18|Gradient or<br>heterogeneous compound<br>is invalid at interfaces|M|H|Per-body closure passes<br>but FreeCAD rejects the<br>assembly; interface gaps<br>or duplicate faces|Validate every body and the<br>whole compound; retain<br>interface caps; test a<br>compound in FreeCAD early;<br>report failing region IDs|
+|R19|STL/CSV output invites<br>the wrong expectation|M|M|Preview mesh exported as<br>STL; non-watertight shell;<br>CSV columns drift|STL only from validated<br>B-rep with chordal tolerance<br>and shell checks; versioned<br>CSV with golden files; tier<br>warnings in the export dialog|
+|R20|Purpose scope makes<br>Phase 2 miss its estimate<br>or date|H|H|P2-00 overruns 10 days;<br>UI total grows past 116<br>days; purpose gates not<br>covered|Re-baseline after P2-00;<br>time-box the spike; cut<br>optional U-08, U-16 and<br>third usability round; never<br>cut the purpose acceptance<br>gates|
 
+## 5. Decision log
 
-
-## 5. Decision log 
-
-#### **Template (copy into** **`docs/decisions/D-NNN.md` for each decision):** 
+#### **Template (copy into** **`docs/decisions/D-NNN.md` for each decision):**
 
 ```
 ID: D-NNN
@@ -162,9 +158,9 @@ Consequences and what would make us revisit:
 Status: open / decided / superseded by D-MMM
 ```
 
-The discipline that matters: **write the criteria before the experiment** , so the result cannot be bent to fit a preference. 
+The discipline that matters: **write the criteria before the experiment** , so the result cannot be bent to fit a preference.
 
-#### **Decisions already known to be needed:** 
+#### **Decisions already known to be needed:**
 
 |ID|Question|How to decide|Decide by|
 |---|---|---|---|
@@ -173,9 +169,6 @@ The discipline that matters: **write the criteria before the experiment** , so t
 |D-|CubeCL versus hand-written|Implement the Newton|Start of Phase 2|
 |002|WGSL plus CPU twin|projection kernel both ways;<br>compare lines of code, speed<br>on two GPUs, debuggability,<br>build time (time-box 3 days)||
 
-
-
-6 / 63 
 
 |ID|Question|How to decide|Decide by|
 |---|---|---|---|
@@ -187,38 +180,40 @@ The discipline that matters: **write the criteria before the experiment** , so t
 |D-<br>008|Code-signing provider|Check current eligibility for<br>SignPath Foundation,<br>certificate costs, Azure options|Before first<br>public release|
 |D-<br>009|Process-plugin transport:<br>named pipes versus localhost<br>TCP|Security (local port exposure),<br>tooling support, Windows<br>behaviour|Start of Phase 3|
 |D-<br>010|Scripting language: Rhai<br>versus Lua|Sandboxing, ergonomics for<br>users, host API size|Start of Phase 5|
+|D-011|Relative density: target input or reported metric|Target in all modes with calibration and achieved-value reporting (decided; repository D-006)|Before Phase 2 task table|
+|D-012|Modelling environments|Explicit Uniform, Gradient and Heterogeneous project modes (decided; repository D-007)|Before Phase 2 task table|
+|D-013|Gradient and heterogeneous STEP assembly|Multi-body compound with interface caps; no Boolean union in v0.1 (decided; repository D-008)|Before Phase 2 task table|
+|D-014|STL, CSV and project archive|STL from validated B-rep, versioned CSV, `.tpms` v1 with migrations (decided; repository D-009)|Before Phase 2 task table|
+|D-015|Gradient parameter set|Thickness, level and target density per cell/region; cell-size grading deferred (decided; repository D-010)|Before Phase 2 task table|
+|D-016|True uniform thickness construction|P2-00 spike with pre-recorded criteria; fallback nominal field offset or STL-only true thickness (decided; repository D-011)|P2-00, before Phase 2 task table|
+
+## 6. Conventions used in the task tables
+
+**Task IDs:** `P<phase>-<nn>` (for example `P0-08` ). Use the same ID in the branch name ( `p008-ci-workflow` ), the PR title, and the tracking issue so everything links up.
+
+**Estimates** are in _ideal developer-days_ : one person, focused, no meetings. Multiply by 1.5 when planning a calendar. They are for a developer who already knows Rust; add 30 to 50 percent if the team is learning Rust, wgpu, or B-spline fitting as it goes.
 
 
+**Roles** (one person can wear several): **ARCH** (design and ADRs), **GEO** (geometry and numerics), **GFX** (wgpu and shaders), **UI** (egui and UX), **INF** (build, CI, installer), **DOC** (documentation).
 
-## 6. Conventions used in the task tables 
+#### **Definition of Done for every task**
 
-**Task IDs:** `P<phase>-<nn>` (for example `P0-08` ). Use the same ID in the branch name ( `p008-ci-workflow` ), the PR title, and the tracking issue so everything links up. 
+1. Code merged to `main` through a reviewed PR.
 
-**Estimates** are in _ideal developer-days_ : one person, focused, no meetings. Multiply by 1.5 when planning a calendar. They are for a developer who already knows Rust; add 30 to 50 percent if the team is learning Rust, wgpu, or B-spline fitting as it goes. 
+2. CI is green (format, clippy with warnings denied, tests, license gate, SPDX check).
 
-7 / 63 
+3. At least one automated test covers the new behaviour (or a written reason why not). If the task delivers a user-visible purpose capability from `docs/purpose.md`, an end-to-end workflow test covers its configure, preview, validate and export path, or the reason it cannot yet be automated is recorded.
 
-**Roles** (one person can wear several): **ARCH** (design and ADRs), **GEO** (geometry and numerics), **GFX** (wgpu and shaders), **UI** (egui and UX), **INF** (build, CI, installer), **DOC** (documentation). 
+4. Public APIs have doc comments; user-visible changes appear in the changelog.
 
-#### **Definition of Done for every task** 
+5. If a design decision was made, it is recorded in an ADR or the decision log (Section 5).
 
-1. Code merged to `main` through a reviewed PR. 
+**PR hygiene:** aim for under 400 changed lines per PR; one concern per PR; every PR description says _what changed, how it was tested, and what is deliberately not done_ .
 
-2. CI is green (format, clippy with warnings denied, tests, license gate, SPDX check). 
+If you have a second person, start the P1-00 layout experiment in parallel with the first ten days, on paper and in a throwaway prototype. It carries the most risk in the whole plan: learning early that it needs a different strategy costs almost nothing, whereas learning it in week 12 costs a lot. Also open the decision log with D-001 to D-004 and write their criteria before running any experiment.
 
-3. At least one automated test covers the new behaviour (or a written reason why not). 
 
-4. Public APIs have doc comments; user-visible changes appear in the changelog. 
-
-5. If a design decision was made, it is recorded in an ADR or the decision log (Section 5). 
-
-**PR hygiene:** aim for under 400 changed lines per PR; one concern per PR; every PR description says _what changed, how it was tested, and what is deliberately not done_ . 
-
-If you have a second person, start the P1-00 layout experiment in parallel with the first ten days, on paper and in a throwaway prototype. It carries the most risk in the whole plan: learning early that it needs a different strategy costs almost nothing, whereas learning it in week 12 costs a lot. Also open the decision log with D-001 to D-004 and write their criteria before running any experiment. 
-
-# Part 2: Project Setup and Working Agreements 
-
-_Set these up once, before any feature work: tools, the toolchain policy, the repository and licenses, the workspace, continuous integration, and how the team works together._ 
+_Set these up once, before any feature work: tools, the toolchain policy, the repository and licenses, the workspace, continuous integration, and how the team works together._
 
 ## 7. First day: machine setup 
 
@@ -576,105 +571,101 @@ name, backend, and limits to a diagnostics panel.
 
 _The riskiest work in the project. The overview comes first, then the detailed design of each geometry crate, the task table, and the exit criteria._ 
 
-## 17. Phase 1 overview: the geometry spike 
+## 17. Phase 1 overview: the geometry spike
 
-This is the technical heart and the highest risk. Build it as library code with tests and a tiny CLI before involving the GUI. Target: one gyroid unit cell, traced, fitted, exported to STEP, opening cleanly in FreeCAD. 
+This is the technical heart and the highest risk. Build it as library code with tests and a tiny CLI before involving the GUI. Target: one gyroid unit cell, traced, fitted, exported to STEP, opening cleanly in FreeCAD.
 
-### 17.1 Field AST ( `tpms-field` ) 
+### 17.1 Field AST ( `tpms-field` )
 
-1. Define an expression enum: constants, variables `x y z` , parameters, unary and binary operations, `sin` , `cos` , `exp` , `pow` , `min` , `max` , `abs` . 
+1. Define an expression enum: constants, variables `x y z` , parameters, unary and binary operations, `sin` , `cos` , `exp` , `pow` , `min` , `max` , `abs` .
 
-2. Write a CPU evaluator for `f(p)` and an analytic gradient. Start with symbolic differentiation on the AST (simple and exact); consider dual numbers later. 
+2. Write a CPU evaluator for `f(p)` and an analytic gradient. Start with symbolic differentiation on the AST (simple and exact); consider dual numbers later.
 
-3. Parse text into the AST with `chumsky` . Start with the gyroid: 
+3. Parse text into the AST with `chumsky` . Start with the gyroid:
 
 ```
 sin(x)*cos(y) + sin(y)*cos(z) + sin(z)*cos(x)
 ```
 
-19 / 63 
 
-4. Add presets: Schwarz P, Schwarz D, Gyroid, Neovius, with a cell size parameter and a level constant `c` . 
+4. Add presets: Schwarz P, Schwarz D, Gyroid, Neovius, with a cell size parameter and a level constant `c` .
 
-5. **Tests:** property tests that the gradient matches finite differences; known values at special points; periodicity of each preset. 
+5. **Tests:** property tests that the gradient matches finite differences; known values at special points; periodicity of each preset.
 
-### 17.2 Tracing ( `tpms-trace` ) 
+### 17.2 Tracing ( `tpms-trace` )
 
-To get a point on the surface `f(p) = c` from a nearby starting point: 
+To get a point on the surface `f(p) = c` from a nearby starting point:
 
 ```
 p_next = p - (f(p) - c) * grad_f(p) / dot(grad_f(p), grad_f(p))
 ```
 
-1. Choose a patch domain. Start simple: a coarse cell of the field cut into quad-like regions, each seeded from a plane grid and projected to the surface. 
+1. Choose a patch domain. Start simple: a coarse cell of the field cut into quad-like regions, each seeded from a plane grid and projected to the surface.
 
-2. Iterate Newton until `|f - c| / |grad f|` is below tolerance (this ratio approximates the true distance to the surface). Reject patches where `|grad f|` is near zero or the projection folds. 
+2. Iterate Newton until `|f - c| / |grad f|` is below tolerance (this ratio approximates the true distance to the surface). Reject patches where `|grad f|` is near zero or the projection folds.
 
-3. Output: a grid of surface points and normals per patch, in f64. 
+3. Output: a grid of surface points and normals per patch, in f64.
 
-4. **Tests:** every output point satisfies `|f - c|` within tolerance; patches do not selfintersect. 
+4. **Tests:** every output point satisfies `|f - c|` within tolerance; patches do not selfintersect.
 
-### 17.3 Fitting ( `tpms-fit` ) 
+### 17.3 Fitting ( `tpms-fit` )
 
-1. Implement B-spline basis evaluation (Cox-de Boor) for a tensor-product surface of chosen degree (cubic is the usual start). 
+1. Implement B-spline basis evaluation (Cox-de Boor) for a tensor-product surface of chosen degree (cubic is the usual start).
 
-2. Parameterise samples by their grid coordinates `(u, v)` ; set up the least-squares system for control points. Use banded or sparse solves ( `faer` ), not dense ones. 
+2. Parameterise samples by their grid coordinates `(u, v)` ; set up the least-squares system for control points. Use banded or sparse solves ( `faer` ), not dense ones.
 
-3. **Boundary first:** fit the patch boundary curves independently, and constrain neighbouring patches to share identical boundary control points. This is what makes the final solid watertight without a sewing step. 
+3. **Boundary first:** fit the patch boundary curves independently, and constrain neighbouring patches to share identical boundary control points. This is what makes the final solid watertight without a sewing step.
 
-4. **Error control:** evaluate the fitted surface at a denser grid and compute `|f(S(u,v)) - c| / |grad f|` . If it exceeds tolerance, insert knots where the error is largest and refit. Stop at a maximum control-point budget and report the achieved error. 
+4. **Error control:** evaluate the fitted surface at a denser grid and compute `|f(S(u,v)) - c| / |grad f|` . If it exceeds tolerance, insert knots where the error is largest and refit. Stop at a maximum control-point budget and report the achieved error.
 
-5. **Tests:** fit error under tolerance on all presets; shared boundaries match to machine precision. 
+5. **Tests:** fit error under tolerance on all presets; shared boundaries match to machine precision.
 
-20 / 63 
 
-### 17.4 Assembly and export ( `tpms-brep` , `tpms-step` ) 
+### 17.4 Assembly and export ( `tpms-brep` , `tpms-step` )
 
-1. Build a minimal B-rep: vertices, edges (B-spline curves), faces (B-spline surfaces), shells. 
+1. Build a minimal B-rep: vertices, edges (B-spline curves), faces (B-spline surfaces), shells.
 
-2. For a sheet TPMS, fit the `f = +t` and `f = -t` level sets separately and cap them at the cell boundary. No shelling or offsetting. 
+2. For a sheet TPMS, fit the `f = +t` and `f = -t` level sets separately and cap them at the cell boundary. No shelling or offsetting in Phase 1. This field-offset sheet is the baseline for the spike and the recorded fallback; true uniform thickness is the Phase 2 target, gated by P2-00 (Section 19; D-016).
 
-3. Write a minimal **STEP AP242** exporter: `B_SPLINE_SURFACE_WITH_KNOTS` , advanced faces, closed shell, manifold solid brep. Study the format of `truck-stepio` and files exported from FreeCAD as references. 
+3. Write a minimal **STEP AP242** exporter: `B_SPLINE_SURFACE_WITH_KNOTS` , advanced faces, closed shell, manifold solid brep. Study the format of `truck-stepio` and files exported from FreeCAD as references.
 
-4. **Validation loop:** script FreeCAD (Python, dev only) to import the STEP, check the shape is valid and closed, and report the volume. Add this as an `insta` snapshot plus an integration test. 
+4. **Validation loop:** script FreeCAD (Python, dev only) to import the STEP, check the shape is valid and closed, and report the volume. Add this as an `insta` snapshot plus an integration test.
 
-5. Also test import into a commercial CAD tool early, since STEP validity differs between kernels. 
+5. Also test import into a commercial CAD tool early, since STEP validity differs between kernels.
 
-### 17.5 CLI and early preview 
+### 17.5 CLI and early preview
 
-Build a small `tpms-cli` (or an xtask command) that runs field, trace, fit, and export, and prints timing and error statistics. In parallel, write the first raymarch shader in WGSL that renders the implicit field directly so you can look at what you are building. 
+Build a small `tpms-cli` (or an xtask command) that runs field, trace, fit, and export, and prints timing and error statistics. In parallel, write the first raymarch shader in WGSL that renders the implicit field directly so you can look at what you are building.
 
-**Checkpoint (exit criteria for Phase 1):** a gyroid sheet cell exports to STEP, opens in FreeCAD and one commercial CAD tool as a valid solid, with measured fit error below your tolerance, all reproducible from one command. 
+**Checkpoint (exit criteria for Phase 1):** a gyroid sheet cell exports to STEP, opens in FreeCAD and one commercial CAD tool as a valid solid, with measured fit error below your tolerance, all reproducible from one command.
 
-## 18. Phase 1 in detail: the geometry spike (about 61 developer-days) 
+## 18. Phase 1 in detail: the geometry spike (about 61 developer-days)
 
-### 18.1 Goal, scope, and the honest hard part 
+### 18.1 Goal, scope, and the honest hard part
 
-**Goal:** one gyroid sheet cell, from a formula to a valid STEP solid, with a measured error bound. **Out of scope for the spike:** GUI integration, GPU kernels (except the raymarch preview), lattices, grading, plugins. 
+**Goal:** one gyroid sheet cell, from a formula to a valid STEP solid, with a measured error bound. **Out of scope for the spike:** GUI integration, GPU kernels (except the raymarch preview), lattices, grading, plugins.
 
-**A correction to the shorthand in Section 17.2.** Section 17.2 says to generate patches by projecting a parametric grid onto the level set. That is fine _inside_ one patch, but it hides the real difficulty: **how the surface is divided into patches so that neighbouring patches share exactly the same boundary curve.** If two patches are projected independently from different grids, their edges will not coincide, and you would need the sewing step this design is trying to avoid. For example, a patch that is a height field over the xy plane 
+**A correction to the shorthand in Section 17.2.** Section 17.2 says to generate patches by projecting a parametric grid onto the level set. That is fine _inside_ one patch, but it hides the real difficulty: **how the surface is divided into patches so that neighbouring patches share exactly the same boundary curve.** If two patches are projected independently from different grids, their edges will not coincide, and you would need the sewing step this design is trying to avoid. For example, a patch that is a height field over the xy plane
 
-21 / 63 
 
-and its neighbour that is a height field over the yz plane have boundaries that cannot be made to match by construction. So the spike starts with a short, time-boxed layout experiment (task P1-00) before any fitting code is written. 
+and its neighbour that is a height field over the yz plane have boundaries that cannot be made to match by construction. So the spike starts with a short, time-boxed layout experiment (task P1-00) before any fitting code is written.
 
-#### **Leading hypothesis (to be validated, not assumed): section curves, n-gon splitting, Coons-Newton patches.** 
+#### **Leading hypothesis (to be validated, not assumed): section curves, n-gon splitting, Coons-Newton patches.**
 
-1. Cut the unit cell with the coordinate planes at 0, 1/2, and 1 of the cell (and any other planes the symmetry suggests). The level set meets each plane in a _section curve_ ; these curves are computed once, shared by the two cells or sub-boxes on either side, and become the patch boundaries. 
+1. Cut the unit cell with the coordinate planes at 0, 1/2, and 1 of the cell (and any other planes the symmetry suggests). The level set meets each plane in a _section curve_ ; these curves are computed once, shared by the two cells or sub-boxes on either side, and become the patch boundaries.
 
-2. The surface inside each sub-box is a region bounded by section-curve segments. A region with n sides (n may be 3, 4, 6, and so on) is split into n quads by adding a centre point and a curve from the centre to the midpoint of each side. Those interior curves are produced by tracing and are shared only between sibling quads. 
+2. The surface inside each sub-box is a region bounded by section-curve segments. A region with n sides (n may be 3, 4, 6, and so on) is split into n quads by adding a centre point and a curve from the centre to the midpoint of each side. Those interior curves are produced by tracing and are shared only between sibling quads.
 
-3. Each quad has four known boundary curves lying exactly on the surface. A **Coons patch** blends them into a surface guess, and every sample is then projected onto `f = c` by Newton. Because the boundary samples already satisfy `f = c` , projection leaves them in place, so the boundary of the patch equals the shared curve. 
+3. Each quad has four known boundary curves lying exactly on the surface. A **Coons patch** blends them into a surface guess, and every sample is then projected onto `f = c` by Newton. Because the boundary samples already satisfy `f = c` , projection leaves them in place, so the boundary of the patch equals the shared curve.
 
-4. Surface fitting then approximates the projected samples with boundary control points held fixed. 
+4. Surface fitting then approximates the projected samples with boundary control points held fixed.
 
-**Why this should work:** all shared geometry is a curve fitted once and reused, so watertightness comes from construction, and the section curves on the cell faces are exactly what the cap faces of a sheet solid need (Section 18.6). **Where it might fail:** section curves can be tangent to planes at special points, regions can be non-disc-shaped (with holes or touching themselves) for some sub-box choices, and quads from n-gon splitting can be badly shaped. The layout experiment is there to find out. 
+**Why this should work:** all shared geometry is a curve fitted once and reused, so watertightness comes from construction, and the section curves on the cell faces are exactly what the cap faces of a sheet solid need (Section 18.6). **Where it might fail:** section curves can be tangent to planes at special points, regions can be non-disc-shaped (with holes or touching themselves) for some sub-box choices, and quads from n-gon splitting can be badly shaped. The layout experiment is there to find out.
 
-**Fallbacks if the experiment fails** (decision gate D-001, Section 5): (a) trimmed heightfield patches, which need parameter-space trim curves and a more complex STEP writer; (b) derive the quad layout from a coarse isosurface mesh but keep the geometry exact (mesh gives topology only, every vertex and edge is Newton-projected onto the field); (c) as a last resort, ship v0.1 with dense mesh export (STL or 3MF) and treat B-spline export as a follow-up release. Option (c) must be named in the roadmap now so a failed spike changes the schedule rather than the whole project. 
+**Fallbacks if the experiment fails** (decision gate D-001, Section 5): (a) trimmed heightfield patches, which need parameter-space trim curves and a more complex STEP writer; (b) derive the quad layout from a coarse isosurface mesh but keep the geometry exact (mesh gives topology only, every vertex and edge is Newton-projected onto the field); (c) as a last resort, ship v0.1 with dense mesh export (STL or 3MF) and treat B-spline export as a follow-up release. Option (c) must be named in the roadmap now so a failed spike changes the schedule rather than the whole project.
 
-22 / 63 
 
-18.2 Units and tolerances (decide before writing code) 
+18.2 Units and tolerances (decide before writing code)
 
 |Quantity|Default|Notes|
 |---|---|---|
@@ -687,14 +678,12 @@ and its neighbour that is a height field over the yz plane have boundaries that 
 |Thickness|field offset<br>`t`(the sheet is<br>`abs(f - c) <= t`)|Approximate wall thickness is<br>`2t`<br>`/ abs(grad f)`, which varies over<br>the surface; report the true min,<br>mean, and max measured<br>numerically|
 
 
+A subtle point: `f = c + t` and `f = c - t` are not equidistant offsets of `f = c` , because `abs(grad f)` varies. The _thickness is therefore not uniform_ in field-offset mode. This field-offset cell is the **Phase 1 baseline, not the final thickness model**: Phase 2 targets true uniform physical thickness in all three modelling modes, gated by the P2-00 spike with a recorded fallback to nominal field offset if the spike fails (Section 19; D-016). Make the true/nominal distinction visible in the UI and the docs so users do not assume otherwise.
 
-A subtle point: `f = c + t` and `f = c - t` are not equidistant offsets of `f = c` , because `abs(grad f)` varies. The _thickness is therefore not uniform_ in field-offset mode. Uniform physical thickness needs a different construction (true offset surfaces) and is a later feature; make this visible in the UI and the docs so users do not assume otherwise. 
+### 18.3 `tpms-field` design
 
-### 18.3 `tpms-field` design 
+#### **Expression arena with hash-consing:**
 
-#### **Expression arena with hash-consing:** 
-
-23 / 63 
 
 ```
 pub struct ExprId(u32);
@@ -718,13 +707,12 @@ pub enum Node {
 pub struct Arena { nodes: Vec<Node>, intern: HashMap<Node, ExprId> }
 ```
 
-Hash-consing means building `sin(X)` twice gives the same `ExprId` , which makes common-subexpression elimination, caching, and the content-addressed job keys (Section 19) cheap and reliable. 
+Hash-consing means building `sin(X)` twice gives the same `ExprId` , which makes common-subexpression elimination, caching, and the content-addressed job keys (Section 19) cheap and reliable.
 
-**Evaluation:** a scalar evaluator over the arena in topological order (nodes are created after their children, so index order is already topological), plus a batched evaluator that processes arrays for the CPU backend. **Gradient:** symbolic differentiation into three new expression roots, with constant folding and the rules `0 + a = a` , `1 * a = a` , `0 * a = 0` . Differentiation rules: `d(a+b) = da + db` , `d(a*b) = da*b + a*db` , `d(sin a) = cos(a)*da` , `d(cos a) = -sin(a)*da` , `d(exp a) = exp(a)*da` , `d(a^n) = n*a^(n-1)*da` . Abs, min, and max use a sub-gradient (document the behaviour at kinks). Hessians are not needed for the spike. 
+**Evaluation:** a scalar evaluator over the arena in topological order (nodes are created after their children, so index order is already topological), plus a batched evaluator that processes arrays for the CPU backend. **Gradient:** symbolic differentiation into three new expression roots, with constant folding and the rules `0 + a = a` , `1 * a = a` , `0 * a = 0` . Differentiation rules: `d(a+b) = da + db` , `d(a*b) = da*b + a*db` , `d(sin a) = cos(a)*da` , `d(cos a) = -sin(a)*da` , `d(exp a) = exp(a)*da` , `d(a^n) = n*a^(n-1)*da` . Abs, min, and max use a sub-gradient (document the behaviour at kinks). Hessians are not needed for the spike.
 
-**Presets** (phase coordinates `X, Y, Z` , level `c` ): 
+**Presets** (phase coordinates `X, Y, Z` , level `c` ):
 
-24 / 63 
 
 |Name|Field||||
 |---|---|---|---|---|
@@ -735,10 +723,9 @@ Hash-consing means building `sin(X)` twice gives the same `ExprId` , which makes
 |Neovius|`3 (`<br>`cos`|`cos X +`<br>`Z`|`cos Y +`|`cos Z) + 4 cos X cos Y`|
 
 
+Check each against a trusted reference (a textbook or a published TPMS tool) in a test, since a transcription error here corrupts everything downstream.
 
-Check each against a trusted reference (a textbook or a published TPMS tool) in a test, since a transcription error here corrupts everything downstream. 
-
-**Parser grammar** (for `chumsky` ): 
+**Parser grammar** (for `chumsky` ):
 
 ```
 expr   = term { ('+' | '-') term }
@@ -748,87 +735,84 @@ power  = atom [ '^' unary ]
 atom   = number | ident | ident '(' [ expr { ',' expr } ] ')' | '(' expr ')'
 ```
 
-Decision D-004: whether to allow implicit multiplication such as `sin(x)cos(y)` . It is friendly for mathematicians but ambiguous ( `x(y)` could be a call). Recommended: **require explicit** **`*` in the spike** , and add a clearly specified implicit-multiplication rule later. Error messages must carry source spans so the UI can underline the exact token. 
+Decision D-004: whether to allow implicit multiplication such as `sin(x)cos(y)` . It is friendly for mathematicians but ambiguous ( `x(y)` could be a call). Recommended: **require explicit** **`*` in the spike** , and add a clearly specified implicit-multiplication rule later. Error messages must carry source spans so the UI can underline the exact token.
 
-**Tests:** (1) the symbolic gradient matches central finite differences at 1000 random points for every preset; (2) each preset is periodic over `2*pi` in each axis; (3) round trip: print then parse gives the same hash-consed root; (4) parser fuzzing ( `cargo-fuzz` ) with no panics and no unbounded recursion on deeply nested input. 
+**Tests:** (1) the symbolic gradient matches central finite differences at 1000 random points for every preset; (2) each preset is periodic over `2*pi` in each axis; (3) round trip: print then parse gives the same hash-consed root; (4) parser fuzzing ( `cargo-fuzz` ) with no panics and no unbounded recursion on deeply nested input.
 
-### 18.4 `tpms-trace` design 
+### 18.4 `tpms-trace` design
 
-**Primitive 1: point projection.** Given a start point `p` near the surface, iterate 
+**Primitive 1: point projection.** Given a start point `p` near the surface, iterate
 
 ```
 p <- p - (f(p) - c) * grad_f(p) / dot(grad_f(p), grad_f(p))
 ```
 
-until `abs(f(p) - c) / abs(grad f(p))` is below the tolerance (maximum 30 iterations). Return failure if the gradient is below the minimum, if the step exceeds a fraction of the cell size (a runaway), or if the iteration count is exceeded. Failure must be a value 
+until `abs(f(p) - c) / abs(grad f(p))` is below the tolerance (maximum 30 iterations). Return failure if the gradient is below the minimum, if the step exceeds a fraction of the cell size (a runaway), or if the iteration count is exceeded. Failure must be a value
 
-25 / 63 
 
-( `Result` ), never a panic, because the layout code needs to recover. 
+( `Result` ), never a panic, because the layout code needs to recover.
 
-**Primitive 2: section curve tracing.** For the plane `x = x0` , define `g(y, z) = f(x0, y, z) - c` . Starting from a seed on the curve, use predictor-corrector steps: tangent `t = (- g_z, g_y)` normalised, predict `q = p + h*t` , correct by projecting `q` onto `g = 0` using the 2D gradient. Choose the step `h` from the local curvature (smaller where the curve bends) and stop when the curve closes on itself or exits the face rectangle. Find seeds by scanning the face on a coarse grid for sign changes of `g` and bisecting along the cell edges. Output an ordered polyline in f64 with the arc length of each point. Because the plane is fixed, every traced point lies exactly on the plane (to rounding), which is important later: a planar curve fitted with a B-spline stays in the plane automatically (the basis functions sum to one, so affine constraints are preserved). 
+**Primitive 2: section curve tracing.** For the plane `x = x0` , define `g(y, z) = f(x0, y, z) - c` . Starting from a seed on the curve, use predictor-corrector steps: tangent `t = (- g_z, g_y)` normalised, predict `q = p + h*t` , correct by projecting `q` onto `g = 0` using the 2D gradient. Choose the step `h` from the local curvature (smaller where the curve bends) and stop when the curve closes on itself or exits the face rectangle. Find seeds by scanning the face on a coarse grid for sign changes of `g` and bisecting along the cell edges. Output an ordered polyline in f64 with the arc length of each point. Because the plane is fixed, every traced point lies exactly on the plane (to rounding), which is important later: a planar curve fitted with a B-spline stays in the plane automatically (the basis functions sum to one, so affine constraints are preserved).
 
-**Primitive 3: interior curve.** To connect a centre point to an edge midpoint, build a straight segment between them in a local chart, sample it densely, and project each sample onto the surface with Primitive 1. Reject the curve if two consecutive samples are more than a few times the average spacing apart (a sign of jumping across sheets). 
+**Primitive 3: interior curve.** To connect a centre point to an edge midpoint, build a straight segment between them in a local chart, sample it densely, and project each sample onto the surface with Primitive 1. Reject the curve if two consecutive samples are more than a few times the average spacing apart (a sign of jumping across sheets).
 
-**Layout builder (output of the experiment, P1-00 to P1-04):** produces a _planar graph on the surface_ : vertices (points where section curves meet), edges (traced curves), and faces (n-gons). A validation pass checks Euler's formula for each closed shell and that every edge is used by exactly two faces (or one face plus a cell-boundary cap). 
+**Layout builder (output of the experiment, P1-00 to P1-04):** produces a _planar graph on the surface_ : vertices (points where section curves meet), edges (traced curves), and faces (n-gons). A validation pass checks Euler's formula for each closed shell and that every edge is used by exactly two faces (or one face plus a cell-boundary cap).
 
-**Coons-Newton patch sampling:** for a quad with boundary curves `C0(u), C1(u)` (bottom and top) and `D0(v), D1(v)` (left and right), corners `P00, P10, P01, P11` : 
+**Coons-Newton patch sampling:** for a quad with boundary curves `C0(u), C1(u)` (bottom and top) and `D0(v), D1(v)` (left and right), corners `P00, P10, P01, P11` :
 
 ```
 S(u,v) = (1-v)*C0(u) + v*C1(u) + (1-u)*D0(v) + u*D1(v)
          - [ (1-u)(1-v)*P00 + u(1-v)*P10 + (1-u)v*P01 + u*v*P11 ]
 ```
 
-Sample `S` on an `N x M` grid in `(u, v)` and project each interior sample with Primitive 1. Boundary samples come directly from the fitted boundary curves. Check the Jacobian sign of the sampled grid (the signed area of every grid cell) to detect folds, and reject the patch if any cell flips. Report the minimum cell quality so you can see which layouts are marginal. 
+Sample `S` on an `N x M` grid in `(u, v)` and project each interior sample with Primitive 1. Boundary samples come directly from the fitted boundary curves. Check the Jacobian sign of the sampled grid (the signed area of every grid cell) to detect folds, and reject the patch if any cell flips. Report the minimum cell quality so you can see which layouts are marginal.
 
-### 18.5 `tpms-fit` design 
+### 18.5 `tpms-fit` design
 
-**Curve fitting.** Parameterise the traced points by chord length, use a clamped cubic knot vector with `n` control points (uniform interior knots at first), and solve the least-squares problem with the end points interpolated. The normal equations of a B-spline are banded 
+**Curve fitting.** Parameterise the traced points by chord length, use a clamped cubic knot vector with `n` control points (uniform interior knots at first), and solve the least-squares problem with the end points interpolated. The normal equations of a B-spline are banded
 
-26 / 63 
 
-with bandwidth 4 for cubic, so use a banded Cholesky solve (from `faer` , or a small handwritten solver). Output control points and the knot vector. 
+with bandwidth 4 for cubic, so use a banded Cholesky solve (from `faer` , or a small handwritten solver). Output control points and the knot vector.
 
-**Surface fitting with fixed boundaries.** Let the sample grid be `Q` (an `N x M` array of 3D points) and let `Bu` , `Bv` be the basis matrices at the sample parameters. The full tensorproduct model is `S = Bu * P * Bv^T` . Keep the boundary rows and columns of `P` fixed from the fitted boundary curves, and solve only for the interior control points. The key observation is that the interior problem is still separable: subtract the contribution of the fixed boundary control points from the samples to get a residual `R` , then 
+**Surface fitting with fixed boundaries.** Let the sample grid be `Q` (an `N x M` array of 3D points) and let `Bu` , `Bv` be the basis matrices at the sample parameters. The full tensorproduct model is `S = Bu * P * Bv^T` . Keep the boundary rows and columns of `P` fixed from the fitted boundary curves, and solve only for the interior control points. The key observation is that the interior problem is still separable: subtract the contribution of the fixed boundary control points from the samples to get a residual `R` , then
 
 ```
 R = Bu_int * P_int * Bv_int^T
 P_int = pinv(Bu_int) * R * pinv(Bv_int)^T
 ```
 
-where `Bu_int` and `Bv_int` are the basis matrices restricted to the interior control indices. This is two small banded least-squares solves per coordinate, not one huge system. Patches meet with position continuity (C0), which is what STEP B-rep solids require; tangent continuity (G1) is not enforced and not needed for a valid solid. 
+where `Bu_int` and `Bv_int` are the basis matrices restricted to the interior control indices. This is two small banded least-squares solves per coordinate, not one huge system. Patches meet with position continuity (C0), which is what STEP B-rep solids require; tangent continuity (G1) is not enforced and not needed for a valid solid.
 
-#### **Error estimate and refinement loop.** 
+#### **Error estimate and refinement loop.**
 
-1. Evaluate the fitted surface on a grid four times denser than the sample grid. 
+1. Evaluate the fitted surface on a grid four times denser than the sample grid.
 
-2. For each evaluated point `S` , the geometric error estimate is `abs(f(S) - c) / abs(grad f(S))` . 
+2. For each evaluated point `S` , the geometric error estimate is `abs(f(S) - c) / abs(grad f(S))` .
 
-3. If the maximum error is above `eps` , increase the number of control points ( `n` and `m` by 2) and refit. 
+3. If the maximum error is above `eps` , increase the number of control points ( `n` and `m` by 2) and refit.
 
-4. Stop at a maximum control-point budget and report the achieved error, never silently accept a patch that misses tolerance. 
+4. Stop at a maximum control-point budget and report the achieved error, never silently accept a patch that misses tolerance.
 
-For the spike, **use the same resolution** **`N` for every patch and every shared edge** in a cell (the loop above refines all of them together). That wastes control points but guarantees that neighbouring patches have identical boundary curves, with no knot or degree reconciliation. Adaptive per-patch resolution is a later optimisation (decision D-005) and needs either degree elevation or knot insertion on shared edges. 
+For the spike, **use the same resolution** **`N` for every patch and every shared edge** in a cell (the loop above refines all of them together). That wastes control points but guarantees that neighbouring patches have identical boundary curves, with no knot or degree reconciliation. Adaptive per-patch resolution is a later optimisation (decision D-005) and needs either degree elevation or knot insertion on shared edges.
 
-**Invariants to test with** **`proptest` :** shared boundary control points are bit-identical between neighbours; the fitted patch interpolates its four corners exactly; the error estimate is never lower than a brute-force nearest-point distance by more than a stated margin (validate the estimate itself against a slow reference on a few patches). 
+**Invariants to test with** **`proptest` :** shared boundary control points are bit-identical between neighbours; the fitted patch interpolates its four corners exactly; the error estimate is never lower than a brute-force nearest-point distance by more than a stated margin (validate the estimate itself against a slow reference on a few patches).
 
-27 / 63 
 
-18.6 `tpms-brep` and `tpms-step` design 
+18.6 `tpms-brep` and `tpms-step` design
 
-**Topology of a clipped sheet cell.** A sheet TPMS cell is the region `abs(f - c) <= t` inside the box `[0,L]^3` . Its boundary consists of three kinds of faces: 
+**Topology of a clipped sheet cell.** A sheet TPMS cell is the region `abs(f - c) <= t` inside the box `[0,L]^3` . Its boundary consists of three kinds of faces:
 
-1. **Skin faces:** the B-spline patches of the `f = c + t` level set. 
+1. **Skin faces:** the B-spline patches of the `f = c + t` level set.
 
-2. **Skin faces** of the `f = c - t` level set (opposite orientation, because the solid lies between the two). 
+2. **Skin faces** of the `f = c - t` level set (opposite orientation, because the solid lies between the two).
 
-3. **Cap faces:** planar faces on the six box faces, each bounded by the section curves of both skins on that plane, plus any straight segments along the box edges. 
+3. **Cap faces:** planar faces on the six box faces, each bounded by the section curves of both skins on that plane, plus any straight segments along the box edges.
 
-Edges are either section curves (shared by one skin patch and one cap face) or interior patch edges (shared by two skin patches), or box-edge segments (shared by two cap faces). Vertices are where curves meet. A closed, manifold shell requires that **every edge is used exactly twice, in opposite directions** , and the validator in P1-10 and P1-17 must check this before any STEP file is written. This clipped-cell assembly is the second hardest part of the spike after the layout, so it has its own tasks (P1-17, P1-18) and its own risk entry in Section 4. 
+Edges are either section curves (shared by one skin patch and one cap face) or interior patch edges (shared by two skin patches), or box-edge segments (shared by two cap faces). Vertices are where curves meet. A closed, manifold shell requires that **every edge is used exactly twice, in opposite directions** , and the validator in P1-10 and P1-17 must check this before any STEP file is written. This clipped-cell assembly is the second hardest part of the spike after the layout, so it has its own tasks (P1-17, P1-18) and its own risk entry in Section 4.
 
-**Lattice payoff (Phase 2):** section curves on opposite cell faces are translations of each other, and the cap faces between two adjacent cells are identical and oppositely oriented. When you fuse cells into one solid, those cap pairs cancel and are simply omitted, so **no Boolean operation is needed** to merge a lattice. 
+**Lattice payoff (Phase 2):** section curves on opposite cell faces are translations of each other, and the cap faces between two adjacent cells are identical and oppositely oriented. When you fuse cells into one solid, those cap pairs cancel and are simply omitted, so **no Boolean operation is needed** to merge a lattice.
 
-**STEP file structure (AP242 or AP214: decide in D-006).** Many importers read AP214 more reliably than AP242; implement the entity subset once and make the schema string a parameter, then test both in the FreeCAD and commercial-CAD checks. Header sketch (verify against the standard): 
+**STEP file structure (AP242 or AP214: decide in D-006).** Many importers read AP214 more reliably than AP242; implement the entity subset once and make the schema string a parameter, then test both in the FreeCAD and commercial-CAD checks. Header sketch (verify against the standard):
 
 ```
 ISO-10303-21;
@@ -844,11 +828,10 @@ ENDSEC;
 END-ISO-10303-21;
 ```
 
-28 / 63 
 
-**Entity subset to implement:** `CARTESIAN_POINT` , `DIRECTION` , `AXIS2_PLACEMENT_3D` , `PLANE` (for caps), `VERTEX_POINT` , `B_SPLINE_CURVE_WITH_KNOTS` , `EDGE_CURVE` , `ORIENTED_EDGE` , `EDGE_LOOP` , `FACE_OUTER_BOUND` and `FACE_BOUND` , `ADVANCED_FACE` , `B_SPLINE_SURFACE_WITH_KNOTS` , `CLOSED_SHELL` , `MANIFOLD_SOLID_BREP` , `ADVANCED_BREP_SHAPE_REPRESENTATION` , the product definition chain ( `PRODUCT` , `PRODUCT_DEFINITION` , `SHAPE_DEFINITION_REPRESENTATION` and friends), and the geometric context with length units (millimetre), plane-angle units, and an uncertainty value (set it to about one tenth of `eps` ). 
+**Entity subset to implement:** `CARTESIAN_POINT` , `DIRECTION` , `AXIS2_PLACEMENT_3D` , `PLANE` (for caps), `VERTEX_POINT` , `B_SPLINE_CURVE_WITH_KNOTS` , `EDGE_CURVE` , `ORIENTED_EDGE` , `EDGE_LOOP` , `FACE_OUTER_BOUND` and `FACE_BOUND` , `ADVANCED_FACE` , `B_SPLINE_SURFACE_WITH_KNOTS` , `CLOSED_SHELL` , `MANIFOLD_SOLID_BREP` , `ADVANCED_BREP_SHAPE_REPRESENTATION` , the product definition chain ( `PRODUCT` , `PRODUCT_DEFINITION` , `SHAPE_DEFINITION_REPRESENTATION` and friends), and the geometric context with length units (millimetre), plane-angle units, and an uncertainty value (set it to about one tenth of `eps` ).
 
-A bicubic patch entity looks like this (argument order from memory; check it against the schema): 
+A bicubic patch entity looks like this (argument order from memory; check it against the schema):
 
 ```
 #40=B_SPLINE_SURFACE_WITH_KNOTS('',3,3,((#1,#2,#3,#4),(#5,#6,#7,#8),
@@ -856,27 +839,26 @@ A bicubic patch entity looks like this (argument order from memory; check it aga
 (0.,1.),(0.,1.),.UNSPECIFIED.);
 ```
 
-The knot vector is written as _distinct values plus multiplicities_ , not as a flat list. Real numbers in STEP must contain a decimal point ( `1.` or `1.0E-3` , never `1` or `1e-3` ), so write one number formatter and test it. 
+The knot vector is written as _distinct values plus multiplicities_ , not as a flat list. Real numbers in STEP must contain a decimal point ( `1.` or `1.0E-3` , never `1` or `1e-3` ), so write one number formatter and test it.
 
-**Writer design rules:** (1) a pure function from the in-memory B-rep and options to a `String` , with no global state; (2) **deterministic output** (stable entity ordering and numbering, fixed number format) so `insta` snapshots are meaningful; (3) entity IDs assigned by a single counter in one place; (4) every B-rep face stores `same_sense` explicitly, and the writer never flips orientation silently; (5) a built-in self-check pass that re-reads its own output with a tiny parser and verifies that every `#n` reference resolves. **Develop the writer in parallel with the geometry.** Start P1-19 and P1-20 with a synthetic solid (a box with one bicubic bulging face) so the STEP work does not wait for the layout experiment. Real geometry then plugs in later. 
+**Writer design rules:** (1) a pure function from the in-memory B-rep and options to a `String` , with no global state; (2) **deterministic output** (stable entity ordering and numbering, fixed number format) so `insta` snapshots are meaningful; (3) entity IDs assigned by a single counter in one place; (4) every B-rep face stores `same_sense` explicitly, and the writer never flips orientation silently; (5) a built-in self-check pass that re-reads its own output with a tiny parser and verifies that every `#n` reference resolves. **Develop the writer in parallel with the geometry.** Start P1-19 and P1-20 with a synthetic solid (a box with one bicubic bulging face) so the STEP work does not wait for the layout experiment. Real geometry then plugs in later.
 
-### 18.7 Validation harness 
+### 18.7 Validation harness
 
-#### **Automated checks on every exported cell:** 
+#### **Automated checks on every exported cell:**
 
-1. **Pure-Rust topology check:** edge-use count, closedness, orientation consistency, no degenerate faces. 
+1. **Pure-Rust topology check:** edge-use count, closedness, orientation consistency, no degenerate faces.
 
-2. **FreeCAD import script** (run with the FreeCAD command-line executable, a dev-only Python dependency): read the file, then assert the shape is valid, has exactly one solid, and has a positive volume. Also run FreeCAD's shape check and fail on any reported error. 
+2. **FreeCAD import script** (run with the FreeCAD command-line executable, a dev-only Python dependency): read the file, then assert the shape is valid, has exactly one solid, and has a positive volume. Also run FreeCAD's shape check and fail on any reported error.
 
-29 / 63 
 
-3. **Independent volume check:** compute the volume of the region `abs(f - c) <= t` by dense grid sampling (for example 300 samples per axis) or Monte Carlo with a fixed seed, and require that FreeCAD's volume agrees within 1 percent (tighten after you see real numbers). A wrong sign convention or a missing cap face shows up here immediately. 
+3. **Independent volume check:** compute the volume of the region `abs(f - c) <= t` by dense grid sampling (for example 300 samples per axis) or Monte Carlo with a fixed seed, and require that FreeCAD's volume agrees within 1 percent (tighten after you see real numbers). A wrong sign convention or a missing cap face shows up here immediately.
 
-4. **Round trip stability:** export, import, re-export (when the importing tool allows it) and compare face and edge counts. 
+4. **Round trip stability:** export, import, re-export (when the importing tool allows it) and compare face and edge counts.
 
-**Manual checks (record results in** **`docs/interop-matrix.md` ):** open the same file in at least one commercial CAD system and one other free viewer. For each, record: opens or not, solid or shell or surfaces only, any healing messages, and whether a Boolean cut with a simple block succeeds. This matrix is the real definition of STEP validity, so grow it every release. 
+**Manual checks (record results in** **`docs/interop-matrix.md` ):** open the same file in at least one commercial CAD system and one other free viewer. For each, record: opens or not, solid or shell or surfaces only, any healing messages, and whether a Boolean cut with a simple block succeeds. This matrix is the real definition of STEP validity, so grow it every release.
 
-### 18.8 Phase 1 task table (about 61 developer-days) 
+### 18.8 Phase 1 task table (about 61 developer-days)
 
 |ID|Task|Role|Days|Depends<br>on|Done when|
 |---|---|---|---|---|---|
@@ -888,9 +870,6 @@ The knot vector is written as _distinct values plus multiplicities_ , not as a f
 |P1-05|Fuzz targets for the parser and<br>the expression printer|GEO|0.5|P1-03|10 minutes of fuzzing with no<br>panic|
 |P1-06|Newton point projection with<br>explicit failure modes|GEO|1.5|P1-02|10,000 random starts converge or<br>fail cleanly; none panic|
 
-
-
-30 / 63 
 
 |ID|Task|Role|Days|Depends<br>on|Done when|
 |---|---|---|---|---|---|
@@ -912,9 +891,6 @@ The knot vector is written as _distinct values plus multiplicities_ , not as a f
 |P1-22|FreeCAD validation script and CI<br>job|INF|2|P1-20|CI fails on an invalid solid|
 
 
-
-31 / 63 
-
 |ID|Task|Role|Days|Depends<br>on|Done when|
 |---|---|---|---|---|---|
 |P1-23|Numerical volume check|GEO|1.5|P1-18, P1-<br>22|FreeCAD volume within the<br>agreed percentage of the<br>numerical volume|
@@ -925,28 +901,26 @@ The knot vector is written as _distinct values plus multiplicities_ , not as a f
 |P1-28|Spike report, ADR-004 (patch<br>layout), decision log updates|ARCH|1|all|Report merged; Phase 2 scope<br>confirmed or adjusted|
 
 
+**Critical path:** P1-00, P1-08, P1-09, P1-13, P1-14, P1-17, P1-18, P1-23, P1-25. Everything else (field crate, B-spline basics, STEP writer on synthetic geometry, raymarch preview) can run in parallel. With one developer, expect about 12 to 13 weeks of focused work, or about 18 with the 1.5x planning buffer; with three, about 5 weeks of focused work, or about 8 with the buffer. A 7-week Phase 1 is realistic only with about three developers working in parallel.
 
-**Critical path:** P1-00, P1-08, P1-09, P1-13, P1-14, P1-17, P1-18, P1-23, P1-25. Everything else (field crate, B-spline basics, STEP writer on synthetic geometry, raymarch preview) can run in parallel. With one developer, expect about 12 to 13 weeks of focused work, or about 18 with the 1.5x planning buffer; with three, about 5 weeks of focused work, or about 8 with the buffer. A 7-week Phase 1 is realistic only with about three developers working in parallel. 
+### 18.9 Phase 1 exit criteria and contingency triggers
 
-### 18.9 Phase 1 exit criteria and contingency triggers 
+#### **Exit criteria (all required):**
 
-#### **Exit criteria (all required):** 
+1. For a gyroid sheet cell ( `L = 10 mm` , `c = 0` , a chosen `t` ), the maximum estimated geometric error is at most `1e-3 * L` , and the report lists it.
 
-1. For a gyroid sheet cell ( `L = 10 mm` , `c = 0` , a chosen `t` ), the maximum estimated geometric error is at most `1e-3 * L` , and the report lists it. 
+2. The exported STEP imports as a single valid solid in FreeCAD, and in at least one commercial CAD system, with no healing needed.
 
-2. The exported STEP imports as a single valid solid in FreeCAD, and in at least one commercial CAD system, with no healing needed. 
+3. FreeCAD's volume matches the independent numerical volume within the agreed percentage.
 
-3. FreeCAD's volume matches the independent numerical volume within the agreed percentage. 
+4. One command ( `tpms-cli` ) reproduces everything from the formula, and the export is byte-deterministic.
 
-4. One command ( `tpms-cli` ) reproduces everything from the formula, and the export is byte-deterministic. 
+5. The same pipeline also works for Schwarz P and Schwarz D (it does not have to be pretty, but it must be valid).
 
-5. The same pipeline also works for Schwarz P and Schwarz D (it does not have to be pretty, but it must be valid). 
+6. The spike report, ADR-004, and the interop matrix are merged.
 
-6. The spike report, ADR-004, and the interop matrix are merged. 
 
-32 / 63 
-
-**Contingency triggers (decide the thresholds now so nobody argues later):** 
+**Contingency triggers (decide the thresholds now so nobody argues later):**
 
 |Trigger|Action|
 |---|---|
@@ -957,37 +931,88 @@ The knot vector is written as _distinct values plus multiplicities_ , not as a f
 |Fit error cannot reach<br>`eps`within the<br>control-point budget|Check layout quality (badly shaped quads)<br>before raising the budget|
 |Total spike effort passes 1.5 times the<br>estimate|Invoke fallback (c): plan v0.1 around mesh<br>export, and move B-spline export to v0.2|
 
+## 19. Phase 2 overview: the workbench MVP (v0.1)
+
+1. **Engine** ( `tpms-engine` ): represent the project as a graph of jobs (field, trace, fit, assemble, export). Key every result with a `blake3` hash of its inputs; cache in memory ( `moka` ) and on disk ( `redb` ). Add cancellation and progress events.
+
+2. **ComputeBackend trait** ( `tpms-backend` ): define capabilities (f32/f64, memory, max workgroup), submit and cancel jobs, and stream results. Implement the **CPU backend** first ( `rayon` ), then the **local GPU backend** ( `wgpu` compute for sampling and Newton in f32, with the CPU doing the f64 polish).
+
+3. **Kernel conformance tests:** CPU and GPU outputs must agree within a stated tolerance on every preset. Run these on a GPU machine nightly.
 
 
-# Part 5: Phase 2, Workbench MVP (v0.1): Overview and Specifications 
+4. **Preview tiers** ( `tpms-render` ): raymarched implicit view (instant), GPU mesh view (surface nets) for orbiting and sectioning, fitted-patch view with an error heatmap.
 
-## 19. Phase 2 overview: the workbench MVP (v0.1) 
+5. **UI:** formula editor with live error messages, a node graph ( `egui-snarl` ) for composing fields (blend, grade, thickness), parameter panels, a job monitor, plots ( `egui_plot` ), and a diagnostics panel. Spend real design time here: consistent spacing, a custom theme and font, keyboard shortcuts, undo/redo for every parameter edit, and responsive dragging (render the cheap tier while dragging, refine on release).
 
-1. **Engine** ( `tpms-engine` ): represent the project as a graph of jobs (field, trace, fit, assemble, export). Key every result with a `blake3` hash of its inputs; cache in memory ( `moka` ) and on disk ( `redb` ). Add cancellation and progress events. 
+6. **Lattice instancing:** translate and reflect the fitted fundamental patches across the domain, share boundary data, and export an assembled STEP.
 
-2. **ComputeBackend trait** ( `tpms-backend` ): define capabilities (f32/f64, memory, max workgroup), submit and cancel jobs, and stream results. Implement the **CPU backend** first ( `rayon` ), then the **local GPU backend** ( `wgpu` compute for sampling and Newton in f32, with the CPU doing the f64 polish). 
+7. **Projects:** `.tpms` files (RON via `serde` ) with a schema version and migration functions from day one.
 
-3. **Kernel conformance tests:** CPU and GPU outputs must agree within a stated tolerance on every preset. Run these on a GPU machine nightly. 
+8. **Ship:** signed MSI, ZIP, winget entry, and the auto-updater.
 
-33 / 63 
+### 19.1 v0.1 product scope
 
-4. **Preview tiers** ( `tpms-render` ): raymarched implicit view (instant), GPU mesh view (surface nets) for orbiting and sectioning, fitted-patch view with an error heatmap. 
+The purpose statement adds three modelling environments and a target-density,
+uniform-thickness workflow to the MVP. The following is the v0.1 scope contract; the
+Phase 2 task table is written from it after P2-00.
 
-5. **UI:** formula editor with live error messages, a node graph ( `egui-snarl` ) for composing fields (blend, grade, thickness), parameter panels, a job monitor, plots ( `egui_plot` ), and a diagnostics panel. Spend real design time here: consistent spacing, a custom theme and font, keyboard shortcuts, undo/redo for every parameter edit, and responsive dragging (render the cheap tier while dragging, refine on release). 
+| Environment | v0.1 behaviour |
+|---|---|
+| **Uniform** | One family, constant cell size, target physical thickness and target relative density; fitted cells may share one definition and be instanced across the domain. |
+| **Gradient** | One family, with distribution functions over target thickness, level and target density per cell/region. Linear, radial, smoothstep and formula-defined maps are supported. Cell-size grading is deferred. |
+| **Heterogeneous** | A region grid with a family and parameters per region, hard interfaces, and a validated multi-body STEP compound/assembly. Blended transitions are deferred. |
 
-6. **Lattice instancing:** translate and reflect the fitted fundamental patches across the domain, share boundary data, and export an assembled STEP. 
+The **Specimen** panel configures the domain shape and size, the surface family, the
+cell distribution (counts per axis plus per-cell/region parameter maps), the target
+physical wall thickness and tolerance, the target relative density, and the fit
+tolerance.
 
-7. **Projects:** `.tpms` files (RON via `serde` ) with a schema version and migration functions from day one. 
+**Thickness.** The v0.1 target is true physical wall thickness in all three modes,
+including a spatially varying target `t(x)`. The guide's field-offset sheet
+`abs(f - c) <= t` remains the Phase 1 baseline and the fallback. True thickness is gated
+by **P2-00**, a 5-10 day experiment that compares a normalised-distance shell with
+normal-projected offset sampling and B-spline fitting. It must meet a pre-recorded
+thickness tolerance, avoid self-intersections, produce a closed shell, import as valid
+STEP in FreeCAD and write watertight STL. If it fails, the fallback is nominal field-offset
+thickness with explicit UI labelling, or STL-only true thickness with STEP nominal. No
+fallback is applied silently.
 
-8. **Ship:** signed MSI, ZIP, winget entry, and the auto-updater. 
+**Relative density.** Target relative density is a first-class input in every mode. The
+engine calibrates thickness or level per cell/region, then reports target, achieved value
+and tolerance. A target that cannot be met is a typed failure with a suggested range.
 
-**Checkpoint:** a user can design a lattice, preview it, and export it to STEP without touching the command line. 
+**Assembly and export.** Uniform specimens use cell instancing. Gradient and
+heterogeneous specimens export validated per-cell or per-region solids as a STEP
+compound/assembly with interface caps; v0.1 does not require a Boolean union or a single
+fused solid. STL is tessellated from the validated B-rep at a stated tolerance and is
+watertight per shell. CSV exports versioned metrics, validation and parameter records.
+`.tpms` project files are v1 in Phase 2, with migrations, autosave and recovery.
 
-_These are design contracts to build against, not final code. Treat every signature as a proposal to be tightened when the first implementation exposes problems, and record changes as ADRs once the API has outside users._ 
+**Preview and inspection.** The Live, Mesh, Fitted and B-rep tiers remain. The Inspector
+shows target and achieved density, thickness minimum/mean/maximum, fit error, topology
+validation and model properties; it never shows only a nominal value.
 
-## 20. Crate API contracts and engineering policies 
+### 19.2 Must, should and later
 
-##### **`tpms-field`** 
+**Must ship in v0.1:** the three environments, the Specimen panel, target density,
+true thickness (subject to P2-00), STEP/STL/CSV/project export, preview and validation.
+
+**Should ship if the buffer allows:** blended heterogeneous transitions, cell-size
+grading, and the optional node graph.
+
+**Later:** material-property simulation and homogenisation (Phase 6), remote compute
+(Phase 4), plugins (Phase 3), scripting (Phase 5), imported specimen shapes, and a
+single fused solid for heterogeneous specimens.
+
+**Checkpoint:** a user can design a uniform, gradient or heterogeneous specimen, set
+target thickness and relative density, preview it, validate the fit and export STEP,
+STL, CSV and a project archive without touching the command line.
+
+_These are design contracts to build against, not final code. Treat every signature as a proposal to be tightened when the first implementation exposes problems, and record changes as ADRs once the API has outside users._
+
+## 20. Crate API contracts and engineering policies
+
+##### **`tpms-field`**
 
 ```
 pub struct Field { /* arena, root, gradient roots, parameter table */ }
@@ -1005,9 +1030,8 @@ functions
 }
 ```
 
-##### **`tpms-trace`** 
+##### **`tpms-trace`**
 
-34 / 63 
 
 ```
 pub struct SurfaceSpec<'a> { pub field: &'a Field, pub level: f64, pub tol:
@@ -1028,7 +1052,7 @@ pub fn sample_patch(s: &SurfaceSpec, q: &QuadFace, res: (usize, usize)) ->
 Result<SampleGrid, PatchError>;
 ```
 
-##### **`tpms-fit`** 
+##### **`tpms-fit`**
 
 ```
 pub struct BSplineCurve   { pub degree: usize, pub knots: Vec<f64>, pub ctrl:
@@ -1050,57 +1074,121 @@ pub fn fit_patch(g: &SampleGrid, edges: &PatchEdges, s: &SurfaceSpec, o:
 &FitOpts) -> Result<(BSplineSurface, FitReport), FitError>;
 ```
 
-`FitReport` always carries: achieved maximum error, mean error, control-point count, iterations used, and the parameter location of the worst error. The UI error heatmap and the CI regression checks both read it. 
+`FitReport` always carries: achieved maximum error, mean error, control-point count, iterations used, and the parameter location of the worst error. The UI error heatmap and the CI regression checks both read it.
 
-##### **`tpms-step`** 
+##### **`tpms-step`**
 
 ```
 pub fn write_step(b: &Brep, o: &StepOptions) -> Result<String, StepError>;
 // pure and deterministic
 ```
 
-#### **Engineering policies (enforce in CI where possible):** 
+##### **v0.1 product-scope contracts**
 
-1. **Typed errors in libraries** ( `thiserror` ), `anyhow` only in binaries. No `unwrap` or `expect` on data-dependent paths; use `clippy::unwrap_used` as a warning in the 
+These extend the sketches above; names are proposals until the first implementation.
 
-geometry crates. 
+```
+pub enum ModelMode { Uniform, Gradient, Heterogeneous }
+pub enum ThicknessMode { TrueUniform, NominalFieldOffset }
+pub enum Distribution {
+    Linear { start: f64, end: f64 },
+    Radial { centre: f64, radius: f64, inner: f64, outer: f64 },
+    Smoothstep { start: f64, end: f64, inner: f64, outer: f64 },
+    Formula { expr: ExprId },
+}
 
-2. **Numerical failures are values, not panics.** Layout, tracing, and fitting run on usersupplied formulas, so any input can produce singular gradients or degenerate regions. 
+pub struct ThicknessSpec {
+    pub target_mm: f64,
+    pub tolerance_mm: f64,
+    pub mode: ThicknessMode,
+}
+pub struct DensityTarget { pub relative: f64, pub tolerance: f64 }
+pub struct DistributionMap {
+    pub parameter: GradedParameter, // Thickness, Level, TargetDensity
+    pub distribution: Distribution,
+    pub per_region: bool,
+}
+pub struct Region {
+    pub family: Preset,
+    pub bounds: RegionGrid,
+    pub parameters: Params,
+    pub target_density: Option<DensityTarget>,
+    pub thickness: ThicknessSpec,
+}
+pub struct Specimen {
+    pub shape: DomainShape,
+    pub size_mm: [f64; 3],
+    pub cells: [u32; 3],
+    pub family: Preset,
+    pub mode: ModelMode,
+    pub density: Option<DensityTarget>,
+    pub thickness: ThicknessSpec,
+    pub maps: Vec<DistributionMap>,
+    pub regions: Vec<Region>,
+    pub fit_tol: FitTolerance,
+}
 
-3. **`#![forbid(unsafe_code)]`** in every crate except the GPU and render crates, where each `unsafe` block carries a safety comment and is reviewed. 
+// tpms-engine / tpms-brep
+pub fn calibrate_density(s: &Specimen, o: &CalibrateOpts) -> Result<Calibration, DensityError>;
+pub fn build_shell(s: &Specimen, o: &ShellOpts) -> Result<Shell, ShellError>;
+pub fn validate_shell(sh: &Shell) -> ValidationReport;
+pub fn assemble_compound(solids: &[Solid]) -> Result<Compound, AssemblyError>;
 
-35 / 63 
+// tpms-step / export
+pub fn write_stl(c: &Compound, o: &StlOptions) -> Result<Vec<u8>, StlError>;
+pub fn write_csv(r: &Report, o: &CsvOptions) -> Result<String, CsvError>;
+// project file: .tpms RON v1, parse/write/migrate with golden files
+```
 
-4. **Determinism:** no iteration over `HashMap` where order affects output (use `BTreeMap` or `IndexMap` ), seeded random generators only, and a fixed floating-point summation order in anything that is hashed or snapshotted. Parallel reductions ( `rayon` ) must not change the numeric result: reduce per patch, then combine in index order. 
+`Shell` carries the true or nominal thickness mode, target/achieved
+`ThicknessReport` (minimum, mean, maximum, worst error), and validation results.
+`write_stl` tessellates the validated B-rep and returns watertight shells in millimetres.
 
-5. **No global mutable state.** Everything is passed in, which keeps tests independent and makes remote execution identical to local execution. 
+#### **Engineering policies (enforce in CI where possible):**
 
-6. **Semantic versioning inside the workspace** from the start, with a changelog per published crate ( `tpms-plugin-sdk` and `tpms-proto` first). 
+1. **Typed errors in libraries** ( `thiserror` ), `anyhow` only in binaries. No `unwrap` or `expect` on data-dependent paths; use `clippy::unwrap_used` as a warning in the
 
-## 21. Engine: job model, caching, cancellation 
+geometry crates.
 
-**Job graph.** A project compiles to a DAG: `Parse -> Field -> Layout -> Curves -> Patches -> Assemble -> Export` , plus side branches for previews ( `FieldSamples` , `PreviewMesh` ) and metrics. Each node is a pure function of its inputs. 
+2. **Numerical failures are values, not panics.** Layout, tracing, and fitting run on usersupplied formulas, so any input can produce singular gradients or degenerate regions.
 
-#### **Cache key.** 
+3. **`#![forbid(unsafe_code)]`** in every crate except the GPU and render crates, where each `unsafe` block carries a safety comment and is reviewed.
+
+
+4. **Determinism:** no iteration over `HashMap` where order affects output (use `BTreeMap` or `IndexMap` ), seeded random generators only, and a fixed floating-point summation order in anything that is hashed or snapshotted. Parallel reductions ( `rayon` ) must not change the numeric result: reduce per patch, then combine in index order.
+
+5. **No global mutable state.** Everything is passed in, which keeps tests independent and makes remote execution identical to local execution.
+
+6. **Semantic versioning inside the workspace** from the start, with a changelog per published crate ( `tpms-plugin-sdk` and `tpms-proto` first).
+
+## 21. Engine: job model, caching, cancellation
+
+The v0.1 project compiles to the DAG
+`Parse -> FieldSpec -> Grade -> Field -> DensityCalibrate -> Layout -> Curves ->
+OffsetShell -> Patches -> Assemble -> Export`, plus side branches for previews
+(`FieldSamples`, `PreviewMesh`), validation, metrics and project save. Uniform specimens
+may reuse one cell definition; gradient and heterogeneous specimens assemble per-cell or
+per-region solids into a compound. Each node is a pure function of its inputs.
+
+#### **Cache key.**
 
 ```
 key = blake3( stage_name || stage_algorithm_version ||
 canonical_bytes(inputs) || canonical_bytes(params) )
 ```
 
-`stage_algorithm_version` is an integer in the code that you **bump whenever a stage's output could change** (a bug fix in fitting, a different default). Without it, a persistent cache silently serves stale geometry after an upgrade. `canonical_bytes` uses a fixed field order, floats as their bit patterns, and no unordered maps. Add a test that serialising the same inputs twice gives identical bytes. 
+`stage_algorithm_version` is an integer in the code that you **bump whenever a stage's output could change** (a bug fix in fitting, a different default). Without it, a persistent cache silently serves stale geometry after an upgrade. `canonical_bytes` uses a fixed field order, floats as their bit patterns, and no unordered maps. Add a test that serialising the same inputs twice gives identical bytes.
 
-**Chunking.** Patch results are cached per patch ( `key` includes the patch id), so a remote worker that dies after finishing 70 percent of the patches loses only the unfinished 30 percent, and a local re-run reuses finished patches when only a downstream parameter changed. 
+**Chunking.** Patch results are cached per patch ( `key` includes the patch id), so a remote worker that dies after finishing 70 percent of the patches loses only the unfinished 30 percent, and a local re-run reuses finished patches when only a downstream parameter changed.
 
-**Scheduling and priority.** Three priority classes: _interactive_ (preview tiers, must start within one frame and finish quickly), _refine_ (fitted patches, background), and _export_ (user-triggered, may take minutes). A new interactive request cancels any obsolete interactive and refine jobs for the same project revision. 
+**Scheduling and priority.** Three priority classes: _interactive_ (preview tiers, must start within one frame and finish quickly), _refine_ (fitted patches, background), and _export_ (user-triggered, may take minutes). A new interactive request cancels any obsolete interactive and refine jobs for the same project revision.
 
-**Cancellation.** Cooperative: each long loop (Newton batches, tracing steps, fit iterations) checks a token at least every few milliseconds, and tests assert cancellation latency under 100 ms for every stage. Cancelled jobs never write partial results into the cache unless the results are valid chunks. 
+**Cancellation.** Cooperative: each long loop (Newton batches, tracing steps, fit iterations) checks a token at least every few milliseconds, and tests assert cancellation latency under 100 ms for every stage. Cancelled jobs never write partial results into the cache unless the results are valid chunks.
 
-36 / 63 
 
-**Persistent cache.** A `redb` database under `%LOCALAPPDATA%\TPMSWorkbench\cache` with a schema version, a size cap, and least-recently-used eviction; an in-memory layer ( `moka` ) in front. Opening a cache with a newer schema than the app understands must not corrupt it (open read-only or ignore it and warn). 
+**Persistent cache.** A `redb` database under `%LOCALAPPDATA%\TPMSWorkbench\cache` with a schema version, a size cap, and least-recently-used eviction; an in-memory layer ( `moka` ) in front. Opening a cache with a newer schema than the app understands must not corrupt it (open read-only or ignore it and warn).
 
-**Events to the UI** (over a channel): `JobQueued` , `JobStarted` , `Progress { done, total, stage }` , `ChunkReady` , `JobFinished` , `JobFailed { error, partial }` , `JobCancelled` . The UI never blocks on a job; it renders the latest tier available. 
+**Events to the UI** (over a channel): `JobQueued` , `JobStarted` , `Progress { done, total, stage }` , `ChunkReady` , `JobFinished` , `JobFailed { error, partial }` , `JobCancelled` . The UI never blocks on a job; it renders the latest tier available.
 
 ## 22. GPU design 
 
@@ -1211,9 +1299,9 @@ These are a breakdown of work that belongs inside the rough Phase 2 and Phase 4 
 
 **Tests:** the CPU-only mode runs on hosted CI for every PR; the local GPU mode runs nightly on a real-GPU machine; remote mode is tested against a worker process on the loopback interface, including a test that kills the worker mid-job and expects the job to finish elsewhere; and a privacy-lock test asserts that no network connection is opened while the lock is on. 
 
-## 24. Performance budgets 
+## 24. Performance budgets
 
-These are **provisional targets** . Replace them with measured baselines after P1-27, and then enforce them. 
+These are **provisional targets** . Replace them with measured baselines after P1-27, and then enforce them.
 
 |Interaction|Provisional budget|
 |---|---|
@@ -1223,45 +1311,50 @@ These are **provisional targets** . Replace them with measured baselines after P
 |UI thread blocked by any computation|never more than 100 ms|
 |Cancellation of a running job|under 100 ms|
 |Fit of one unit cell (CPU, 8 cores)|measure first; initial goal a few seconds|
+|Density calibration per specimen (CPU, 8 cores)|measure; initial goal under 2 s uniform, under 10 s gradient/heterogeneous|
+|Offset-shell construction and fit per cell|measure; initial goal a few seconds; P2-00 records the baseline|
+|STL tessellation and write (1M triangles)|under 2 s|
+|CSV export and `.tpms` project save|under 100 ms|
 |Startup to interactive window|under 2 seconds on an SSD|
 |Idle memory|under 300 MB|
 |Installer size|under about 60 MB|
 
 
+**Regression policy:** `criterion` benchmarks run nightly on a fixed machine, and a drop of more than 10 percent against the stored baseline opens an issue automatically. Keep a `docs/performance.md` with the current numbers and the hardware they were measured on.
 
-**Regression policy:** `criterion` benchmarks run nightly on a fixed machine, and a drop of more than 10 percent against the stored baseline opens an issue automatically. Keep a `docs/performance.md` with the current numbers and the hardware they were measured on. 
 
-41 / 63 
+**Instancing and file size:** a lattice of identical cells should be exported as one STEP definition plus placed instances, not as copies of the geometry, or file sizes grow with cell count. Check how each target CAD system handles instanced assemblies (the mappeditem mechanism) in the interop matrix before relying on it.
 
-**Instancing and file size:** a lattice of identical cells should be exported as one STEP definition plus placed instances, not as copies of the geometry, or file sizes grow with cell count. Check how each target CAD system handles instanced assemblies (the mappeditem mechanism) in the interop matrix before relying on it. 
+**Thickness and density accuracy:** true uniform thickness is accepted when the measured
+maximum absolute error is within `max(0.02 mm, 2 % of target)` (refined by P2-00);
+relative density is accepted when target and achieved differ by less than the user's
+tolerance (default 1 % relative). Measure before enforcing; record the hardware and
+baseline in `docs/performance.md`.
 
-# Part 6: Phase 2, UI and UX Design Plan 
 
-_This part specifies the interface for the egui-based application. Layouts, shortcuts, and widget behaviour are proposals to validate with mock-ups and user tests (Section 38) before the build starts. Library capabilities named here (AccessKit support, UI testing crates, icon sets) are from memory: verify them first._ 
+_This part specifies the interface for the egui-based application. Layouts, shortcuts, and widget behaviour are proposals to validate with mock-ups and user tests (Section 38) before the build starts. Library capabilities named here (AccessKit support, UI testing crates, icon sets) are from memory: verify them first._
 
-## 25. Design goals and principles 
+## 25. Design goals and principles
 
-The interface has one job: let someone go from an idea to a validated, exportable TPMS lattice quickly, while always showing how trustworthy the result is. 
+The interface has one job: let someone go from an idea to a validated, exportable TPMS lattice quickly, while always showing how trustworthy the result is.
 
-1. **Instant feedback.** Every control that changes the surface updates the viewport within one or two frames, using the cheapest preview tier while the user is dragging, and refining when they let go. 
+1. **Instant feedback.** Every control that changes the surface updates the viewport within one or two frames, using the cheapest preview tier while the user is dragging, and refining when they let go.
 
-2. **Show the tier.** A visible badge says what the user is looking at: _Live_ (raymarched), _Mesh_ , _Fitted_ , or _B-rep_ . Nobody should mistake a preview for the exportable geometry. 
+2. **Show the tier.** A visible badge says what the user is looking at: _Live_ (raymarched), _Mesh_ , _Fitted_ , or _B-rep_ . Nobody should mistake a preview for the exportable geometry.
 
-3. **Honest numbers.** Fit error, wall thickness (minimum, mean, maximum, since fieldoffset thickness is not uniform), and volume fraction are always one glance away, with units. 
+3. **Honest numbers.** Fit error, wall thickness (minimum, mean, maximum, target and achieved relative density, and whether thickness is true uniform or nominal field offset) are always one glance away, with units.
 
-4. **Never block.** All computation runs off the UI thread. A busy app still orbits, pans, and cancels. 
+4. **Never block.** All computation runs off the UI thread. A busy app still orbits, pans, and cancels.
 
-5. **Always show where work runs.** A status chip names the device in use (GPU name, CPU, or remote provider), as specified in Section 23. 
+5. **Always show where work runs.** A status chip names the device in use (GPU name, CPU, or remote provider), as specified in Section 23.
 
-6. **Safe by default.** Undo and redo for every edit, autosave with crash recovery, and confirmation only for irreversible actions. 
+6. **Safe by default.** Undo and redo for every edit, autosave with crash recovery, and confirmation only for irreversible actions.
 
-7. **Dense for experts, discoverable for beginners.** Sensible defaults, a command palette, tooltips that teach, and a sample gallery, without hiding power features. 
+7. **Dense for experts, discoverable for beginners.** Sensible defaults, a command palette, tooltips that teach, and a sample gallery, without hiding power features.
 
-8. **One way to do each thing** in the main UI; alternatives (scripts, plugins, command line) are for automation, not for duplicating buttons. 
+8. **One way to do each thing** in the main UI; alternatives (scripts, plugins, command line) are for automation, not for duplicating buttons.
 
-42 / 63 
-
-## 26. Users and core workflows 
+## 26. Users and core workflows
 
 |User|Goal|What they need most|
 |---|---|---|
@@ -1271,18 +1364,21 @@ The interface has one job: let someone go from an idea to a validated, exportabl
 |Plugin author|Extend the app|A clear panel API and a dev mode<br>with logs|
 
 
+**Seven workflows the UI must make effortless** (each has a click or step budget used in usability tests):
 
-**Five workflows the UI must make effortless** (each has a click or step budget used in usability tests): 
+1. **First model:** open the app, choose a preset, see it live, change a slider. _Budget: under 30 seconds, 3 actions._
 
-1. **First model:** open the app, choose a preset, see it live, change a slider. _Budget: under 30 seconds, 3 actions._ 
+2. **Design a lattice:** choose the model mode, set specimen dimensions, cell distribution, target wall thickness and target relative density; check the metrics. _Under 2 minutes._
 
-2. **Design a lattice:** set cell size, thickness, and domain size; check the metrics. _Under 2 minutes._ 
+3. **Validate and export:** run the fit, review the error heatmap and thickness/density report, export STEP, STL, CSV and the project archive. _Under 5 actions after design is done._
 
-3. **Validate and export:** run the fit, review the error heatmap, export STEP. _Under 5 actions after design is done._ 
+4. **Compare variants:** duplicate a design, change one parameter, view both side by side. _Under 1 minute._
 
-4. **Compare variants:** duplicate a design, change one parameter, view both side by side. _Under 1 minute._ 
+5. **Run a heavy job elsewhere:** choose a remote provider, submit, come back later, resume. _Under 5 actions once the provider exists._
 
-5. **Run a heavy job elsewhere:** choose a remote provider, submit, come back later, resume. _Under 5 actions once the provider exists._ 
+6. **Gradient design:** choose Gradient mode, bind distribution functions to target thickness, level or target density, preview the map and metrics, fit and export. _Under 3 minutes._
+
+7. **Heterogeneous design:** choose Heterogeneous mode, assign families and parameters to regions, preview interfaces, validate each body, export the STEP compound. _Under 4 minutes._
 
 ## 27. Main window layout 
 
@@ -1328,9 +1424,9 @@ The default **Design** workspace uses four regions around a central viewport, bu
 
 45 / 63 
 
-## 28. Workspaces 
+## 28. Workspaces
 
-A workspace is a saved layout plus a default viewport mode. Users can create their own; the built-ins are: 
+A workspace is a saved layout plus a default viewport mode. Users can create their own; the built-ins are:
 
 |Workspace|Purpose|Layout emphasis|
 |---|---|---|
@@ -1341,80 +1437,123 @@ A workspace is a saved layout plus a default viewport mode. Users can create the
 |**Plugins**|Develop or run plugins|Plugin panels and console in front|
 
 
+Switching workspaces never loses state; it only rearranges panels. Switch with `Ctrl+1` to `Ctrl+5` .
 
-Switching workspaces never loses state; it only rearranges panels. Switch with `Ctrl+1` to `Ctrl+5` . 
+**Model type is a project property, not a workspace.** A project is **Uniform**,
+**Gradient** or **Heterogeneous** (D-012). The Design workspace shows a Model selector
+and a Specimen panel; switching mode preserves compatible parameters and warns about
+parameters that cannot be carried over. The node graph is an optional advanced view of
+the same field, not the way to choose a mode.
 
-## 29. Panel specifications 
+## 29. Panel specifications
 
-### 29.1 Viewport 
+### 29.1 Viewport
 
-- **View tiers:** Live, Mesh, Fitted, B-rep (switch with keys `1` to `4` ). The app shows the best tier available automatically and displays the badge; the user may pin a tier. 
+- **View tiers:** Live, Mesh, Fitted, B-rep (switch with keys `1` to `4` ). The app shows the best tier available automatically and displays the badge; the user may pin a tier.
 
-- **Navigation:** three presets (CAD-style, Blender-style, trackpad-friendly), chosen on first run and changeable in settings. Wheel or pinch zooms toward the cursor. Doubleclick on the surface frames that point. `F` frames the whole model. 
+- **Navigation:** three presets (CAD-style, Blender-style, trackpad-friendly), chosen on first run and changeable in settings. Wheel or pinch zooms toward the cursor. Doubleclick on the surface frames that point. `F` frames the whole model.
 
-- **Orientation:** a view-cube gizmo at the top right with click-to-snap views and a perspective or orthographic toggle. 
+- **Orientation:** a view-cube gizmo at the top right with click-to-snap views and a perspective or orthographic toggle.
 
-- **Section plane:** a draggable plane along an axis with a cap shading mode, so users can see wall thickness inside the cell. 
+- **Section plane:** a draggable plane along an axis with a cap shading mode, so users can see wall thickness inside the cell.
 
-- **Overlays:** error heatmap (fit error per patch or per pixel), thickness map, patch outlines and control nets, cell boundary box, axes, and a measure tool. 
+- **Overlays:** error heatmap (fit error per patch or per pixel), thickness map, patch outlines and control nets, cell boundary box, axes, and a measure tool.
 
-46 / 63 
 
-- **Heads-up display** drawn with the egui overlay: tier badge, fit error bound, frame time, and a small “refining…” spinner when a better tier is on the way. Everything can be hidden with one key. 
+- **Heads-up display** drawn with the egui overlay: tier badge, fit error bound, frame time, and a small “refining…” spinner when a better tier is on the way. Everything can be hidden with one key.
 
-- **Picking:** click a patch to select it; the Inspector shows its control-point count, error, and boundary information. 
+- **Picking:** click a patch to select it; the Inspector shows its control-point count, error, and boundary information.
 
-- **Performance behaviour:** while dragging any control, render at reduced resolution (resolution scale between 0.5 and 1.0 chosen to hold the frame budget) and sharpen once idle. 
+- **Performance behaviour:** while dragging any control, render at reduced resolution (resolution scale between 0.5 and 1.0 chosen to hold the frame budget) and sharpen once idle.
 
-### 29.2 Field panel 
+### 29.2 Field panel
 
-- **Preset gallery:** thumbnails of Gyroid, Schwarz P, Schwarz D, Neovius, and user presets; one click applies a preset and keeps current cell size and thickness. 
+- **Preset gallery:** thumbnails of Gyroid, Schwarz P, Schwarz D, Neovius, and user presets; one click applies a preset and keeps current cell size and thickness.
 
-- **Formula editor:** monospace text with syntax colouring, bracket matching, and **inline error underlines driven by the parser’s source spans** , with the message in a tooltip and in the Log. Autocomplete for functions and parameter names. A “simplify” button shows the optimised expression. 
+- **Formula editor:** monospace text with syntax colouring, bracket matching, and **inline error underlines driven by the parser’s source spans** , with the message in a tooltip and in the Log. Autocomplete for functions and parameter names. A “simplify” button shows the optimised expression.
 
-- **Parameters:** each named parameter appears as a slider with a numeric field, a unit, and a lock icon. Fields accept expressions (typing `10/3` works) and can be scrubbed by dragging the label. 
+- **Parameters:** each named parameter appears as a slider with a numeric field, a unit, and a lock icon. Fields accept expressions (typing `10/3` works) and can be scrubbed by dragging the label.
 
-- **Level and thickness:** the two main controls sit at the top, always visible. A caution icon explains that field-offset thickness varies across the surface and links to the measured min, mean, and max. 
+- **Model type:** a Uniform / Gradient / Heterogeneous selector at the top of the Design workspace. It is a project property (D-012, repository D-007), not a workspace, and changing it warns about parameters that cannot be carried over.
 
-- **Mode switch:** _Sheet_ (wall of thickness t) versus _Network solid_ (one side filled). 
+- **Level and thickness:** the main controls sit at the top, always visible. **Target thickness** is the physical wall thickness in millimetres with a tolerance; the panel shows measured minimum, mean and maximum and a badge for **True uniform** or **Nominal field offset** (the P2-00 fallback). A caution explains non-uniformity when the fallback is active and warns when the target exceeds the local curvature limit.
 
-### 29.3 Node graph ( `egui-snarl` ) 
+- **Target relative density:** a first-class target in every mode with a tolerance and **Calibrate** action, plus a target-versus-achieved readout. An infeasible target shows the feasible range and does not pretend to succeed. Calibration reports the chosen driver (thickness or level) and the achieved thickness range.
 
-For composing fields: sources (presets, formulas), operators (add, blend, min, max, smooth blend), spatial maps (gradients along an axis, radial, image-based later), and outputs (field, thickness map). Rules: every node shows a tiny live preview of its output slice; invalid connections are refused with an explanation; the graph compiles to the same field AST as the formula editor, so both stay in sync, and there is a “show as formula” button. This panel is the first thing to cut if the schedule slips (Section 37). 
+- **Mode switch:** _Sheet_ (wall of thickness t) versus _Network solid_ (one side filled).
 
-47 / 63 
+### 29.3 Node graph ( `egui-snarl` )
 
-### 29.4 Lattice and Domain inspector 
+For composing fields: sources (presets, formulas), operators (add, blend, min, max, smooth blend), spatial maps (gradients along an axis, radial, image-based later), and outputs (field, thickness map). Rules: every node shows a tiny live preview of its output slice; invalid connections are refused with an explanation; the graph compiles to the same field AST as the formula editor, so both stay in sync, and there is a "show as formula" button. This panel is the first thing to cut if the schedule slips (Section 37).
 
-Domain shape (box, cylinder, later imported shape), size per axis, number of cells, symmetry option, and a live count of cells and expected patches. A warning appears when the estimated job size crosses a threshold, with a button to open Compute settings. 
+### 29.3a Gradient editor
 
-### 29.5 Fit and Quality inspector 
+Shown in Gradient mode. A table of graded parameters (target thickness, level, target
+density), each bound to a distribution: linear, radial, smoothstep or formula (using the
+existing parser). Per-cell or per-region binding is explicit. Each row shows start/end
+values and units, a small plot and a live viewport map; cell size is shown as constant in
+v0.1. The panel validates units, ranges and gradient direction before a run.
 
-Tolerance (relative to cell size and in millimetres), spline degree, resolution budget, and a **Run fit** button. After a run: achieved maximum error with a colour legend that matches the viewport heatmap, control-point count, patch count, worst-patch link (click to select), and a validation checklist (closed shell, orientation consistent, passes self-check). Warnings are specific and actionable (“3 patches missed tolerance; raise the budget or reduce thickness”). 
+### 29.3b Heterogeneous regions
 
-### 29.6 Jobs panel 
+Shown in Heterogeneous mode. A region grid over the specimen with a family and parameter
+set per region, optional per-region target density and thickness, and a live interface
+preview. The panel reports body count and expected patches, validates each region's fit
+and orientation, and states that the STEP export is a compound/assembly (D-008), not a
+single fused solid. Blended transitions are out of v0.1 scope.
 
-One row per job: stage, device used, progress bar, elapsed time, estimated remaining, and cancel or retry. Finished chunks show as ticks, so a resumed job visibly skips completed work. Completion of a job longer than about 10 seconds raises a toast and a Windows notification when the app is not focused. 
 
-### 29.7 Export dialog 
+### 29.4 Specimen inspector
+
+Domain shape (box, cylinder, later imported shape), size per axis, surface family, cell
+counts and distribution per axis, model type, target thickness and tolerance, target
+density, fit tolerance, and a live count of cells and expected patches. A warning appears
+when the estimated job size crosses a threshold, with a button to open Compute settings.
+It reports whether the model is single-body instanced or a multi-body compound.
+
+### 29.5 Fit and Quality inspector
+
+Tolerance (relative to cell size and in millimetres), spline degree, resolution budget, and a **Run fit** button. After a run: achieved maximum error with a colour legend that matches the viewport heatmap, control-point count, patch count, worst-patch link (click to select), and a validation checklist (closed shell, orientation consistent, passes self-check, thickness within tolerance, density target achieved, every compound body valid). Warnings are specific and actionable ("3 patches missed tolerance; raise the budget or reduce thickness", "target thickness exceeds curvature limit; lower it or enable the nominal fallback").
+
+### 29.6 Jobs panel
+
+One row per job: stage, device used, progress bar, elapsed time, estimated remaining, and cancel or retry. Finished chunks show as ticks, so a resumed job visibly skips completed work. Completion of a job longer than about 10 seconds raises a toast and a Windows notification when the app is not focused.
+
+### 29.7 Export dialog
 
 ```
 +------------------ Export ---------------------------+
-| Format:   STEP (B-spline solid)  v                  |
+| Format:   STEP (B-spline solid / compound)  v      |
 | Schema:   AP242  v     Units: mm  v                 |
 | Scope:    ( ) One cell   (x) Full domain            |
 | Instancing: [x] Share one cell definition           |
-| Tolerance: 0.001 L  (error bound shown after fit)   |
+| STL tolerance: 0.01 mm  (chordal)                   |
+| CSV:      [x] metrics  [x] validation  [x] params  |
+| Thickness: True uniform  v   (fallback: nominal)    |
 | Validate after export: [x] Rust topology check      |
 |                        [ ] Open FreeCAD check       |
+| [x] Save project archive (.tpms)                    |
 | File: C:\\Projects\\lattice.step          [Browse]     |
 |                          [Cancel]   [Export]        |
 +-----------------------------------------------------+
 ```
 
-The dialog refuses to export a tier that is not B-rep unless the user selects mesh formats, and it summarises the result afterwards (size, validity, achieved error, time). 
+Formats are STEP, STL, CSV and the `.tpms` project archive. STEP writes a solid for a
+uniform specimen or a compound/assembly for gradient and heterogeneous specimens. STL is
+tessellated from the validated B-rep at the stated chordal tolerance, in millimetres, and
+must be watertight per shell; the preview mesh is never silently exported. CSV records are
+versioned and deterministic. The dialog refuses to export a tier that is not a validated
+B-rep or a STL tessellated from it; if a preview mesh is shown anywhere as an option it
+must carry a clear "not for export" label. The summary afterwards reports size, validity,
+achieved error, thickness/density result and time.
 
-48 / 63 
+### 29.8 Project and autosave
+
+Save, Save As and Open use the versioned `.tpms` format (Section 41). Autosave writes a
+recovery file at a user-set interval; after a crash, the app offers the newest recovery
+file and labels its project and mode. A newer-version file opens read-only with a clear
+message. Recent projects show mode, specimen summary and last-saved time; missing or
+invalid files are reported without discarding the current project.
 
 ## 30. Interaction design 
 
@@ -1515,27 +1654,26 @@ Plugins describe panels declaratively (a JSON schema or WIT record) and the host
 
 A plugin panel that errors or times out shows an inline error state with a restart button; it never freezes the host UI. Every plugin panel carries a small badge showing its name and the capabilities it holds. 
 
-## 35. UI architecture in egui 
+## 35. UI architecture in egui
 
-- **State management:** one `AppState` owned by the UI thread, mutated only through commands (which gives undo and redo for free). The engine sends events over channels; the UI drains them at the start of each frame. No computation, file I/O, or blocking lock on the UI thread. 
+- **State management:** one `AppState` owned by the UI thread, mutated only through commands (which gives undo and redo for free). The engine sends events over channels; the UI drains them at the start of each frame. No computation, file I/O, or blocking lock on the UI thread.
 
-- **Repaint policy:** repaint on input or when an engine event arrives, not continuously, to save power; run continuously only while an animation or live preview is active. 
+- **Repaint policy:** repaint on input or when an engine event arrives, not continuously, to save power; run continuously only while an animation or live preview is active.
 
-52 / 63 
 
-- **UI kit crate (** **`tpms-ui-kit` ):** the theme module plus custom widgets (scrubbable number field, labelled slider with unit, section header with collapse, status chip, heatmap legend, tier badge, toast host). Application panels use only these widgets, so a visual change happens in one place. 
+- **UI kit crate (** **`tpms-ui-kit` ):** the theme module plus custom widgets (scrubbable number field, labelled slider with unit, section header with collapse, status chip, heatmap legend, tier badge, toast host). Application panels use only these widgets, so a visual change happens in one place.
 
-- **Viewport:** an `egui_wgpu` paint callback that records into the shared device (Section 22); input handling is a small state machine mapping the chosen navigation preset to camera operations. 
+- **Viewport:** an `egui_wgpu` paint callback that records into the shared device (Section 22); input handling is a small state machine mapping the chosen navigation preset to camera operations.
 
-- **Layout persistence:** the dock state and workspaces serialise with `serde` into the settings file, with a version number and a reset-to-default command. 
+- **Layout persistence:** the dock state and workspaces serialise with `serde` into the settings file, with a version number and a reset-to-default command.
 
-- **Testing:** unit tests for command and undo logic; screenshot (snapshot) tests of key panels in light and dark themes at two scales using egui’s testing support (verify the current crate, for example `egui_kittest` ); a contrast test over all token pairs; and a scripted “golden path” smoke test (open, edit, fit, export) run in the sandbox lifecycle test. 
+- **Testing:** unit tests for command and undo logic; screenshot (snapshot) tests of key panels in light and dark themes at two scales using egui’s testing support (verify the current crate, for example `egui_kittest` ); a contrast test over all token pairs; and a scripted "golden path" smoke test (open, choose mode, set specimen, target thickness and relative density, preview, fit, export STEP/STL/CSV, save and reopen the `.tpms` project) run in the sandbox lifecycle test.
 
 ## 36. Hi-fi mock-ups before building 
 
 Before building the Phase 2 UI, produce high-fidelity mock-ups of the main window (light and dark), the Field panel with an error state, the Fit and Quality inspector after a run, the Jobs panel with a remote job, the Compute settings window, and the Export dialog. Use an open-source design tool (Penpot is one option; check its current license) or paper plus screenshots from egui prototypes. Keep the exported mock-ups in `docs/design/` and update them when the design changes. Mock-ups are cheap to change; coded panels are not. 
 
-## 37. UI task breakdown 
+## 37. UI task breakdown
 
 |ID|Task|Days|Depends<br>on|Phase|
 |---|---|---|---|---|
@@ -1543,9 +1681,6 @@ Before building the Phase 2 UI, produce high-fidelity mock-ups of the main windo
 |U-02|UI kit widgets: scrub field, unit slider, section<br>header, status chip, tier badge, legend|5|U-01|2|
 |U-03|Command objects, history stack, undo and redo<br>transactions|4|P0-11|2|
 
-
-
-53 / 63 
 
 |ID|Task|Days|Depends<br>on|Phase|
 |---|---|---|---|---|
@@ -1564,54 +1699,45 @@ Before building the Phase 2 UI, produce high-fidelity mock-ups of the main windo
 |U-16|Localisation infrastructure (<br>`fluent`), string<br>extraction|2|U-02|2|
 |U-17|Plugin manager and declarative panel renderer|8|Phase 3|3|
 |U-18|Hi-fi mock-ups (Section 36)|6|none|before<br>2|
-|U-19|Three usability test rounds with analysis and fixes|6|U-12|2|
+|U-19|Three usability test rounds covering all three modes, export and project reopen|6|U-12|2|
 |U-20|Screenshot tests for light and dark themes at two<br>scales|3|U-02|2|
+|U-21|Model mode selector and Specimen panel: domain, cells, family, fit tolerance|4|U-09|2|
+|U-22|Gradient distribution editor: parameter table, plots, live map|5|U-21|2|
+|U-23|Heterogeneous region editor: region grid, per-region family and parameters, interface preview|6|U-21|2|
+|U-24|Target density and calibration controls with target/achieved readout|3|U-21|2|
+|U-25|Thickness tolerance, true/nominal badge and curvature warnings|3|U-21, P2-00|2|
+|U-26|STL and CSV export options, tier warning and result summary|3|U-12|2|
+|U-27|Project save, load, autosave and crash-recovery UI|4|P2-06, U-03|2|
 
 
+These total about 116 developer-days: the original 88 plus 28 for the product-scope UI tasks. The Phase 2 provisional estimate in Section 3 is 140 to 160 days, to be re-baselined after P2-00; that figure covers the engine, backends, lattice assembly, exports and projects as well. If time is short, cut optional items in this order: node graph (U-08), localisation (U-16), shortcut rebinding (the rebinding half of U-13), then the third usability round. **Do not cut U-21 to U-27**: they carry the purpose-level acceptance gates for the three modes, target density/thickness, exports and project archive. Recheck the total when you write the Phase 2 task table.
 
-54 / 63 
+## 38. Usability validation
 
-These total about 88 developer-days. The Phase 2 estimate in Section 3 (90 days) covers the engine, backends, lattice assembly, and projects as well, so **a UI of this ambition probably pushes Phase 2 beyond that figure.** Recheck when you write the Phase 2 task table. If time is short, cut in this order: node graph (U-08), localisation (U-16), shortcut rebinding (the rebinding half of U-13), then the third usability round. 
+- **Rounds:** test with five people per round: after the mock-ups (before U-04), after the Phase 2 beta, and before v0.1. Mix an experienced CAD user, a researcher, and a newcomer.
 
-## 38. Usability validation 
+- **Tasks:** the seven workflows in Section 26, run without help, thinking aloud. The later rounds cover all three modelling modes, export and project reopen.
 
-- **Rounds:** test with five people per round: after the mock-ups (before U-04), after the Phase 2 beta, and before v0.1. Mix an experienced CAD user, a researcher, and a newcomer. 
+- **Metrics to record:** time to first model, time to first valid export, number of errors and wrong clicks, whether the person noticed the tier badge and the error bound, and a short satisfaction rating.
 
-- **Tasks:** the five workflows in Section 26, run without help, thinking aloud. 
+- **Targets for v0.1:** four of five participants complete workflows 1 to 3 without help; every participant completes at least one of the gradient or heterogeneous workflows (6 or 7) with at most one hint; first export within 10 minutes for a newcomer; every participant can say whether the geometry on screen is exportable.
 
-- **Metrics to record:** time to first model, time to first valid export, number of errors and wrong clicks, whether the person noticed the tier badge and the error bound, and a short satisfaction rating. 
+- **Feedback loop:** record findings as labelled issues ( `ux` ), review them at the end of each round, and decide fixes against the principles in Section 25.
 
-- **Targets for v0.1:** four of five participants complete workflows 1 to 3 without help; first export within 10 minutes for a newcomer; every participant can say whether the geometry on screen is exportable. 
-
-- **Feedback loop:** record findings as labelled issues ( `ux` ), review them at the end of each round, and decide fixes against the principles in Section 25. 
-
-## 39. Open UI decisions 
-
-|ID|Question|How to decide|Decide by|
-|---|---|---|---|
-|D-<br>012|Default navigation scheme|First-run choice plus test data<br>from round one|Mock-up<br>round|
-|D-<br>013|Formula-first or node-graph-first<br>as the main way to build fields|Observe which route testers use<br>for workflow 2|After round<br>two|
-|D-|Icon set|License check, coverage of|Before U-|
-|014||needed icons, visual fit at 16 px|02|
-|D-<br>015|UI font pair|License, hinting quality on<br>Windows at small sizes, tabular<br>figures|Before U-01|
-
-
-
-55 / 63 
+## 39. Open UI decisions
 
 |ID|Question|How to decide|Decide by|
 |---|---|---|---|
-|D-|Accent colour and brand|Contrast tests in both themes,|Mock-up|
-|016|direction|colour-blind check|round|
-|D-|Floating panels inside the|Check what<br>`egui_dock`and the|Before U-|
-|017|window only, or true multi-|eframe windowing support|04|
-||window support|reliably on Windows||
+|D-017|Default navigation scheme|First-run choice plus test data from round one|Mock-up round|
+|D-018|Formula-first or node-graph-first as the main way to build fields|Observe which route testers use for workflow 2|After round two|
+|D-019|Icon set|License check, coverage of needed icons, visual fit at 16 px|Before U-02|
+|D-020|UI font pair|License, hinting quality on Windows at small sizes, tabular figures|Before U-01|
+|D-021|Accent colour and brand direction|Contrast tests in both themes, colour-blind check|Mock-up round|
+|D-022|Floating panels inside the window only, or true multi-window support|Check what `egui_dock` and eframe windowing support reliably on Windows|Before U-04|
 
+These IDs continue from Section 5, where D-011 to D-016 are decided product-scope decisions.
 
-
-# Part 7: Phases 3 to 6, Plugins, Remote Compute, Scripting, and Simulation 
-
-_Write a task-level breakdown for each of these (like Parts 3 and 4) when the previous phase is about 70 percent complete._ 
+_Write a task-level breakdown for each of these (like Parts 3 and 4) when the previous phase is about 70 percent complete._
 
 ## 40. Phase 3: the plugin platform (v0.2) 
 
@@ -1635,9 +1761,9 @@ _Write a task-level breakdown for each of these (like Parts 3 and 4) when the pr
 
 **Checkpoint:** someone outside the core team builds and installs a plugin using only the docs. 
 
-## 41. Wire protocol, plugin manifest, WIT, and project file 
+## 41. Wire protocol, plugin manifest, WIT, and project file
 
-41.1 Worker and process-plugin protocol (protobuf sketch) 
+41.1 Worker and process-plugin protocol (protobuf sketch)
 
 ```
 syntax = "proto3";
@@ -1675,11 +1801,10 @@ message JobEvent {
 }
 ```
 
-57 / 63 
 
-**Rules:** protocol versions follow semantic versioning (a major bump breaks, a minor bump only adds optional fields); the client and worker negotiate with `Hello` and refuse to proceed on a major mismatch; payloads over about 1 MB are passed as memory-mapped file paths (local plugins) or as chunked compressed streams (remote workers); every job is idempotent and carries its `content_key` , so retries are safe. 
+**Rules:** protocol versions follow semantic versioning (a major bump breaks, a minor bump only adds optional fields); the client and worker negotiate with `Hello` and refuse to proceed on a major mismatch; payloads over about 1 MB are passed as memory-mapped file paths (local plugins) or as chunked compressed streams (remote workers); every job is idempotent and carries its `content_key` , so retries are safe.
 
-41.2 Plugin manifest ( `plugin.toml` ) 
+41.2 Plugin manifest ( `plugin.toml` )
 
 ```
 id = "org.example.metrics"
@@ -1699,11 +1824,10 @@ max_memory_mb = 512
 max_cpu_seconds = 60
 ```
 
-The host shows the requested capabilities at install time, stores the user's approval, and enforces them at run time. Changing capabilities in an update re-prompts the user. Record a hash of the plugin file in the approval so a swapped binary is detected. 
+The host shows the requested capabilities at install time, stores the user's approval, and enforces them at run time. Changing capabilities in an update re-prompts the user. Record a hash of the plugin file in the approval so a swapped binary is detected.
 
-58 / 63 
 
-### 41.3 WIT sketch for WASM plugins 
+### 41.3 WIT sketch for WASM plugins
 
 ```
 package tpms:plugin@0.1.0;
@@ -1721,23 +1845,57 @@ world metrics-plugin {
 }
 ```
 
-Keep the WIT package versioned separately from the app, and publish a compatibility table (host version against supported WIT versions) with each release. 
+Keep the WIT package versioned separately from the app, and publish a compatibility table (host version against supported WIT versions) with each release.
 
-### 41.4 Project file ( `.tpms` , RON) 
+### 41.4 Project file ( `.tpms` , RON)
 
 ```
 (
     version: 1,
-    field: (preset: Gyroid, cell_size_mm: 10.0, level: 0.0, thickness: 0.3),
-    domain: Box(size_mm: (50.0, 50.0, 50.0)),
-    fit: (tolerance_rel: 0.001, degree: 3),
+    mode: Gradient,
+    specimen: (
+        shape: Box,
+        size_mm: (50.0, 50.0, 50.0),
+        cells: (5, 5, 5),
+        family: Gyroid,
+        level: 0.0,
+        thickness: (target_mm: 0.3, tolerance_mm: 0.02, mode: TrueUniform),
+        density: Some((relative: 0.30, tolerance: 0.01)),
+        fit: (tolerance_rel: 0.001, degree: 3),
+    ),
+    maps: [
+        (
+            parameter: TargetDensity,
+            distribution: Linear(start: 0.25, end: 0.35),
+            per_region: false,
+        ),
+    ],
+    regions: [],
+    export: (
+        step_schema: AP242,
+        stl_tolerance_mm: 0.01,
+        csv_sections: [Parameters, Metrics, Validation],
+    ),
+    last_report: Some((
+        fit_max_error_rel: 0.0004,
+        thickness_ok: true,
+        density_ok: true,
+        compound_valid: true,
+    )),
     backend: Auto,
 )
 ```
 
-**Rules:** an explicit `version` from the first release; one `migrate_vN_to_vN+1` function per step, never deleted; a file from a _newer_ version opens read-only with a clear message instead of failing or being silently downgraded; unknown optional fields are preserved on save when possible; a golden-file test per released version guards against accidental format breaks. 
+The v1 fields are the design definition, not derived data:
 
-59 / 63 
+- `mode` is `Uniform`, `Gradient` or `Heterogeneous`; it selects validation and assembly rules.
+- `specimen` carries the domain shape and size, cell counts, family, level, target physical thickness and tolerance (with `TrueUniform` or `NominalFieldOffset`), optional target relative density and tolerance, and fit settings.
+- `maps` stores gradient definitions (`Linear`, `Radial`, `Smoothstep` or `Formula`) bound to `Thickness`, `Level` or `TargetDensity`, per cell or region. Sampled values are recomputed, never stored.
+- `regions` is empty in Uniform and Gradient modes; a Heterogeneous project lists each region's family, grid bounds, parameters, thickness target and optional density target.
+- `export` records the STEP schema, STL chordal tolerance and CSV sections; `backend` records the execution preference.
+- `last_report` is an optional informational summary of the last validation, recomputed on load and never trusted as proof of validity.
+
+**Rules:** an explicit `version` from the first release; one `migrate_vN_to_vN+1` function per step, never deleted; a file from a _newer_ version opens read-only with a clear message instead of failing or being silently downgraded; unknown optional fields are preserved on save when possible; a golden-file test per released version guards against accidental format breaks. Phase 3 adds optional plugin state fields; it does not renumber v1 fields.
 
 ## 42. Phase 4: remote compute (v0.3) 
 

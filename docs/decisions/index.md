@@ -16,6 +16,12 @@ records were merged in this repository:
 | [D-003](D-003-direct-field-tracing.md) | §9.5 ADR-003 | Direct-from-field tracing, never mesh-to-NURBS |
 | [D-004](D-004-patch-layout.md) | §5 D-001 / §18 ADR-004 | Patch layout strategy: section curves, n-gon split, Coons–Newton patches |
 | [D-005](D-005-explicit-multiplication.md) | §5 D-004 / §18.3 D-004 | Formula source requires explicit `*` for multiplication |
+| [D-006](D-006-relative-density-target.md) | §5 D-011 / §19 | Relative density is a target input in every mode |
+| [D-007](D-007-modelling-environments.md) | §5 D-012 / §19 | Explicit Uniform, Gradient and Heterogeneous modelling environments |
+| [D-008](D-008-multi-body-assembly.md) | §5 D-013 / §19 | Gradient and heterogeneous specimens export as a multi-body STEP compound |
+| [D-009](D-009-export-and-project.md) | §5 D-014 / §19, §41 | STL from validated B-rep, versioned CSV, and a v1 project archive |
+| [D-010](D-010-gradient-scope.md) | §5 D-015 / §19 | Gradient scope is thickness, level and target density per cell/region |
+| [D-011](D-011-true-thickness.md) | §5 D-016 / §19 | True uniform thickness, gated by the P2-00 spike |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's

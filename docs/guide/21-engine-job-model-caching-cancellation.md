@@ -1,6 +1,11 @@
 ## 21. Engine: job model, caching, cancellation
 
-**Job graph.** A project compiles to a DAG: `Parse -> Field -> Layout -> Curves -> Patches -> Assemble -> Export` , plus side branches for previews ( `FieldSamples` , `PreviewMesh` ) and metrics. Each node is a pure function of its inputs.
+The v0.1 project compiles to the DAG
+`Parse -> FieldSpec -> Grade -> Field -> DensityCalibrate -> Layout -> Curves ->
+OffsetShell -> Patches -> Assemble -> Export`, plus side branches for previews
+(`FieldSamples`, `PreviewMesh`), validation, metrics and project save. Uniform specimens
+may reuse one cell definition; gradient and heterogeneous specimens assemble per-cell or
+per-region solids into a compound. Each node is a pure function of its inputs.
 
 #### **Cache key.**
 

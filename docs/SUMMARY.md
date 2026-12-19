@@ -5,12 +5,19 @@
 # Project
 
 - [Progress](PROGRESS.md)
+- [Purpose, scope and traceability](purpose.md)
 - [Decision records](decisions/index.md)
   - [D-001: Rust-first language policy](decisions/D-001-rust-first.md)
   - [D-002: Licence and dependency policy](decisions/D-002-license-policy.md)
   - [D-003: Direct-from-field tracing](decisions/D-003-direct-field-tracing.md)
   - [D-004: Patch layout strategy](decisions/D-004-patch-layout.md)
   - [D-005: Explicit multiplication in formula source](decisions/D-005-explicit-multiplication.md)
+  - [D-006: Relative density is a target input](decisions/D-006-relative-density-target.md)
+  - [D-007: Explicit modelling environments](decisions/D-007-modelling-environments.md)
+  - [D-008: Multi-body STEP assembly](decisions/D-008-multi-body-assembly.md)
+  - [D-009: STL, CSV and project archive](decisions/D-009-export-and-project.md)
+  - [D-010: Gradient scope](decisions/D-010-gradient-scope.md)
+  - [D-011: True uniform thickness](decisions/D-011-true-thickness.md)
 
 # Task records
 
@@ -40,6 +47,7 @@
 - [P1-01 - Expression arena, hash-consing, evaluators](tasks/P1-01.md)
 - [P1-02 - Symbolic gradient and simplifier](tasks/P1-02.md)
 - [P1-03 - Formula parser with source spans and readable errors](tasks/P1-03.md)
+- [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Reports
 

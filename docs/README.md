@@ -18,6 +18,8 @@ do not expect a working workbench in this tree until Phase 1 closes.
 ## What is in this book
 
 - **[Progress](PROGRESS.md)** - one line per finished task; the resume pointer.
+- **[Purpose, scope and traceability](purpose.md)** - the v0.1 product capabilities,
+  with guide/task traceability and acceptance gates.
 - **[Decision records](decisions/index.md)** - every decision that constrains the
   code, with context, consequences and rejected alternatives.
 - **Task records** - one card per unit of work: goal, change, acceptance evidence and

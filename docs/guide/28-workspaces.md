@@ -12,3 +12,9 @@ A workspace is a saved layout plus a default viewport mode. Users can create the
 
 
 Switching workspaces never loses state; it only rearranges panels. Switch with `Ctrl+1` to `Ctrl+5` .
+
+**Model type is a project property, not a workspace.** A project is **Uniform**,
+**Gradient** or **Heterogeneous** (D-012). The Design workspace shows a Model selector
+and a Specimen panel; switching mode preserves compatible parameters and warns about
+parameters that cannot be carried over. The node graph is an optional advanced view of
+the same field, not the way to choose a mode.

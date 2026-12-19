@@ -13,7 +13,7 @@
 
 2. CI is green (format, clippy with warnings denied, tests, license gate, SPDX check).
 
-3. At least one automated test covers the new behaviour (or a written reason why not).
+3. At least one automated test covers the new behaviour (or a written reason why not). If the task delivers a user-visible purpose capability from `docs/purpose.md`, an end-to-end workflow test covers its configure, preview, validate and export path, or the reason it cannot yet be automated is recorded.
 
 4. Public APIs have doc comments; user-visible changes appear in the changelog.
 

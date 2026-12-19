@@ -37,7 +37,7 @@ and its neighbour that is a height field over the yz plane have boundaries that 
 |Thickness|field offset<br>`t`(the sheet is<br>`abs(f - c) <= t`)|Approximate wall thickness is<br>`2t`<br>`/ abs(grad f)`, which varies over<br>the surface; report the true min,<br>mean, and max measured<br>numerically|
 
 
-A subtle point: `f = c + t` and `f = c - t` are not equidistant offsets of `f = c` , because `abs(grad f)` varies. The _thickness is therefore not uniform_ in field-offset mode. Uniform physical thickness needs a different construction (true offset surfaces) and is a later feature; make this visible in the UI and the docs so users do not assume otherwise.
+A subtle point: `f = c + t` and `f = c - t` are not equidistant offsets of `f = c` , because `abs(grad f)` varies. The _thickness is therefore not uniform_ in field-offset mode. This field-offset cell is the **Phase 1 baseline, not the final thickness model**: Phase 2 targets true uniform physical thickness in all three modelling modes, gated by the P2-00 spike with a recorded fallback to nominal field offset if the spike fails (Section 19; D-016). Make the true/nominal distinction visible in the UI and the docs so users do not assume otherwise.
 
 ### 18.3 `tpms-field` design
 

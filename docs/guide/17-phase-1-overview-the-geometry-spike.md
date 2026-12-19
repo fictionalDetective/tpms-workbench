@@ -52,7 +52,7 @@ p_next = p - (f(p) - c) * grad_f(p) / dot(grad_f(p), grad_f(p))
 
 1. Build a minimal B-rep: vertices, edges (B-spline curves), faces (B-spline surfaces), shells.
 
-2. For a sheet TPMS, fit the `f = +t` and `f = -t` level sets separately and cap them at the cell boundary. No shelling or offsetting.
+2. For a sheet TPMS, fit the `f = +t` and `f = -t` level sets separately and cap them at the cell boundary. No shelling or offsetting in Phase 1. This field-offset sheet is the baseline for the spike and the recorded fallback; true uniform thickness is the Phase 2 target, gated by P2-00 (Section 19; D-016).
 
 3. Write a minimal **STEP AP242** exporter: `B_SPLINE_SURFACE_WITH_KNOTS` , advanced faces, closed shell, manifold solid brep. Study the format of `truck-stepio` and files exported from FreeCAD as references.
 

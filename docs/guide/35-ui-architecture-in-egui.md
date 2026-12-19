@@ -11,4 +11,4 @@
 
 - **Layout persistence:** the dock state and workspaces serialise with `serde` into the settings file, with a version number and a reset-to-default command.
 
-- **Testing:** unit tests for command and undo logic; screenshot (snapshot) tests of key panels in light and dark themes at two scales using egui’s testing support (verify the current crate, for example `egui_kittest` ); a contrast test over all token pairs; and a scripted “golden path” smoke test (open, edit, fit, export) run in the sandbox lifecycle test.
+- **Testing:** unit tests for command and undo logic; screenshot (snapshot) tests of key panels in light and dark themes at two scales using egui’s testing support (verify the current crate, for example `egui_kittest` ); a contrast test over all token pairs; and a scripted "golden path" smoke test (open, choose mode, set specimen, target thickness and relative density, preview, fit, export STEP/STL/CSV, save and reopen the `.tpms` project) run in the sandbox lifecycle test.

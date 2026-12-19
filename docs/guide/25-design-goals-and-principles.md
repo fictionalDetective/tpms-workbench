@@ -6,7 +6,7 @@ The interface has one job: let someone go from an idea to a validated, exportabl
 
 2. **Show the tier.** A visible badge says what the user is looking at: _Live_ (raymarched), _Mesh_ , _Fitted_ , or _B-rep_ . Nobody should mistake a preview for the exportable geometry.
 
-3. **Honest numbers.** Fit error, wall thickness (minimum, mean, maximum, since fieldoffset thickness is not uniform), and volume fraction are always one glance away, with units.
+3. **Honest numbers.** Fit error, wall thickness (minimum, mean, maximum, target and achieved relative density, and whether thickness is true uniform or nominal field offset) are always one glance away, with units.
 
 4. **Never block.** All computation runs off the UI thread. A busy app still orbits, pans, and cancels.
 

@@ -27,6 +27,8 @@ The seven requirements you set map to concrete mechanisms:
 
 
 
+**Purpose traceability.** `docs/purpose.md` is the v0.1 product contract. It maps each stated capability - Uniform, Gradient and Heterogeneous modelling; specimen parameters; target relative density; true uniform thickness; preview; inspection and validation; STEP, STL, CSV and `.tpms` export - to guide sections, planned tasks and acceptance evidence. At every phase gate, walk that matrix. A green build with no end-to-end evidence for a listed capability is not a pass. Task IDs in the matrix are provisional until the Phase 2 task table is written from it after P2-00.
+
 ## 2. Why the results will match: the reproducibility contract 
 
 The mismatch you want to avoid usually comes from running code in one place (a chat sandbox) and trusting it in another (your PC). **Claude Code removes the problem at the root: it runs builds, tests, and benchmarks on your machine, in your repository, with your toolchain.** The chat window of claude.ai has its own Linux sandbox without your Rust toolchain, GPU, or Windows, so never accept results produced there for this project. 
@@ -99,7 +101,17 @@ The contract (each item is enforced by a file in this document):
 
 
 
-Phases 2 to 6 get their lane plans when their task tables are written (guide Section 3, Sections 40 to 44). 
+#### **Lane plan for Phase 2 (guide Section 19; provisional until the task table is written from** **`docs/purpose.md`** **after P2-00):**
+
+|Claude Code lane|Your lane|
+|---|---|
+|P2-00 uniform-thickness spike code, comparison plots, report and decision draft|Approve the written criteria before the run; judge thickness error, self-intersection, closure and STEP/STL validity; choose the construction or recorded fallback and update D-011|
+|Specimen model, mode selector, cell distribution, target density calibration and density/thickness reporting|Check target-versus-achieved density and measured thickness on sample specimens; confirm infeasible targets show a range|
+|Gradient maps (linear, radial, smoothstep, formula) and per-cell/region evaluation|Review distribution plots and viewport maps; confirm thickness, level and density binding; check cell size stays constant in v0.1|
+|Heterogeneous regions, per-region family parameters, multi-body STEP compound and interface validation|Assign representative regions; import the compound into FreeCAD; check body count, interfaces and validation messages|
+|STEP/STL/CSV/project export and UI tasks U-21 to U-27|Run the golden path in all three modes and reopen saved projects; review STL watertightness, CSV columns and usability|
+
+Phases 3 to 6 get their lane plans when their task tables are written (guide Section 3, Sections 40 to 44).
 
 ## 4. Staging the development environment 
 
@@ -180,7 +192,7 @@ One task, one branch, one session, one commit series. The loop is built so that 
 
 
 
-**Definition of done (identical to the guide, Section 6):** merged through a reviewed change, gate green, at least one automated test for the new behaviour, public items documented, user-visible change noted in the changelog, design decision recorded. 
+**Definition of done (identical to the guide, Section 6):** merged through a reviewed change, gate green, at least one automated test for the new behaviour, public items documented, user-visible change noted in the changelog, design decision recorded. If the task delivers a user-visible purpose capability from `docs/purpose.md`, an end-to-end workflow test covers its configure, preview, validate and export path, or the reason it cannot yet be automated is recorded.
 
 **If a session goes wrong:** do not argue for many turns. Run `/clear` , switch back to the last green commit ( `git restore .` or `git switch` ), and restart the task with a tighter instruction. A fresh start costs less than a long corrective thread. 
 
@@ -264,17 +276,21 @@ At the end of every phase, before starting the next (about two hours):
 
 10 / 59 
 
-3. Update the decision log and ADRs for every decision made. 
+3. For Phase 2 and later, walk the acceptance gates and traceability matrix in `docs/purpose.md`: every modelling mode has an end-to-end workflow test, every export round-trips, target density and true-thickness results meet the stated tolerances, and a saved `.tpms` project reopens with identical parameters. A missing purpose capability fails the gate even when unit tests are green.
 
-4. Prune `CLAUDE.md` : delete rules that were only needed for the finished phase, add any rule that a repeated mistake revealed. Keep it under 150 lines. 
+4. Update the decision log and ADRs for every decision made.
 
-5. Regenerate `docs/guide/INDEX.md` if the guide changed. 
+5. Prune `CLAUDE.md` : delete rules that were only needed for the finished phase, add any rule that a repeated mistake revealed. Keep it under 150 lines.
 
-6. In plan mode, ask Claude to draft the next phase’s task table (guide Section 3 says to do this when the previous phase is about 70 percent done), then review it as you would a design. 
+6. Regenerate `docs/guide/INDEX.md` if the guide changed.
 
-7. Check `/usage` (the Claude Code usage view) and note which task types consumed the most; tighten the matching skill or rule. 
+7. In plan mode, ask Claude to draft the next phase’s task table (guide Section 3 says to do this when the previous phase is about 70 percent done), then review it as you would a design.
 
-8. Tag the release candidate and run the sandbox lifecycle test (guide Section 46). 
+8. Check `/usage` (the Claude Code usage view) and note which task types consumed the most; tighten the matching skill or rule.
+
+9. Run the scripted golden-path smoke test: open, choose mode, set specimen, target thickness and relative density, preview, fit, export STEP/STL/CSV, save and reopen the `.tpms` project. Attach the transcript for each modelling mode exercised.
+
+10. Tag the release candidate and run the sandbox lifecycle test (guide Section 46).
 
 # Part B: Claude Code Configuration Files 
 
@@ -2005,6 +2021,8 @@ env).
 Date and decision by the user.
 ```
 
+**Feasibility spikes.** A spike that chooses a geometry algorithm, such as P2-00 for true uniform thickness, must record its criteria in a decision record before the experiment and produce a report that compares candidates against those criteria. The winning candidate still needs its algorithm dossier and reference oracle before production code; if no candidate passes, the spike records the fallback decision instead.
+
 ## 20. The chosen algorithms (shortlist with reasons) 
 
 Each row becomes one dossier file before its code is written. The “why” column is the argument the dossier must defend; the “rejected” column records what it beat. 
@@ -2442,7 +2460,7 @@ Your subscription limits are shared across chat and Claude Code, so tokens are t
 
 **A. Before each task (you, 1 minute).** Previous task merged and logged. Branch created. `/clear` done. You know which guide task row you are about to name. You know whether this task has a human-only part and have it scheduled in your lane. 
 
-**B. After each task (you, 2 minutes).** Re-run `cargo xtask check` and `cargo xtask golden` . Compare with Claude’s quoted lines. Skim the diff for scope (does it match the plan Claude proposed?). Do the human-only checks. Then `/wrapup` . 
+**B. After each task (you, 2 minutes).** Re-run `cargo xtask check` and `cargo xtask golden` . Compare with Claude's quoted lines. Skim the diff for scope (does it match the plan Claude proposed?). If the task delivers a user-visible capability from `docs/purpose.md`, check its end-to-end workflow evidence. Do the human-only checks. Then `/wrapup` .
 
 #### **C. When your result differs from what Claude reported.** 
 

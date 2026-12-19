@@ -24,8 +24,15 @@
 |U-16|Localisation infrastructure (<br>`fluent`), string<br>extraction|2|U-02|2|
 |U-17|Plugin manager and declarative panel renderer|8|Phase 3|3|
 |U-18|Hi-fi mock-ups (Section 36)|6|none|before<br>2|
-|U-19|Three usability test rounds with analysis and fixes|6|U-12|2|
+|U-19|Three usability test rounds covering all three modes, export and project reopen|6|U-12|2|
 |U-20|Screenshot tests for light and dark themes at two<br>scales|3|U-02|2|
+|U-21|Model mode selector and Specimen panel: domain, cells, family, fit tolerance|4|U-09|2|
+|U-22|Gradient distribution editor: parameter table, plots, live map|5|U-21|2|
+|U-23|Heterogeneous region editor: region grid, per-region family and parameters, interface preview|6|U-21|2|
+|U-24|Target density and calibration controls with target/achieved readout|3|U-21|2|
+|U-25|Thickness tolerance, true/nominal badge and curvature warnings|3|U-21, P2-00|2|
+|U-26|STL and CSV export options, tier warning and result summary|3|U-12|2|
+|U-27|Project save, load, autosave and crash-recovery UI|4|P2-06, U-03|2|
 
 
-These total about 88 developer-days. The Phase 2 estimate in Section 3 (90 days) covers the engine, backends, lattice assembly, and projects as well, so **a UI of this ambition probably pushes Phase 2 beyond that figure.** Recheck when you write the Phase 2 task table. If time is short, cut in this order: node graph (U-08), localisation (U-16), shortcut rebinding (the rebinding half of U-13), then the third usability round.
+These total about 116 developer-days: the original 88 plus 28 for the product-scope UI tasks. The Phase 2 provisional estimate in Section 3 is 140 to 160 days, to be re-baselined after P2-00; that figure covers the engine, backends, lattice assembly, exports and projects as well. If time is short, cut optional items in this order: node graph (U-08), localisation (U-16), shortcut rebinding (the rebinding half of U-13), then the third usability round. **Do not cut U-21 to U-27**: they carry the purpose-level acceptance gates for the three modes, target density/thickness, exports and project archive. Recheck the total when you write the Phase 2 task table.
