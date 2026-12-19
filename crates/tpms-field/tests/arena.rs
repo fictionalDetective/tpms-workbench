@@ -82,6 +82,7 @@ fn distinct_nodes_get_distinct_ids() {
     assert_ne!(arena.powi(x, 2), arena.powi(x, 3));
     assert_ne!(arena.min(x, y), arena.max(x, y));
     assert_ne!(arena.exp(x), arena.abs(x));
+    assert_ne!(arena.sign(x), arena.abs(x));
 }
 
 #[test]
@@ -147,6 +148,7 @@ fn all_constructors_store_the_expected_node() {
         (arena.cos(x), Node::Cos(x)),
         (arena.exp(x), Node::Exp(x)),
         (arena.abs(x), Node::Abs(x)),
+        (arena.sign(x), Node::Sign(x)),
         (arena.min(x, k), Node::Min(x, k)),
         (arena.max(x, k), Node::Max(x, k)),
     ];

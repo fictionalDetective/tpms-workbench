@@ -15,6 +15,11 @@ impl ExprId {
     pub fn index(self) -> usize {
         self.0 as usize
     }
+
+    /// Builds an id from a known-valid arena index (crate-internal).
+    pub(crate) fn from_index(index: usize) -> Self {
+        Self(u32::try_from(index).unwrap_or(u32::MAX))
+    }
 }
 
 /// Identifier of a named user parameter, assigned by the caller.
@@ -42,6 +47,12 @@ pub enum Axis {
     Y,
     /// The `Z` axis.
     Z,
+}
+
+/// Sign with `0` at both zeros and NaN for NaN, used by evaluation and
+/// differentiation.
+pub(crate) fn sign_or_zero(value: f64) -> f64 {
+    if value == 0.0 { 0.0 } else { value.signum() }
 }
 
 /// One node of the expression DAG.
@@ -72,6 +83,8 @@ pub enum Node {
     Exp(ExprId),
     /// Absolute value.
     Abs(ExprId),
+    /// Sign: `-1`, `0` or `1` (`0` at both zeros, NaN for NaN).
+    Sign(ExprId),
     /// Minimum of two expressions (`f64::min` semantics).
     Min(ExprId, ExprId),
     /// Maximum of two expressions (`f64::max` semantics).
@@ -168,6 +181,11 @@ impl Arena {
     /// Interns the absolute value of `value`.
     pub fn abs(&mut self, value: ExprId) -> ExprId {
         self.intern(Node::Abs(value))
+    }
+
+    /// Interns the sign of `value` (`-1`, `0` or `1`; `0` at zero).
+    pub fn sign(&mut self, value: ExprId) -> ExprId {
+        self.intern(Node::Sign(value))
     }
 
     /// Interns the minimum `min(lhs, rhs)`.

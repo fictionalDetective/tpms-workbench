@@ -150,6 +150,7 @@ fn evaluate(
             Node::Cos(value) => operand(values, value)?.cos(),
             Node::Exp(value) => operand(values, value)?.exp(),
             Node::Abs(value) => operand(values, value)?.abs(),
+            Node::Sign(value) => crate::arena::sign_or_zero(operand(values, value)?),
             Node::Min(lhs, rhs) => operand(values, lhs)?.min(operand(values, rhs)?),
             Node::Max(lhs, rhs) => operand(values, lhs)?.max(operand(values, rhs)?),
         };

@@ -37,6 +37,7 @@
 - [P0-24 - mdBook skeleton, deployed to GitHub Pages](tasks/P0-24.md)
 - [P1-00 - Layout experiment](tasks/P1-00.md)
 - [P1-01 - Expression arena, hash-consing, evaluators](tasks/P1-01.md)
+- [P1-02 - Symbolic gradient and simplifier](tasks/P1-02.md)
 
 # Reports
 

@@ -156,6 +156,30 @@ fn transcendental_and_comparison_operators_match_f64_semantics() {
 }
 
 #[test]
+fn sign_returns_zero_at_zero_and_pm_one_elsewhere() {
+    let mut arena = Arena::new();
+    let x = arena.var(Axis::X);
+    let root = arena.sign(x);
+    let mut ev = ScalarEvaluator::new();
+    for (value, expected) in [
+        (-2.5, -1.0),
+        (-0.0, 0.0),
+        (0.0, 0.0),
+        (0.25, 1.0),
+        (3.0, 1.0),
+    ] {
+        let got = ev
+            .eval(&arena, root, [value, 0.0, 0.0], &[])
+            .unwrap_or(f64::NAN);
+        assert_close(got, expected);
+    }
+    let nan = ev
+        .eval(&arena, root, [f64::NAN, 0.0, 0.0], &[])
+        .unwrap_or(f64::NAN);
+    assert!(nan.is_nan());
+}
+
+#[test]
 fn parameters_are_read_from_the_supplied_table() {
     let mut arena = Arena::new();
     let x = arena.var(Axis::X);
