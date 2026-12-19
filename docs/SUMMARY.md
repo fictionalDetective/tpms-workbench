@@ -10,6 +10,7 @@
   - [D-002: Licence and dependency policy](decisions/D-002-license-policy.md)
   - [D-003: Direct-from-field tracing](decisions/D-003-direct-field-tracing.md)
   - [D-004: Patch layout strategy](decisions/D-004-patch-layout.md)
+  - [D-005: Explicit multiplication in formula source](decisions/D-005-explicit-multiplication.md)
 
 # Task records
 
@@ -38,6 +39,7 @@
 - [P1-00 - Layout experiment](tasks/P1-00.md)
 - [P1-01 - Expression arena, hash-consing, evaluators](tasks/P1-01.md)
 - [P1-02 - Symbolic gradient and simplifier](tasks/P1-02.md)
+- [P1-03 - Formula parser with source spans and readable errors](tasks/P1-03.md)
 
 # Reports
 

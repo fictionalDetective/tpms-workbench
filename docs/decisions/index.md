@@ -15,6 +15,7 @@ records were merged in this repository:
 | [D-002](D-002-license-policy.md) | §9.5 ADR-002 | Licence and dependency policy |
 | [D-003](D-003-direct-field-tracing.md) | §9.5 ADR-003 | Direct-from-field tracing, never mesh-to-NURBS |
 | [D-004](D-004-patch-layout.md) | §5 D-001 / §18 ADR-004 | Patch layout strategy: section curves, n-gon split, Coons–Newton patches |
+| [D-005](D-005-explicit-multiplication.md) | §5 D-004 / §18.3 D-004 | Formula source requires explicit `*` for multiplication |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's

@@ -1,0 +1,105 @@
+empty input
+  source: ""
+  error:  line 1, column 1: expected expression, found end of input
+  span:   0..0
+
+dangling operator
+  source: "x +"
+  error:  line 1, column 4: expected expression, found end of input
+  span:   3..3
+
+unexpected close paren
+  source: "x + )"
+  error:  line 1, column 5: expected expression, found `)`
+  span:   4..5
+
+unclosed call
+  source: "sin(x"
+  error:  line 1, column 6: expected `)`, found end of input
+  span:   5..5
+
+unclosed group
+  source: "(x + 1"
+  error:  line 1, column 7: expected `)`, found end of input
+  span:   6..6
+
+wrong arity unary
+  source: "sin()"
+  error:  line 1, column 1: function `sin` expects 1 argument, found 0
+  span:   0..5
+
+wrong arity binary
+  source: "min(x)"
+  error:  line 1, column 1: function `min` expects 2 arguments, found 1
+  span:   0..6
+
+unknown function
+  source: "foo(x)"
+  error:  line 1, column 1: unknown function `foo`; use `*` for multiplication
+  span:   0..3
+
+variable called
+  source: "x(y)"
+  error:  line 1, column 1: `x` is a variable, not a function; use `*` for multiplication
+  span:   0..1
+
+function without parens
+  source: "sin + x"
+  error:  line 1, column 1: function `sin` must be followed by `(`
+  span:   0..3
+
+implicit adjacent call
+  source: "sin(x)cos(y)"
+  error:  line 1, column 7: unexpected `cos`; implicit multiplication is not supported, insert `*`
+  span:   6..9
+
+implicit coefficient
+  source: "2x"
+  error:  line 1, column 2: unexpected `x`; implicit multiplication is not supported, insert `*`
+  span:   1..2
+
+implicit groups
+  source: "(x+1)(x-1)"
+  error:  line 1, column 6: unexpected `(`; implicit multiplication is not supported, insert `*`
+  span:   5..6
+
+non-integer exponent
+  source: "x^2.5"
+  error:  line 1, column 3: power exponent must be an integer literal, found `2.5`
+  span:   2..5
+
+symbolic exponent
+  source: "x^y"
+  error:  line 1, column 3: power exponent must be an integer literal, found `y`
+  span:   2..3
+
+exponent out of range
+  source: "x^2147483648"
+  error:  line 1, column 3: power exponent `2147483648` does not fit in i32
+  span:   2..12
+
+malformed exponent literal
+  source: "1e+"
+  error:  line 1, column 1: invalid number: missing digits in exponent
+  span:   0..3
+
+non-finite literal
+  source: "1e999"
+  error:  line 1, column 1: number `1e999` is out of range for f64
+  span:   0..5
+
+unknown character
+  source: "x @ y"
+  error:  line 1, column 3: unexpected character `@`
+  span:   2..3
+
+multi-line error
+  source: "x +\n  * y"
+  error:  line 2, column 3: expected expression, found `*`
+  span:   6..7
+
+unicode error
+  source: "x + π"
+  error:  line 1, column 5: unexpected character `π`
+  span:   4..6
+
