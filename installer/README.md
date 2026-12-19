@@ -190,6 +190,59 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\smoke-test.ps1 -Ar
 report text, registry reader) without changing the machine; `cargo xtask sandbox` runs
 it before writing the `.wsb`. `-ShutdownOnPass` shuts the sandbox down after a pass.
 
+## Upgrade and downgrade test (P0-23)
+
+```
+cargo xtask upgrade                          # builds N = 0.1.0 and N+1 = 0.2.0, writes target/dist/upgrade-test.wsb
+cargo xtask upgrade --from 1.4.0 --to 1.5.0  # other adjacent versions (1-3 numeric fields, from < to)
+```
+
+`cargo xtask upgrade` runs `cargo xtask dist --version <N>` and `--version <N+1>` (both
+MSIs are built from the current tree, differing in `ProductVersion`), self-tests
+`installer/upgrade-test.ps1`, fills `installer/upgrade-test.wsb.template` and writes
+`target/dist/upgrade-test.wsb`. The `.wsb` has the same sandbox shape as P0-22 (no
+network, no vGPU, 2048 MB) and runs `upgrade-test.ps1 -FromVersion <N> -ToVersion <N+1>`.
+On the host use `& 'C:\Windows\System32\WindowsSandbox.exe' target\dist\upgrade-test.wsb`
+(close the sandbox when the report appears; the console closes itself).
+
+The script prints `PASS`/`FAIL` for each step and exits 0 only if all passed:
+
+1. preflight: elevated, both MSIs present and `N < N+1`, machine clean
+2. install build N silently; verify files, Apps and Features `DisplayVersion = N`,
+   shortcut and `.tpms` association
+3. run `tpms-app.exe --smoke-test` (exit 0), set `"theme": "dark"` in
+   `%APPDATA%\TPMSWorkbench\config\settings.json`, record its SHA-256 and copy it to
+   `settings-after-seed.json`
+4. install build N+1 silently (`MajorUpgrade` removes N and installs N+1); verify one
+   Apps and Features entry with `DisplayVersion = N+1`, files/shortcut/association
+   intact, and `settings.json` byte-identical (`settings-after-upgrade.json`)
+5. run build N+1 `--smoke-test` (exit 0); log has `smoke test passed`; theme is still
+   `dark`
+6. attempt to install build N again: `msiexec` must exit nonzero and the log must
+   contain `A newer version of TPMS Workbench is already installed` (the
+   `DowngradeErrorMessage`); N+1 must stay installed with files and settings unchanged
+   (`settings-after-downgrade.json`)
+7. silent uninstall of N+1; folder, Apps and Features entry, shortcut and `.tpms` keys
+   gone; `%APPDATA%\TPMSWorkbench` (dark theme) and `%LOCALAPPDATA%\TPMSWorkbench` kept
+
+Report: `target/dist/sandbox/upgrade/upgrade-test-report.txt` (default
+`<ArtifactsDir>\sandbox\upgrade\`) with `install-N.log`, `upgrade.log`, `downgrade.log`,
+`uninstall.log`, the three settings snapshots and `app/` (logs + settings). On a clean VM:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File installer\upgrade-test.ps1 -ArtifactsDir C:\TPMS\dist -FromVersion 0.1.0 -ToVersion 0.2.0
+```
+
+`-SelfTest` runs 21 helper checks without touching the machine (`cargo xtask upgrade`
+runs it first). `target/dist` may hold several MSIs after this: `cargo xtask sandbox`
+(smoke test) requires exactly one MSI or the script's `-Msi`, while the upgrade script
+takes explicit versions (or exactly two MSIs in the folder).
+
+Both MSIs in the upgrade test contain the same current `tpms-app.exe`; only the MSI
+`ProductVersion` differs (the app version is bumped at release), so this covers the
+installer's upgrade, ARP replacement, downgrade refusal and user-data preservation
+rather than a settings-schema migration between different app versions.
+
 ## Not yet covered
 
 - The MSI and exe are not code-signed (a later release task, §16).
@@ -198,3 +251,5 @@ it before writing the `.wsb`. `-ShutdownOnPass` shuts the sandbox down after a p
 - The Sandbox lifecycle run is a manual user step on a Pro/Enterprise host (passed
   2026-12-19 on the reference laptop; report in `target/dist/sandbox/`); the clean-VM
   command has not been exercised. Re-run it by hand for each release candidate.
+- The upgrade/downgrade Sandbox run (P0-23) is the same manual user step; it is pending
+  until run on the reference laptop. Its clean-VM command is unexercised too.

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Windows Sandbox configuration for the TPMS Workbench upgrade/downgrade test
+  (P0-23). Do not open this template directly: `cargo xtask upgrade` fills in the
+  placeholders with absolute host paths and the two versions, and writes
+  target/dist/upgrade-test.wsb.
+
+  Same sandbox shape as the P0-22 smoke-test template: no network, no vGPU (vGPU
+  crashed the sandbox at boot on the reference hybrid-GPU 8 GB laptop), 2048 MB of
+  memory, installer/ read-only for the scripts, target/dist read-write for the MSIs
+  and the report.
+-->
+<Configuration>
+  <vGPU>Disable</vGPU>
+  <Networking>Disable</Networking>
+  <MemoryInMB>2048</MemoryInMB>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>{{SCRIPT_DIR}}</HostFolder>
+      <SandboxFolder>C:\TPMS\script</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>{{DIST_DIR}}</HostFolder>
+      <SandboxFolder>C:\TPMS\dist</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\TPMS\script\upgrade-test.ps1 -ArtifactsDir C:\TPMS\dist -OutDir C:\TPMS\dist\sandbox\upgrade -FromVersion {{FROM_VERSION}} -ToVersion {{TO_VERSION}}</Command>
+  </LogonCommand>
+</Configuration>

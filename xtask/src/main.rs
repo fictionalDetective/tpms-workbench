@@ -148,6 +148,7 @@ fn main() -> ExitCode {
         },
         "dist" => dist(&flags),
         "sandbox" => sandbox(&flags),
+        "upgrade" => upgrade(&flags),
         other => {
             if let Some(stage) = Stage::parse(other) {
                 gate_stages(&[stage])
@@ -173,6 +174,9 @@ fn print_usage() {
     );
     println!(
         "  sandbox           write target/dist/smoke-test.wsb for the clean-machine test (P0-22)"
+    );
+    println!(
+        "  upgrade [--from X --to Y]  build build-N and build-N+1 MSIs + upgrade-test.wsb (P0-23)"
     );
     println!("  fmt|clippy|test|spdx|deny|doc   run one stage");
     println!();
@@ -581,6 +585,9 @@ fn write_checksum_for(artifact: &Path) -> Result<PathBuf, String> {
 // ---------------------------------------------------------------------------
 
 const WSB_TEMPLATE: &str = "installer/smoke-test.wsb.template";
+const UPGRADE_WSB_TEMPLATE: &str = "installer/upgrade-test.wsb.template";
+const UPGRADE_DEFAULT_FROM: &str = "0.1.0";
+const UPGRADE_DEFAULT_TO: &str = "0.2.0";
 
 fn sandbox(flags: &[String]) -> ExitCode {
     match run_sandbox(flags) {
@@ -626,7 +633,7 @@ fn run_sandbox(flags: &[String]) -> Result<(), String> {
     let template = fs::read_to_string(&template_path)
         .map_err(|err| format!("cannot read {}: {err}", template_path.display()))?;
     println!("== self-test of installer/smoke-test.ps1");
-    run_script_selftest(&root)?;
+    run_script_selftest(&root, "installer/smoke-test.ps1")?;
     let script_dir = root.join("installer");
     let xml = render_wsb(&template, &script_dir, &dist)?;
     let wsb = dist.join("smoke-test.wsb");
@@ -667,31 +674,66 @@ fn msi_names(dist: &Path) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-/// Fill the Sandbox template's `{{SCRIPT_DIR}}` and `{{DIST_DIR}}` markers with
-/// XML-escaped absolute host paths.
-fn render_wsb(template: &str, script_dir: &Path, dist_dir: &Path) -> Result<String, String> {
-    for marker in ["{{SCRIPT_DIR}}", "{{DIST_DIR}}"] {
+/// Fill a Sandbox template's `{{...}}` markers with XML-escaped values.
+fn render_wsb_template(
+    template: &str,
+    template_name: &str,
+    replacements: &[(&str, &str)],
+) -> Result<String, String> {
+    let mut xml = String::from(template);
+    for (marker, value) in replacements {
         if !template.contains(marker) {
-            return Err(format!("{WSB_TEMPLATE} must contain {marker}"));
+            return Err(format!("{template_name} must contain {marker}"));
         }
+        xml = xml.replace(marker, &escape_html(value));
     }
-    let script = escape_html(&script_dir.display().to_string());
-    let dist = escape_html(&dist_dir.display().to_string());
-    let xml = template
-        .replace("{{SCRIPT_DIR}}", &script)
-        .replace("{{DIST_DIR}}", &dist);
     if xml.contains("{{") || xml.contains("}}") {
         return Err(format!(
-            "{WSB_TEMPLATE} still contains an unreplaced marker"
+            "{template_name} still contains an unreplaced marker"
         ));
     }
     Ok(xml)
 }
 
-/// Run `installer/smoke-test.ps1 -SelfTest` (the script's machine-safe helper checks) so
-/// a broken script is reported before the user opens the Sandbox file.
-fn run_script_selftest(root: &Path) -> Result<(), String> {
-    let script = root.join("installer").join("smoke-test.ps1");
+/// Fill the smoke-test template's `{{SCRIPT_DIR}}` and `{{DIST_DIR}}` markers with
+/// XML-escaped absolute host paths.
+fn render_wsb(template: &str, script_dir: &Path, dist_dir: &Path) -> Result<String, String> {
+    render_wsb_template(
+        template,
+        WSB_TEMPLATE,
+        &[
+            ("{{SCRIPT_DIR}}", &script_dir.display().to_string()),
+            ("{{DIST_DIR}}", &dist_dir.display().to_string()),
+        ],
+    )
+}
+
+/// Fill the upgrade-test template's path and version markers.
+fn render_upgrade_wsb(
+    template: &str,
+    script_dir: &Path,
+    dist_dir: &Path,
+    from: &str,
+    to: &str,
+) -> Result<String, String> {
+    render_wsb_template(
+        template,
+        UPGRADE_WSB_TEMPLATE,
+        &[
+            ("{{SCRIPT_DIR}}", &script_dir.display().to_string()),
+            ("{{DIST_DIR}}", &dist_dir.display().to_string()),
+            ("{{FROM_VERSION}}", from),
+            ("{{TO_VERSION}}", to),
+        ],
+    )
+}
+
+/// Run a lifecycle script's `-SelfTest` (its machine-safe helper checks) so a broken
+/// script is reported before the user opens the Sandbox file.
+fn run_script_selftest(root: &Path, script_name: &str) -> Result<(), String> {
+    let script = root
+        .join("installer")
+        .join(script_name.replace("installer/", ""));
     let mut cmd = Command::new("powershell");
     cmd.args([
         "-NoProfile",
@@ -713,10 +755,111 @@ fn run_script_selftest(root: &Path) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "installer/smoke-test.ps1 -SelfTest failed ({})",
+            "{script_name} -SelfTest failed ({})",
             output.status
         ))
     }
+}
+
+// ---------------------------------------------------------------------------
+// `cargo xtask upgrade` (P0-23): builds build N and build N+1 MSIs (`cargo xtask
+// dist --version ...` for each) and writes `target/dist/upgrade-test.wsb`;
+// `installer/upgrade-test.ps1` runs inside the Sandbox.
+// ---------------------------------------------------------------------------
+
+fn upgrade(flags: &[String]) -> ExitCode {
+    match run_upgrade(flags) {
+        Ok(()) => {
+            println!("upgrade: PASS");
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("upgrade: FAIL");
+            for line in message.lines() {
+                eprintln!("  {line}");
+            }
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn run_upgrade(flags: &[String]) -> Result<(), String> {
+    let (from, to) = upgrade_versions(flags)?;
+    let root = workspace_root();
+    for version in [&from, &to] {
+        println!("== building build {version} for the upgrade test");
+        run_dist(&[String::from("--version"), version.clone()])?;
+    }
+    let dist = root.join("target").join("dist");
+    let from_msi = dist.join(format!("TPMS-Workbench-{from}-x64.msi"));
+    let to_msi = dist.join(format!("TPMS-Workbench-{to}-x64.msi"));
+    for path in [&from_msi, &to_msi] {
+        if !path.is_file() {
+            return Err(format!("missing {}", path.display()));
+        }
+    }
+    let template_path = root.join(UPGRADE_WSB_TEMPLATE);
+    let template = fs::read_to_string(&template_path)
+        .map_err(|err| format!("cannot read {}: {err}", template_path.display()))?;
+    println!("== self-test of installer/upgrade-test.ps1");
+    run_script_selftest(&root, "installer/upgrade-test.ps1")?;
+    let script_dir = root.join("installer");
+    let xml = render_upgrade_wsb(&template, &script_dir, &dist, &from, &to)?;
+    let wsb = dist.join("upgrade-test.wsb");
+    fs::write(&wsb, xml).map_err(|err| format!("cannot write {}: {err}", wsb.display()))?;
+    let out_dir = dist.join("sandbox").join("upgrade");
+    println!("== Windows Sandbox configuration for the P0-23 upgrade/downgrade test");
+    println!("   N     (older) MSI: {from}");
+    println!("   N+1   (newer) MSI: {to}");
+    println!("   wrote {}", display_from(&root, &wsb));
+    println!(
+        "   report and logs will be written to {}",
+        display_from(&root, &out_dir)
+    );
+    println!(
+        "   open {} to run it (Windows Pro/Enterprise with Windows Sandbox enabled)",
+        display_from(&root, &wsb)
+    );
+    Ok(())
+}
+
+/// `--from X --to Y` for the upgrade test (defaults `0.1.0` -> `0.2.0`).
+fn upgrade_versions(flags: &[String]) -> Result<(String, String), String> {
+    let mut from = String::from(UPGRADE_DEFAULT_FROM);
+    let mut to = String::from(UPGRADE_DEFAULT_TO);
+    let mut iter = flags.iter();
+    while let Some(flag) = iter.next() {
+        match flag.as_str() {
+            "--from" => {
+                let value = iter
+                    .next()
+                    .ok_or_else(|| String::from("--from needs a version, e.g. --from 0.1.0"))?;
+                from.clone_from(value);
+            }
+            "--to" => {
+                let value = iter
+                    .next()
+                    .ok_or_else(|| String::from("--to needs a version, e.g. --to 0.2.0"))?;
+                to.clone_from(value);
+            }
+            other => return Err(format!("unknown flag: {other}")),
+        }
+    }
+    validate_msi_version(&from)?;
+    validate_msi_version(&to)?;
+    if version_tuple(&from) >= version_tuple(&to) {
+        return Err(format!("--from {from} must be older than --to {to}"));
+    }
+    Ok((from, to))
+}
+
+/// Numeric `[major, minor, build]` of an already-validated MSI version.
+fn version_tuple(version: &str) -> [u32; 3] {
+    let mut parts = [0_u32; 3];
+    for (slot, field) in parts.iter_mut().zip(version.split('.')) {
+        *slot = field.parse().unwrap_or(0);
+    }
+    parts
 }
 
 fn parse_mode(flags: &[String]) -> Result<Mode, String> {
@@ -1229,5 +1372,75 @@ mod tests {
         assert!(xml.contains("<Networking>Disable</Networking>"));
         assert!(xml.contains("<MemoryInMB>2048</MemoryInMB>"));
         assert!(!xml.contains("{{"));
+    }
+
+    #[test]
+    fn upgrade_versions_default_and_accept_explicit_pairs() {
+        assert_eq!(
+            upgrade_versions(&[]),
+            Ok((String::from("0.1.0"), String::from("0.2.0")))
+        );
+        assert_eq!(
+            upgrade_versions(&[
+                String::from("--from"),
+                String::from("1.9.0"),
+                String::from("--to"),
+                String::from("1.10.0"),
+            ]),
+            Ok((String::from("1.9.0"), String::from("1.10.0")))
+        );
+        for bad in [
+            vec![String::from("--from"), String::from("0.2.0")],
+            vec![String::from("--to"), String::from("0.1.0")],
+            vec![
+                String::from("--from"),
+                String::from("0.2.0"),
+                String::from("--to"),
+                String::from("0.2.0"),
+            ],
+            vec![
+                String::from("--from"),
+                String::from("beta"),
+                String::from("--to"),
+                String::from("0.2.0"),
+            ],
+            vec![String::from("--from")],
+            vec![String::from("--to")],
+            vec![String::from("--bogus")],
+        ] {
+            assert!(upgrade_versions(&bad).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn the_upgrade_template_maps_paths_and_versions() {
+        let template = include_str!("../../installer/upgrade-test.wsb.template");
+        let xml = render_upgrade_wsb(
+            template,
+            Path::new(r"C:\work\installer"),
+            Path::new(r"C:\work\target\dist"),
+            "0.1.0",
+            "0.2.0",
+        )
+        .expect("render");
+        assert!(xml.contains(r"<HostFolder>C:\work\installer</HostFolder>"));
+        assert!(xml.contains(r"<HostFolder>C:\work\target\dist</HostFolder>"));
+        assert!(xml.contains(
+            r"upgrade-test.ps1 -ArtifactsDir C:\TPMS\dist -OutDir C:\TPMS\dist\sandbox\upgrade -FromVersion 0.1.0 -ToVersion 0.2.0"
+        ));
+        assert!(xml.contains("<vGPU>Disable</vGPU>"));
+        assert!(xml.contains("<Networking>Disable</Networking>"));
+        assert!(xml.contains("<MemoryInMB>2048</MemoryInMB>"));
+        assert!(!xml.contains("{{"));
+        assert!(
+            render_upgrade_wsb(
+                "<Configuration>{{SCRIPT_DIR}}</Configuration>",
+                Path::new("x"),
+                Path::new("y"),
+                "0.1.0",
+                "0.2.0"
+            )
+            .is_err()
+        );
     }
 }
