@@ -149,6 +149,7 @@ fn main() -> ExitCode {
         "dist" => dist(&flags),
         "sandbox" => sandbox(&flags),
         "upgrade" => upgrade(&flags),
+        "docs" => docs(&flags),
         other => {
             if let Some(stage) = Stage::parse(other) {
                 gate_stages(&[stage])
@@ -178,6 +179,7 @@ fn print_usage() {
     println!(
         "  upgrade [--from X --to Y]  build build-N and build-N+1 MSIs + upgrade-test.wsb (P0-23)"
     );
+    println!("  docs              build the mdBook site (docs/ -> docs/book) (P0-24)");
     println!("  fmt|clippy|test|spdx|deny|doc   run one stage");
     println!();
     println!("Failures print {HEAD_LINES} lines and are logged to {CHECK_LOG}.");
@@ -862,6 +864,52 @@ fn version_tuple(version: &str) -> [u32; 3] {
     parts
 }
 
+// ---------------------------------------------------------------------------
+// `cargo xtask docs` (P0-24): build the mdBook site from `docs/`. The GitHub
+// Pages workflow runs the same `mdbook build docs`; this target exists so the
+// book is buildable from a local checkout without remembering the path.
+// ---------------------------------------------------------------------------
+
+fn docs(flags: &[String]) -> ExitCode {
+    match run_docs(flags) {
+        Ok(()) => {
+            println!("docs: PASS");
+            ExitCode::SUCCESS
+        }
+        Err(message) => {
+            eprintln!("docs: FAIL");
+            for line in message.lines() {
+                eprintln!("  {line}");
+            }
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn run_docs(flags: &[String]) -> Result<(), String> {
+    if let Some(flag) = flags.first() {
+        return Err(format!("unknown flag: {flag}"));
+    }
+    let root = workspace_root();
+    let mut cmd = Command::new("mdbook");
+    cmd.arg("build").arg(root.join("docs")).current_dir(&root);
+    let output = cmd.output().map_err(|err| {
+        if err.kind() == io::ErrorKind::NotFound {
+            String::from("mdbook is not on PATH; install it with `cargo install mdbook --locked`")
+        } else {
+            format!("could not run mdbook: {err}")
+        }
+    })?;
+    for line in merged(&output).lines() {
+        println!("   {line}");
+    }
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(format!("mdbook build docs failed ({})", output.status))
+    }
+}
+
 fn parse_mode(flags: &[String]) -> Result<Mode, String> {
     flags
         .iter()
@@ -1441,6 +1489,57 @@ mod tests {
                 "0.2.0"
             )
             .is_err()
+        );
+    }
+
+    #[test]
+    fn the_summary_links_every_decision_record_and_every_target_resolves() {
+        let root = workspace_root();
+        let docs = root.join("docs");
+        let summary = fs::read_to_string(docs.join("SUMMARY.md")).expect("SUMMARY.md");
+        let mut linked: Vec<String> = Vec::new();
+        for line in summary.lines() {
+            let Some(start) = line.find("](") else {
+                continue;
+            };
+            let rest = &line[start + 2..];
+            let Some(end) = rest.find(')') else {
+                continue;
+            };
+            let target = &rest[..end];
+            if target.starts_with("http") || target.starts_with('#') {
+                continue;
+            }
+            assert!(
+                docs.join(target).is_file(),
+                "SUMMARY.md link does not resolve under docs/: {target}"
+            );
+            assert!(
+                !linked.iter().any(|seen| seen == target),
+                "SUMMARY.md lists {target} twice"
+            );
+            linked.push(target.to_owned());
+        }
+        assert!(linked.iter().any(|t| t == "README.md"));
+        assert!(linked.iter().any(|t| t == "PROGRESS.md"));
+        for entry in fs::read_dir(docs.join("decisions")).expect("docs/decisions") {
+            let path = entry.expect("entry").path();
+            let Some(file_name) = path.file_name() else {
+                continue;
+            };
+            let name = file_name.to_string_lossy();
+            let is_markdown = path.extension().is_some_and(|ext| ext == "md");
+            if name.starts_with("D-") && is_markdown {
+                let expected = format!("decisions/{name}");
+                assert!(
+                    linked.contains(&expected),
+                    "decision record {name} is not linked from docs/SUMMARY.md"
+                );
+            }
+        }
+        assert!(
+            docs.join("book.toml").is_file(),
+            "docs/book.toml must configure the mdBook build"
         );
     }
 }

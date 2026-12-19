@@ -1,0 +1,57 @@
+name: docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: mdBook
+        uses: peaceiris/actions-mdbook@v2
+        with:
+          # Pinned to the version the book was verified with locally: mdBook 0.5
+          # moved `site-url` under `[output.html]` and maps README.md to index.html.
+          mdbook-version: "0.5.4"
+
+      # The same command as `cargo xtask docs`; a broken SUMMARY.md or a missing
+      # chapter fails here, before the deploy job runs.
+      - name: Build the book
+        run: mdbook build docs
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/book
+
+  deploy:
+    name: deploy
+    # Pull requests only build; main deploys to GitHub Pages.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

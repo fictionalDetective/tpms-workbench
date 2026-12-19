@@ -6,3 +6,6 @@
 # local scratch
 /.scratch
 /benches/out
+
+# mdBook output (`cargo xtask docs`)
+/docs/book

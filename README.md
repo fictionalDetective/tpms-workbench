@@ -33,6 +33,7 @@ cargo xtask check --full   # also spdx, deny, doc
 cargo xtask check --quick  # re-run only the stage that failed last time
 cargo xtask fix            # apply rustfmt (the fmt stage only checks)
 cargo xtask check --full; if ($LASTEXITCODE -ne 0) { Get-Content target/xtask/check.log }
+cargo xtask docs           # build the docs site into docs/book (needs mdBook)
 ```
 
 `cargo xtask check` is the only definition of "green". It prints one `PASS`/`FAIL` line
@@ -63,6 +64,8 @@ Dependency direction is one-way and enforced by a test (`xtask/tests/architectur
 
 | Path | Purpose |
 | --- | --- |
+| <https://fictionaldetective.github.io/tpms-workbench/> | The docs site (mdBook), deployed from `main` by `.github/workflows/docs.yml` |
+| `docs/SUMMARY.md`, `docs/book.toml` | What the docs site publishes, and its configuration |
 | `docs/guide/INDEX.md` | The specification, split by section. Start here |
 | `docs/guide/NN-*.md` | One section per file; read only the one a task needs |
 | `docs/tasks/` | One task card per unit of work |

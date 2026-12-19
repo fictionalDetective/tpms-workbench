@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# mdBook configuration (P0-24). The book source is the existing docs/ tree:
+# `src = "."` keeps PROGRESS.md, the decision records, the task cards and the
+# guide as the single source of truth, and SUMMARY.md decides what is published.
+# Build with `cargo xtask docs` (mdbook build docs) -> docs/book/.
+
+[book]
+title = "TPMS Workbench"
+authors = ["TPMS Workbench authors"]
+description = "Specification, decision records and task records for TPMS Workbench."
+language = "en"
+src = "."
+
+[build]
+build-dir = "book"
+
+[output.html]
+site-url = "/tpms-workbench/"
+default-theme = "rust"
+preferred-dark-theme = "ayu"
+git-repository-url = "https://github.com/fictionalDetective/tpms-workbench"
+edit-url-template = "https://github.com/fictionalDetective/tpms-workbench/edit/main/docs/{path}"

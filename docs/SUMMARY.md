@@ -1,0 +1,112 @@
+# Summary
+
+[Introduction](README.md)
+
+# Project
+
+- [Progress](PROGRESS.md)
+- [Decision records](decisions/index.md)
+  - [D-001: Rust-first language policy](decisions/D-001-rust-first.md)
+  - [D-002: Licence and dependency policy](decisions/D-002-license-policy.md)
+  - [D-003: Direct-from-field tracing](decisions/D-003-direct-field-tracing.md)
+
+# Task records
+
+- [P0-03 - Toolchain and formatting config](tasks/P0-03.md)
+- [P0-04 - License, advisory and source gate](tasks/P0-04.md)
+- [P0-05 - ADR-001, ADR-002, ADR-003](tasks/P0-05.md)
+- [P0-06 - Workspace scaffold (12 crates)](tasks/P0-06.md)
+- [P0-07 - xtask gate](tasks/P0-07.md)
+- [P0-08 - GitHub Actions CI](tasks/P0-08.md)
+- [P0-09 - SPDX header checker](tasks/P0-09.md)
+- [P0-10 - Dependency-direction test](tasks/P0-10.md)
+- [P0-11 - Application shell](tasks/P0-11.md)
+- [P0-12 - Dock layout](tasks/P0-12.md)
+- [P0-13 - Theme: design tokens and fonts](tasks/P0-13.md)
+- [P0-14 - Windows manifest, icon, version resource](tasks/P0-14.md)
+- [P0-15 - Static CRT](tasks/P0-15.md)
+- [P0-16 - wgpu adapter selection and `--cpu-only`](tasks/P0-16.md)
+- [P0-17 - Diagnostics panel](tasks/P0-17.md)
+- [P0-18 - Logging, panic hook and minidump writer](tasks/P0-18.md)
+- [P0-19 - Settings persistence](tasks/P0-19.md)
+- [P0-20 - WiX v7 installer](tasks/P0-20.md)
+- [P0-21 - dist command and SHA-256 checksum files](tasks/P0-21.md)
+- [P0-22 - Clean-machine lifecycle test and `--smoke-test`](tasks/P0-22.md)
+- [P0-23 - Upgrade and downgrade test](tasks/P0-23.md)
+- [P0-24 - mdBook skeleton, deployed to GitHub Pages](tasks/P0-24.md)
+
+# Development guide
+
+- [Guide index](guide/INDEX.md)
+- [Preface](guide/00-preface.md)
+
+# Part 1: Orientation and plan
+
+- [1. How to use this guide](guide/01-how-to-use-this-guide.md)
+- [2. Your first 10 days, as a checklist](guide/02-your-first-10-days-as-a-checklist.md)
+- [3. Effort and calendar](guide/03-effort-and-calendar.md)
+- [4. Risk register](guide/04-risk-register.md)
+- [5. Decision log](guide/05-decision-log.md)
+- [6. Conventions used in the task tables](guide/06-conventions-used-in-the-task-tables.md)
+
+# Part 2: Project setup and working agreements
+
+- [7. First day: machine setup](guide/07-first-day-machine-setup.md)
+- [8. Rust version and dependency policy](guide/08-rust-version-and-dependency-policy.md)
+- [9. Repository and legal foundation](guide/09-repository-and-legal-foundation.md)
+- [10. Workspace scaffolding](guide/10-workspace-scaffolding.md)
+- [11. Continuous integration](guide/11-continuous-integration.md)
+- [12. Working agreements](guide/12-working-agreements.md)
+- [13. Working process and onboarding](guide/13-working-process-and-onboarding.md)
+
+# Part 3: Phase 0 - foundation and installer
+
+- [14. Phase 0 overview: the empty shell and installer](guide/14-phase-0-overview-the-empty-shell-and-installer.md)
+- [15. Phase 0 in detail: foundation](guide/15-phase-0-in-detail-foundation-about-22-developer-days.md)
+- [16. Releases, signing and distribution](guide/16-releases-signing-and-distribution-set-up-early-refine-later.md)
+
+# Part 4: Phase 1 - geometry spike
+
+- [17. Phase 1 overview: the geometry spike](guide/17-phase-1-overview-the-geometry-spike.md)
+- [18. Phase 1 in detail: the geometry spike](guide/18-phase-1-in-detail-the-geometry-spike-about-61-developer-days.md)
+
+# Part 5: Phase 2 - workbench MVP (v0.1)
+
+- [19. Phase 2 overview: the workbench MVP](guide/19-phase-2-overview-the-workbench-mvp-v0-1.md)
+- [20. Crate API contracts and engineering policies](guide/20-crate-api-contracts-and-engineering-policies.md)
+- [21. Engine: job model, caching, cancellation](guide/21-engine-job-model-caching-cancellation.md)
+- [22. GPU design](guide/22-gpu-design.md)
+- [23. Compute mode selection: CPU only, local GPU, or cloud](guide/23-compute-mode-selection-cpu-only-local-gpu-or-cloud.md)
+- [24. Performance budgets](guide/24-performance-budgets.md)
+
+# Part 6: Phase 2 - UI and UX design
+
+- [25. Design goals and principles](guide/25-design-goals-and-principles.md)
+- [26. Users and core workflows](guide/26-users-and-core-workflows.md)
+- [27. Main window layout](guide/27-main-window-layout.md)
+- [28. Workspaces](guide/28-workspaces.md)
+- [29. Panel specifications](guide/29-panel-specifications.md)
+- [30. Interaction design](guide/30-interaction-design.md)
+- [31. Visual design system](guide/31-visual-design-system.md)
+- [32. Accessibility, localisation, and display](guide/32-accessibility-localisation-and-display.md)
+- [33. States, feedback, and first-run experience](guide/33-states-feedback-and-first-run-experience.md)
+- [34. Plugin UI](guide/34-plugin-ui.md)
+- [35. UI architecture in egui](guide/35-ui-architecture-in-egui.md)
+- [36. Hi-fi mock-ups before building](guide/36-hi-fi-mock-ups-before-building.md)
+- [37. UI task breakdown](guide/37-ui-task-breakdown.md)
+- [38. Usability validation](guide/38-usability-validation.md)
+- [39. Open UI decisions](guide/39-open-ui-decisions.md)
+
+# Part 7: Phases 3 to 6 - plugins, remote compute, scripting, simulation
+
+- [40. Phase 3: the plugin platform (v0.2)](guide/40-phase-3-the-plugin-platform-v0-2.md)
+- [41. Wire protocol, plugin manifest, WIT, and project file](guide/41-wire-protocol-plugin-manifest-wit-and-project-file.md)
+- [42. Phase 4: remote compute (v0.3)](guide/42-phase-4-remote-compute-v0-3.md)
+- [43. Phase 5: WASM and scripting (v0.4)](guide/43-phase-5-wasm-and-scripting-v0-4.md)
+- [44. Phase 6: simulation depth (v0.5 and beyond)](guide/44-phase-6-simulation-depth-v0-5-and-beyond.md)
+
+# Part 8: Testing, release and reference
+
+- [45. Testing strategy](guide/45-testing-strategy-applies-to-every-phase.md)
+- [46. Quality gates and release checklist](guide/46-quality-gates-and-release-checklist.md)
+- [47. Glossary](guide/47-glossary.md)
