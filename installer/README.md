@@ -251,5 +251,6 @@ rather than a settings-schema migration between different app versions.
 - The Sandbox lifecycle run is a manual user step on a Pro/Enterprise host (passed
   2026-12-19 on the reference laptop; report in `target/dist/sandbox/`); the clean-VM
   command has not been exercised. Re-run it by hand for each release candidate.
-- The upgrade/downgrade Sandbox run (P0-23) is the same manual user step; it is pending
-  until run on the reference laptop. Its clean-VM command is unexercised too.
+- The upgrade/downgrade Sandbox run (P0-23) passed 2026-12-19 on the reference laptop
+  (`target/dist/sandbox/upgrade/upgrade-test-report.txt`, 28 checks); its clean-VM form
+  is unexercised. Re-run it per release candidate.
