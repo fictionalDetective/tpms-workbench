@@ -18,6 +18,8 @@
   - [D-009: STL, CSV and project archive](decisions/D-009-export-and-project.md)
   - [D-010: Gradient scope](decisions/D-010-gradient-scope.md)
   - [D-011: True uniform thickness](decisions/D-011-true-thickness.md)
+  - [D-012: Presets stay in phase coordinates](decisions/D-012-presets-phase-coordinates.md)
+  - [D-013: Expression printer round-trips grammar trees](decisions/D-013-expression-printer-round-trip.md)
 
 # Task records
 
@@ -47,6 +49,7 @@
 - [P1-01 - Expression arena, hash-consing, evaluators](tasks/P1-01.md)
 - [P1-02 - Symbolic gradient and simplifier](tasks/P1-02.md)
 - [P1-03 - Formula parser with source spans and readable errors](tasks/P1-03.md)
+- [P1-04 - Presets, reference-value tests and periodicity tests](tasks/P1-04.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Reports
