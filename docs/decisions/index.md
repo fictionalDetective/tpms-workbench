@@ -24,6 +24,7 @@ records were merged in this repository:
 | [D-011](D-011-true-thickness.md) | §5 D-016 / §19 | True uniform thickness, gated by the P2-00 spike |
 | [D-012](D-012-presets-phase-coordinates.md) | §17.1 / §18.2 / §18.3 | Preset builders stay in phase coordinates; cell size and level stay outside the AST |
 | [D-013](D-013-expression-printer-round-trip.md) | §18.3 / §18.8 P1-04, P1-05 | Expression printer emits only grammar-round-trippable trees with typed errors |
+| [D-014](D-014-fuzz-harness.md) | §18.8 P1-05 / §45 / §8 | Parser and printer fuzzing use a dependency-free seeded harness instead of `cargo-fuzz` |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's
