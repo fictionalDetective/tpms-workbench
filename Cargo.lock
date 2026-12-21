@@ -2885,6 +2885,9 @@ version = "0.0.0"
 [[package]]
 name = "tpms-trace"
 version = "0.0.0"
+dependencies = [
+ "tpms-field",
+]
 
 [[package]]
 name = "tpms-worker"

@@ -6,6 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+tpms-field = { version = "0.0.0", path = "../tpms-field" }
 
 [lints]
 workspace = true

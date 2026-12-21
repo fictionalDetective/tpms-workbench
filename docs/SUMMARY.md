@@ -21,6 +21,7 @@
   - [D-012: Presets stay in phase coordinates](decisions/D-012-presets-phase-coordinates.md)
   - [D-013: Expression printer round-trips grammar trees](decisions/D-013-expression-printer-round-trip.md)
   - [D-014: Parser and printer fuzzing use a dependency-free seeded harness](decisions/D-014-fuzz-harness.md)
+  - [D-015: Newton projection uses a minimal field view and typed failure modes](decisions/D-015-newton-projection.md)
 
 # Task records
 
@@ -52,6 +53,7 @@
 - [P1-03 - Formula parser with source spans and readable errors](tasks/P1-03.md)
 - [P1-04 - Presets, reference-value tests and periodicity tests](tasks/P1-04.md)
 - [P1-05 - Fuzz targets for the parser and the expression printer](tasks/P1-05.md)
+- [P1-06 - Newton point projection with explicit failure modes](tasks/P1-06.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Reports
