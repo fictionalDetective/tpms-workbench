@@ -6,12 +6,19 @@
 //! P1-06 provides typed, panic-free Newton point projection via [`project`],
 //! [`SurfaceSpec`], [`ProjectOpts`], [`Projected`] and [`ProjectError`]. P1-07
 //! adds planar section tracing via [`trace_section`], [`Plane`], [`Rect2`],
-//! [`TraceOpts`], [`Polyline`] and [`TraceError`]. Layout construction follows
-//! in later tasks.
+//! [`TraceOpts`], [`Polyline`] and [`TraceError`]. P1-08 adds periodic
+//! cut-plane layout construction via [`build_layout`], [`Cell`], [`LayoutOpts`],
+//! [`Layout`], [`LayoutVertex`], [`LayoutEdge`], [`Dart`], [`LayoutFace`] and
+//! [`LayoutError`].
 
+mod layout;
 mod project;
 mod trace;
 
+pub use layout::{
+    Cell, DEFAULT_LAYOUT_LINE_SCAN, DEFAULT_LAYOUT_VERTEX_TOLERANCE, Dart, Layout, LayoutEdge,
+    LayoutError, LayoutFace, LayoutOpts, LayoutVertex, build_layout,
+};
 pub use project::{
     DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_STEP, DEFAULT_MIN_GRADIENT, ProjectError, ProjectOpts,
     Projected, SurfaceSpec, project,

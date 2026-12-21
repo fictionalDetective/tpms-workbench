@@ -360,7 +360,7 @@ fn validate(
 }
 
 /// Validates `TraceOpts` field by field.
-fn validate_opts(opts: &TraceOpts) -> Result<(), TraceError> {
+pub(crate) fn validate_opts(opts: &TraceOpts) -> Result<(), TraceError> {
     let grid_valid = (1..=MAX_SEED_GRID_SIDE).contains(&opts.seed_grid[0])
         && (1..=MAX_SEED_GRID_SIDE).contains(&opts.seed_grid[1]);
     let steps_positive = opts.initial_step.is_finite() && opts.initial_step > 0.0;
@@ -387,7 +387,7 @@ fn validate_opts(opts: &TraceOpts) -> Result<(), TraceError> {
 }
 
 /// Maps plane coordinates `(u, v)` to three-dimensional field coordinates.
-fn plane_point(plane: Plane, uv: [f64; 2]) -> [f64; 3] {
+pub(crate) fn plane_point(plane: Plane, uv: [f64; 2]) -> [f64; 3] {
     let [u, v] = uv;
     match plane.axis {
         Axis::X => [plane.offset, u, v],
@@ -419,16 +419,16 @@ fn eval_plane_residual(
 }
 
 /// A sampled in-plane residual, gradient and safe norm.
-struct PlaneSample {
-    residual: f64,
-    gradient: [f64; 2],
-    gradient_norm: f64,
-    point: [f64; 3],
+pub(crate) struct PlaneSample {
+    pub(crate) residual: f64,
+    pub(crate) gradient: [f64; 2],
+    pub(crate) gradient_norm: f64,
+    pub(crate) point: [f64; 3],
 }
 
 /// Evaluates `g`, its in-plane gradient and checks both for finiteness and
 /// minimum norm.
-fn sample_plane(
+pub(crate) fn sample_plane(
     spec: &SurfaceSpec<'_>,
     opts: &TraceOpts,
     evaluator: &mut ScalarEvaluator,
@@ -475,7 +475,7 @@ fn sample_plane(
 }
 
 /// Returns the unit tangent `(-g_v, g_u) / ||grad g||`.
-fn plane_tangent(sample: &PlaneSample) -> [f64; 2] {
+pub(crate) fn plane_tangent(sample: &PlaneSample) -> [f64; 2] {
     [
         -sample.gradient[1] / sample.gradient_norm,
         sample.gradient[0] / sample.gradient_norm,
@@ -872,12 +872,12 @@ fn seed_is_covered(seed: [f64; 2], traced: &[PlaneCurve], tolerance: f64) -> boo
 }
 
 /// Result of one accepted predictor-corrector step.
-struct StepOutcome {
-    point: [f64; 2],
-    tangent: [f64; 2],
-    chord: f64,
-    turn: f64,
-    used_step: f64,
+pub(crate) struct StepOutcome {
+    pub(crate) point: [f64; 2],
+    pub(crate) tangent: [f64; 2],
+    pub(crate) chord: f64,
+    pub(crate) turn: f64,
+    pub(crate) used_step: f64,
 }
 
 /// Returns whether an error can be retried with a smaller predictor step.
@@ -945,7 +945,7 @@ fn attempt_step(
 }
 
 /// Retries a predictor step with halved lengths down to `min_step`.
-fn take_step(
+pub(crate) fn take_step(
     spec: &SurfaceSpec<'_>,
     opts: &TraceOpts,
     evaluator: &mut ScalarEvaluator,
@@ -1085,7 +1085,7 @@ fn trace_curve_from_seed(
 }
 
 /// Converts plane points into the public 3D polyline with arc lengths.
-fn build_polyline(plane: Plane, points: &[[f64; 2]], closed: bool) -> Polyline {
+pub(crate) fn build_polyline(plane: Plane, points: &[[f64; 2]], closed: bool) -> Polyline {
     let mut out_points = Vec::with_capacity(points.len());
     let mut arc_lengths = Vec::with_capacity(points.len());
     let mut total = 0.0;

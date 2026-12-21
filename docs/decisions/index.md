@@ -27,6 +27,7 @@ records were merged in this repository:
 | [D-014](D-014-fuzz-harness.md) | §18.8 P1-05 / §45 / §8 | Parser and printer fuzzing use a dependency-free seeded harness instead of `cargo-fuzz` |
 | [D-015](D-015-newton-projection.md) | §18.2 / §18.4 / §18.8 P1-06 / §20 | Newton projection uses a minimal `Field` view, phase-aware options and typed failure modes |
 | [D-016](D-016-planar-section-tracing.md) | §18.2 / §18.4 / §18.8 P1-07 / §20 | Planar section tracing uses phase coordinates, adaptive predictor-corrector steps and typed failures |
+| [D-017](D-017-layout-builder.md) | §18.2 / §18.4 / §18.8 P1-08 / §20 | Periodic cut-plane layout uses traced vertex germs and rotation-system faces |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's
