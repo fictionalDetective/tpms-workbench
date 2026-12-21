@@ -335,7 +335,7 @@ fn validate_inputs(
     validate_layout_opts(opts)
 }
 
-/// Returns whether the cell has finite, strictly increasing bounds and a
+/// Validates that the cell has finite, strictly increasing bounds and a
 /// strictly interior midpoint per axis.
 pub(crate) fn validate_cell(cell: Cell) -> Result<(), LayoutError> {
     for axis in axes() {

@@ -11,12 +11,15 @@
 //! [`Layout`], [`LayoutVertex`], [`LayoutEdge`], [`Dart`], [`LayoutFace`] and
 //! [`LayoutError`]. P1-09 adds n-gon splitting and shared interior curves via
 //! [`split_layout`], [`SplitOpts`], [`SplitLayout`], [`SplitFace`],
-//! [`InteriorCurve`], [`QuadFace`] and [`SplitError`].
+//! [`InteriorCurve`], [`QuadFace`] and [`SplitError`]. P1-10 adds pure
+//! combinatorial layout topology validation via [`validate_layout`],
+//! [`LayoutReport`], [`LayoutComponentReport`] and [`LayoutValidationError`].
 
 mod layout;
 mod project;
 mod split;
 mod trace;
+mod validate;
 
 pub use layout::{
     Cell, DEFAULT_LAYOUT_LINE_SCAN, DEFAULT_LAYOUT_VERTEX_TOLERANCE, Dart, Layout, LayoutEdge,
@@ -37,3 +40,4 @@ pub use trace::{
     DEFAULT_TRACE_MIN_STEP, DEFAULT_TRACE_SEED_GRID, Plane, Polyline, Rect2, TraceError, TraceOpts,
     trace_section,
 };
+pub use validate::{LayoutComponentReport, LayoutReport, LayoutValidationError, validate_layout};

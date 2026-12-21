@@ -25,6 +25,7 @@
   - [D-016: Planar section tracing uses phase coordinates, adaptive steps and typed failures](decisions/D-016-planar-section-tracing.md)
   - [D-017: Periodic cut-plane layout uses traced vertex germs and rotation-system faces](decisions/D-017-layout-builder.md)
   - [D-018: N-gon faces split into quads through projected centres and shared interior curves](decisions/D-018-ngon-split.md)
+  - [D-019: Layout validator checks closed simple-face topology and per-component Euler characteristic](decisions/D-019-layout-validator.md)
 
 # Task records
 
@@ -60,6 +61,7 @@
 - [P1-07 - Planar section curve tracer](tasks/P1-07.md)
 - [P1-08 - Layout builder: sub-box classification, vertices and edges](tasks/P1-08.md)
 - [P1-09 - n-gon splitting and interior curves](tasks/P1-09.md)
+- [P1-10 - Layout validator: edge-use, Euler characteristic, orientation](tasks/P1-10.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Reports
