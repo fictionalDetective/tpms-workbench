@@ -28,6 +28,7 @@ records were merged in this repository:
 | [D-015](D-015-newton-projection.md) | §18.2 / §18.4 / §18.8 P1-06 / §20 | Newton projection uses a minimal `Field` view, phase-aware options and typed failure modes |
 | [D-016](D-016-planar-section-tracing.md) | §18.2 / §18.4 / §18.8 P1-07 / §20 | Planar section tracing uses phase coordinates, adaptive predictor-corrector steps and typed failures |
 | [D-017](D-017-layout-builder.md) | §18.2 / §18.4 / §18.8 P1-08 / §20 | Periodic cut-plane layout uses traced vertex germs and rotation-system faces |
+| [D-018](D-018-ngon-split.md) | §18.1 / §18.4 / §18.8 P1-09 / §20 | N-gon faces split into quads through projected centres and shared interior curves |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's

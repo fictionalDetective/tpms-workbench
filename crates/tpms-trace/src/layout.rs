@@ -337,7 +337,7 @@ fn validate_inputs(
 
 /// Returns whether the cell has finite, strictly increasing bounds and a
 /// strictly interior midpoint per axis.
-fn validate_cell(cell: Cell) -> Result<(), LayoutError> {
+pub(crate) fn validate_cell(cell: Cell) -> Result<(), LayoutError> {
     for axis in axes() {
         let min = coordinate(&cell.min, axis);
         let max = coordinate(&cell.max, axis);
@@ -475,7 +475,7 @@ fn distance_plane(a: [f64; 2], b: [f64; 2]) -> f64 {
 }
 
 /// Euclidean 3D distance using `hypot`.
-fn distance_3d(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(crate) fn distance_3d(a: [f64; 3], b: [f64; 3]) -> f64 {
     (b[0] - a[0]).hypot(b[1] - a[1]).hypot(b[2] - a[2])
 }
 
@@ -1334,7 +1334,7 @@ fn boundary_centroid(segments: &[Vec<[f64; 3]>]) -> Option<[f64; 3]> {
 }
 
 /// Joins one face's dart curves by lattice shifts and checks closure.
-fn assemble_face_segments(
+pub(crate) fn assemble_face_segments(
     cell: Cell,
     join_tolerance: f64,
     edges: &[LayoutEdge],
