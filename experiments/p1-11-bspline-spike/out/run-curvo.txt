@@ -1,0 +1,18 @@
+patch: degrees=(3,3) ctrl=7x7 knots_u=[0.0, 0.0, 0.0, 0.0, 0.3, 0.3, 0.7, 1.0, 1.0, 1.0, 1.0] knots_v=[0.0, 0.0, 0.0, 0.0, 0.25, 0.25, 0.75, 1.0, 1.0, 1.0, 1.0]
+fit: sample_grid=41x41 interior_ctrl=5x5 banded_cholesky_bw=3 reused_across=3 coords x columns
+fit: sample_max_residual=1.057058e-1 sample_rms_residual=4.312847e-2 normal_equation_gradient_max=6.869769e-13
+fit: boundary_max_residual=2.095066e-2 corner_error=0.000000e0
+fit: chol_diag_ratios=[bottom=1.771332e0, top=1.771332e0, left=1.856931e0, right=1.856931e0, interior_u=1.771332e0, interior_v=1.856931e0]
+oracle: eval_points=215 de_boor_vs_recursive_basis_max_abs=5.329071e-15 fd_check_h=1e-6 max_abs_du=7.292082e-10 max_abs_dv=1.088253e-9
+candidate=custom max_pos_err=3.552714e-15 at (0.952304,0.801220) max_du_err=3.375078e-14 max_dv_err=3.552714e-14 at (1.000000,0.500000) panics=0
+random_interior candidate=custom max_pos_err=3.552714e-15 max_du_err=3.019807e-14 max_dv_err=3.552714e-14 panics=0
+construct: curvo_try_new_ok=true (error_type=anyhow::Error)
+candidate=curvo max_pos_err=7.105427e-15 at (0.102215,0.857022) max_du_err=2.486900e-14 max_dv_err=2.131628e-14 at (0.083963,0.968719) panics=0
+random_interior candidate=curvo max_pos_err=7.105427e-15 max_du_err=2.486900e-14 max_dv_err=2.131628e-14 panics=0
+probe uv=(1,1) curvo: err_p=0.000e0 du=1.421e-14 dv=0.000e0
+probe uv=(0.3,0.45) curvo: err_p=1.776e-15 du=3.553e-15 dv=3.553e-15
+probe uv=(0.55,0.25) curvo: err_p=8.882e-16 du=5.329e-15 dv=3.553e-15
+probe uv=(0.3,0.25) curvo: err_p=4.441e-16 du=3.553e-15 dv=1.776e-15
+probe uv=(0,0) curvo: err_p=0.000e0 du=0.000e0 dv=0.000e0
+timing_ns: curvo_point_at=139.6 curvo_rational_derivatives=941.8
+timing_ns: custom_point=71.1 custom_derivs=144.4

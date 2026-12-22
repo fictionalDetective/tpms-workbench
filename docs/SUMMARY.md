@@ -26,6 +26,7 @@
   - [D-017: Periodic cut-plane layout uses traced vertex germs and rotation-system faces](decisions/D-017-layout-builder.md)
   - [D-018: N-gon faces split into quads through projected centres and shared interior curves](decisions/D-018-ngon-split.md)
   - [D-019: Layout validator checks closed simple-face topology and per-component Euler characteristic](decisions/D-019-layout-validator.md)
+  - [D-020: B-spline core choice - custom implementation versus curvo or truck-geometry](decisions/D-020-bspline-core.md)
 
 # Task records
 
@@ -62,11 +63,21 @@
 - [P1-08 - Layout builder: sub-box classification, vertices and edges](tasks/P1-08.md)
 - [P1-09 - n-gon splitting and interior curves](tasks/P1-09.md)
 - [P1-10 - Layout validator: edge-use, Euler characteristic, orientation](tasks/P1-10.md)
+- [P1-11 - B-spline core (prerequisites complete, implementation awaiting approval)](tasks/P1-11.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
+
+# Algorithm dossiers
+
+- [Algorithm dossier template](algorithms/TEMPLATE.md)
+- [A1 - Knot span search (FindSpan)](algorithms/a1-find-span.md)
+- [A2 - Basis function values (BasisFuns)](algorithms/a2-basisfuns.md)
+- [A3 - Basis function derivatives (DersBasisFuns)](algorithms/a3-dersbasisfuns.md)
+- [A4 - Point evaluation on a curve or surface](algorithms/a4-evaluate.md)
 
 # Reports
 
 - [P1-00 - Layout experiment: section curves, n-gon split, Coons-Newton patches](reports/P1-00-layout-experiment.md)
+- [P1-11 - B-spline core feasibility spike](reports/P1-11-bspline-core-spike.md)
 
 # Development guide
 

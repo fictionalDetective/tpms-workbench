@@ -1,0 +1,18 @@
+[package]
+name = "p1-11-bspline-spike"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[features]
+default = ["curvo-dep", "truck-dep"]
+curvo-dep = ["dep:curvo", "dep:nalgebra"]
+truck-dep = ["dep:truck-geometry"]
+
+[dependencies]
+curvo = { version = "=0.4.0", optional = true }
+nalgebra = { version = "0.35", optional = true }
+truck-geometry = { version = "=0.5.0", optional = true }

@@ -13,3 +13,6 @@
 # P1-00 throwaway prototype output (plots live in docs/reports/p1-00)
 experiments/p1-00-layout/out/*.png
 __pycache__/
+
+# P1-11 standalone spike build output (sources and out/ evidence are committed)
+experiments/p1-11-bspline-spike/target/

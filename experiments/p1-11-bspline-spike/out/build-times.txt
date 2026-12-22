@@ -1,0 +1,9 @@
+env: rustc=rustc 1.100.1 (20ddd0171 2026-11-25) cargo=cargo 1.100.1 (3acc79c0c 2026-11-05) wrapper='' jobs=3
+clean_release_build custom-only: 1.70 s
+clean_release_build custom+curvo: 50.50 s
+clean_release_build custom+truck: 20.10 s
+clean_release_build default(both): 58.38 s
+cargo_tree none: unique_packages=1 added=0
+cargo_tree curvo: unique_packages=70 added=69
+cargo_tree truck: unique_packages=28 added=27
+cargo_tree default: unique_packages=84 added=83
