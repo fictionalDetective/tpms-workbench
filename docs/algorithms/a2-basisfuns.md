@@ -1,8 +1,7 @@
 # Algorithm dossier: A2 - basis function values (BasisFuns)
 
-Status: `draft` (awaiting maintainer approval)
-Used by: planned `tpms-fit::bspline` (A3, A4, fitting basis matrices); guide tasks P1-11,
-P1-12, P1-14
+Status: `implemented` (P1-11, 2026-12-22)
+Used by: `tpms-fit::bspline`; guide tasks P1-11, P1-12, P1-14
 
 ## Purpose
 
@@ -103,10 +102,45 @@ profiled hot path with identical accuracy within `1e-14`.
 
 ## Results
 
-Not yet implemented; production benchmark pending. The D-020 spike prototype used A2
-inside its custom surface evaluation; candidate timings are in
-`docs/reports/P1-11-bspline-core-spike.md` and are not an A2 benchmark.
+Implemented in `crates/tpms-fit/src/bspline.rs`: `basis_funs_const` (stack
+left/right/values arrays, zero-denominator guard) and public `basis_funs` (degree,
+knots, parameter and span validation plus degree dispatch 1-5). Tests in
+`crates/tpms-fit/tests/bspline.rs` (23 passed, 0 failed) verify recursive-oracle
+agreement, finite non-negative values, partition of unity and zero slots above the
+degree over degrees 1-5, repeated knots, uneven spacing, endpoints and knots.
+
+Benchmark run 2026-12-22: `cargo run --release -p tpms-fit --example bspline_bench`
+(`RUSTC_WRAPPER` unset, `CARGO_BUILD_JOBS=3`), 200,000 seeded parameter calls per case,
+best of three runs. Times are ns per call; speedups are against the independent
+recursive Cox-de Boor oracle and a simple heap-allocated runtime-degree baseline.
+
+| degree | `n_ctrl` | A2 ns | recursive ns | heap/runtime ns | vs recursive | vs heap |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 2 | 3.542 | 23.560 | 144.327 | 6.65x | 40.74x |
+| 1 | 5 | 3.579 | 27.276 | 151.807 | 7.62x | 42.42x |
+| 1 | 13 | 3.578 | 31.236 | 165.051 | 8.73x | 46.14x |
+| 1 | 64 | 3.582 | 30.375 | 155.413 | 8.48x | 43.39x |
+| 3 | 4 | 12.431 | 116.224 | 184.364 | 9.35x | 14.83x |
+| 3 | 7 | 12.741 | 205.974 | 185.276 | 16.17x | 14.54x |
+| 3 | 15 | 12.986 | 233.618 | 169.087 | 17.99x | 13.02x |
+| 3 | 64 | 12.741 | 245.850 | 185.982 | 19.30x | 14.60x |
+| 5 | 6 | 25.797 | 494.508 | 204.420 | 19.17x | 7.92x |
+| 5 | 9 | 25.559 | 1041.493 | 197.904 | 40.75x | 7.74x |
+| 5 | 17 | 25.669 | 1322.281 | 187.547 | 51.51x | 7.31x |
+| 5 | 64 | 25.719 | 1480.132 | 195.364 | 57.55x | 7.60x |
+
+A2 wins `6.65x-57.55x` against the recursive oracle and `7.31x-46.14x` against the
+heap-allocated baseline, so the chosen algorithm is kept. All measured A2 oracle and
+partition-of-unity checks passed at the `1e-13` absolute tolerance; no test failure or
+non-finite/negative value was observed.
+
+Machine block (manual collection: `cargo xtask env` does not exist in this repository;
+deviation recorded in the task card): Windows 10 Pro `10.0.19045` 64-bit; Intel Core
+i7-10510U (4 cores / 8 logical, 1.80 GHz); TIMI RedmiBook 14, 7.8 GiB RAM; `rustc`
+1.100.1 (`20ddd0171`, 2026-11-25, `x86_64-pc-windows-msvc`, LLVM 23.1.5); `cargo`
+1.100.1 (`3acc79c0c`, 2026-11-05).
 
 ## Approval
 
-Pending maintainer approval (dossier written 2026-12-22, status `draft`).
+Approved by the maintainer on 2026-12-22 as drafted (dossier written
+2026-12-22). Production implementation and benchmark are P1-11.

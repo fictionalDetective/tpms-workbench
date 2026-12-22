@@ -7,5 +7,9 @@ rust-version.workspace = true
 
 [dependencies]
 
+[dev-dependencies]
+# Dev-only fixture loader for the committed SciPy reference values (pipeline §22).
+serde_json.workspace = true
+
 [lints]
 workspace = true

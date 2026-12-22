@@ -1,8 +1,7 @@
 # Algorithm dossier: A1 - knot span search (FindSpan)
 
-Status: `draft` (awaiting maintainer approval)
-Used by: planned `tpms-fit::bspline` (A2-A4 evaluation and basis matrices); guide tasks
-P1-11, P1-12, P1-14
+Status: `implemented` (P1-11, 2026-12-22)
+Used by: `tpms-fit::bspline`; guide tasks P1-11, P1-12, P1-14
 
 ## Purpose
 
@@ -103,10 +102,49 @@ by profiling with identical spans.
 
 ## Results
 
-Not yet implemented; production benchmark pending. The D-020 spike prototype used the
-same binary search and evaluated a 7x7 bicubic patch; those candidate timings are
-feasibility evidence in `docs/reports/P1-11-bspline-core-spike.md`, not an A1 benchmark.
+Implemented in `crates/tpms-fit/src/bspline.rs`: `find_span_core` (A1 binary search with
+explicit endpoint rules), `find_span_const` for const-generic degrees and public
+`find_span` (degree validation, knot/parameter validation, dispatch for degrees 1-5).
+Tests in `crates/tpms-fit/tests/bspline.rs` (23 passed, 0 failed) compare every span
+exactly with the independent linear oracle over degrees 1-5, domain endpoints, every
+knot, repeated-knot and uneven-knot vectors, and typed error cases.
+
+Benchmark run 2026-12-22: `cargo run --release -p tpms-fit --example bspline_bench`
+(`RUSTC_WRAPPER` unset, `CARGO_BUILD_JOBS=3`), degree 3, 1,000,000 seeded lookups per
+case, best of three runs. Times are ns per lookup; speedup is linear / binary.
+
+| `n_ctrl` | knots | binary ns | linear ns | speedup |
+| --- | --- | ---: | ---: | ---: |
+| 4 | clamped | 2.005 | 0.727 | 0.36x |
+| 4 | repeated | 2.062 | 0.735 | 0.36x |
+| 4 | uneven | 2.129 | 0.735 | 0.35x |
+| 7 | clamped | 10.319 | 7.742 | 0.75x |
+| 7 | repeated | 6.893 | 7.127 | 1.03x |
+| 7 | uneven | 5.623 | 5.883 | 1.05x |
+| 15 | clamped | 16.624 | 11.750 | 0.71x |
+| 15 | repeated | 14.652 | 12.485 | 0.85x |
+| 15 | uneven | 11.333 | 11.755 | 1.04x |
+| 64 | clamped | 23.150 | 28.588 | 1.23x |
+| 64 | repeated | 23.482 | 28.383 | 1.21x |
+| 64 | uneven | 20.217 | 42.413 | 2.10x |
+| 256 | clamped | 36.037 | 95.882 | 2.66x |
+| 256 | repeated | 35.645 | 93.005 | 2.61x |
+| 256 | uneven | 31.259 | 143.583 | 4.59x |
+
+Binary search wins from 64 control points upward (`1.21x-4.59x` at 64/256); at 4-15
+control points the short linear scan has lower constant cost in absolute time, as
+expected. A1 remains binary search for logarithmic worst-case growth; no uniform-knot
+direct shortcut was added because no profiled hot-path win of at least 1.5x with
+identical spans was demonstrated. Measured error is zero by construction: all span
+comparisons are exact integer checks in the test suite.
+
+Machine block (manual collection: `cargo xtask env` does not exist in this repository;
+deviation recorded in the task card): Windows 10 Pro `10.0.19045` 64-bit; Intel Core
+i7-10510U (4 cores / 8 logical, 1.80 GHz); TIMI RedmiBook 14, 7.8 GiB RAM; `rustc`
+1.100.1 (`20ddd0171`, 2026-11-25, `x86_64-pc-windows-msvc`, LLVM 23.1.5); `cargo`
+1.100.1 (`3acc79c0c`, 2026-11-05).
 
 ## Approval
 
-Pending maintainer approval (dossier written 2026-12-22, status `draft`).
+Approved by the maintainer on 2026-12-22 as drafted (dossier written
+2026-12-22). Production implementation and benchmark are P1-11.

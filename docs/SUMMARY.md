@@ -63,7 +63,7 @@
 - [P1-08 - Layout builder: sub-box classification, vertices and edges](tasks/P1-08.md)
 - [P1-09 - n-gon splitting and interior curves](tasks/P1-09.md)
 - [P1-10 - Layout validator: edge-use, Euler characteristic, orientation](tasks/P1-10.md)
-- [P1-11 - B-spline core (prerequisites complete, implementation awaiting approval)](tasks/P1-11.md)
+- [P1-11 - B-spline core](tasks/P1-11.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers

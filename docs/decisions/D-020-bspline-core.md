@@ -1,7 +1,7 @@
 # D-020: B-spline core choice - custom implementation versus curvo or truck-geometry
 
-- **Status:** proposed (awaiting maintainer decision)
-- **Date:** 2026-12-21 (criteria recorded before the spike)
+- **Status:** accepted (maintainer decision 2026-12-22: custom core in `tpms-fit`)
+- **Date:** 2026-12-21 (criteria recorded before the spike; accepted 2026-12-22)
 - **Deciders:** project maintainer; evidence produced by the agent
 - **Guide:** §5 decision log D-003 ("Custom B-spline core versus `curvo` or
   `truck-geometry`"); §8 dependency policy; §17.3 and §18.5 fitting design;
@@ -62,17 +62,17 @@ solver, and both need an in-project least-squares layer and typed wrapper,
 keep the custom core in `tpms-fit`. The maintainer decides after reviewing
 the spike report and updates this record to accepted or rejected.
 
-## Recommendation (proposed decision, pending maintainer approval)
+## Decision (accepted 2026-12-22)
 
 Keep the B-spline core in `tpms-fit` as a custom implementation, with no
-runtime dependency on `curvo` or `truck-geometry`. The spike evidence below
+runtime dependency on `curvo` or `truck-geometry`. The maintainer accepted
+this record and approved dossiers A1-A4 on 2026-12-22, so production
+implementation in `tpms-fit` (P1-11) may proceed. The spike evidence below
 supports this choice under the decision rule: neither candidate supplies the
 fixed-boundary surface fitter or banded solver, both would still need an
 in-project least-squares layer and a typed wrapper, and the custom prototype
 is faster in the hot path, adds zero product dependencies and builds in
-1.70 s clean. This record remains **proposed** until the maintainer accepts or
-rejects it; no production B-spline code is written before that decision and
-approval of the A1-A4 algorithm dossiers.
+1.70 s clean.
 
 ## Evidence (spike run 2026-12-21/22)
 
@@ -105,19 +105,23 @@ benchmarks.
 
 ## Consequences
 
-- If accepted: `tpms-fit` owns A1-A4 and later A9-A11, with const-generic
+- Accepted: `tpms-fit` owns A1-A4 and later A9-A11, with const-generic
   degrees and stack basis arrays as described in pipeline §20. The cost is
   owning the numerics and proving them with recursive Cox-de Boor oracles,
   SciPy fixtures and property tests.
-- If rejected in favour of an external crate: the chosen crate becomes a
-  product dependency, needs its own licence/benchmark review, and still
-  needs the boundary-fixed separable fitter unless it supplies one.
-- No product manifest or `Cargo.lock` changes are made by this spike; the
-  experiment is standalone and dev-only.
-- Prerequisite artifacts ready for P1-11 after approval: `tools/oracle/
-  gen_bspline_fixtures.py`, `crates/tpms-fit/tests/fixtures/
-  bspline_scipy.json` (25 cases, SciPy 1.18.1, seed 20261214), and draft
-  dossiers A1-A4 in `docs/algorithms/`.
+- No runtime B-spline dependency is added to the product workspace. The
+  spike experiment remains standalone and dev-only under
+  `experiments/p1-11-bspline-spike/`.
+- `serde_json` is added to `tpms-fit` as a dev-dependency only, to load the
+  committed SciPy fixture in tests; it is not a library dependency.
+- Implemented in P1-11: `crates/tpms-fit/src/bspline.rs` provides A1-A4 with
+  const-generic degrees, typed errors and zero hot-path allocation; tests in
+  `crates/tpms-fit/tests/bspline.rs` pass against recursive/de Boor oracles,
+  blossom polynomial reproduction and the committed SciPy fixture; dossiers
+  A1-A4 in `docs/algorithms/` are marked `implemented` with benchmark Results.
+  Consumed artifacts: `tools/oracle/gen_bspline_fixtures.py` and
+  `crates/tpms-fit/tests/fixtures/bspline_scipy.json` (25 cases, SciPy 1.18.1,
+  seed 20261214).
 
 ## Alternatives rejected
 

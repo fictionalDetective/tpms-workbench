@@ -1,8 +1,7 @@
 # Algorithm dossier: A3 - basis function derivatives (DersBasisFuns)
 
-Status: `draft` (awaiting maintainer approval)
-Used by: planned `tpms-fit::bspline` (surface tangents/normals, derivative evaluation);
-guide tasks P1-11, P1-15, P1-16
+Status: `implemented` (P1-11, 2026-12-22)
+Used by: `tpms-fit::bspline`; guide tasks P1-11, P1-15, P1-16
 
 ## Purpose
 
@@ -114,10 +113,60 @@ profiled hot path with identical accuracy (`1e-12` against the oracle).
 
 ## Results
 
-Not yet implemented; production benchmark pending. The D-020 spike prototype used this
-first-derivative table in custom surface evaluation; candidate timings are in
-`docs/reports/P1-11-bspline-core-spike.md` and are not an A3 benchmark.
+Implemented in `crates/tpms-fit/src/bspline.rs`: `basis_derivatives_const`, the
+`ndu` triangle, `fill_derivative_column`, `finish_derivative_rows` with falling-factorial
+scaling, and public `basis_derivatives` (degree/order/knot/parameter/span validation
+and degree dispatch 1-5). Curve derivatives use the same kernels through
+`eval_curve_derivs`. Tests in `crates/tpms-fit/tests/bspline.rs` (23 passed, 0 failed)
+verify the recursive derivative oracle, central finite differences, A13
+derivative-control-point nets, exact-zero rows above the degree, partitions/endpoints,
+repeated and uneven knots, and SciPy fixture derivatives.
+
+Benchmark run 2026-12-22: `cargo run --release -p tpms-fit --example bspline_bench`
+(`RUSTC_WRAPPER` unset, `CARGO_BUILD_JOBS=3`), 50,000 seeded parameter calls per case,
+best of three runs. `curve` rows use clamped curves; `patch7x7` is a bicubic surface
+with repeated interior knots and first derivatives on both axes. Times are ns per call;
+FD is a central difference with `h = 1e-6` based on the independent evaluator.
+
+| case | degree | `n_ctrl` | order | A3 ns | recursive ns | FD ns | vs recursive | vs FD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| curve | 1 | 2 | 1 | 28.724 | 27.832 | 24.988 | 0.97x | 0.87x |
+| curve | 1 | 2 | 2 | 30.304 | 10.852 | 59.520 | 0.36x | 1.96x |
+| curve | 1 | 5 | 1 | 33.440 | 49.054 | 30.590 | 1.47x | 0.91x |
+| curve | 1 | 5 | 2 | 35.154 | 20.418 | 63.208 | 0.58x | 1.80x |
+| curve | 1 | 13 | 1 | 40.046 | 57.980 | 37.882 | 1.45x | 0.95x |
+| curve | 1 | 13 | 2 | 40.850 | 26.682 | 59.734 | 0.65x | 1.46x |
+| curve | 3 | 4 | 1 | 86.536 | 143.138 | 48.792 | 1.65x | 0.56x |
+| curve | 3 | 4 | 2 | 101.892 | 156.890 | 170.656 | 1.54x | 1.67x |
+| curve | 3 | 7 | 1 | 93.480 | 239.910 | 57.136 | 2.57x | 0.61x |
+| curve | 3 | 7 | 2 | 127.706 | 275.880 | 171.456 | 2.16x | 1.34x |
+| curve | 3 | 15 | 1 | 98.972 | 290.296 | 65.256 | 2.93x | 0.66x |
+| curve | 3 | 15 | 2 | 126.172 | 287.710 | 170.926 | 2.28x | 1.35x |
+| curve | 5 | 6 | 1 | 122.140 | 520.502 | 81.132 | 4.26x | 0.66x |
+| curve | 5 | 6 | 2 | 159.768 | 572.886 | 217.766 | 3.59x | 1.36x |
+| curve | 5 | 9 | 1 | 125.902 | 1077.936 | 90.896 | 8.56x | 0.72x |
+| curve | 5 | 9 | 2 | 179.002 | 1216.430 | 246.608 | 6.80x | 1.38x |
+| curve | 5 | 17 | 1 | 135.354 | 1409.556 | 100.652 | 10.41x | 0.74x |
+| curve | 5 | 17 | 2 | 185.626 | 1459.690 | 242.310 | 7.86x | 1.31x |
+| patch7x7 | 3 | 7x7 | 1 | 166.806 | 868.968 | 261.338 | 5.21x | 1.57x |
+
+A3 is `1.54x-10.41x` faster than the recursive oracle on degree 3/5 cases and `5.21x`
+faster on the bicubic patch; at degree 1 the recursive oracle is trivial and the table
+overhead makes A3 slower (`0.36x-0.97x`). Central differences are faster than A3 for
+some first-derivative curve cases (`0.56x-0.95x`) but are explicitly not an equivalent
+alternative: they lose accuracy from `1e-12` to `1e-6`, require extra evaluations and
+fail at knots. A3 therefore remains the chosen production path under the dossier rule.
+Measured accuracy: all recursive-oracle, finite-difference (`1e-6` relative), A13
+(`1e-12`) and SciPy derivative (`1e-10`) checks passed; no test failure or non-finite
+value was observed.
+
+Machine block (manual collection: `cargo xtask env` does not exist in this repository;
+deviation recorded in the task card): Windows 10 Pro `10.0.19045` 64-bit; Intel Core
+i7-10510U (4 cores / 8 logical, 1.80 GHz); TIMI RedmiBook 14, 7.8 GiB RAM; `rustc`
+1.100.1 (`20ddd0171`, 2026-11-25, `x86_64-pc-windows-msvc`, LLVM 23.1.5); `cargo`
+1.100.1 (`3acc79c0c`, 2026-11-05).
 
 ## Approval
 
-Pending maintainer approval (dossier written 2026-12-22, status `draft`).
+Approved by the maintainer on 2026-12-22 as drafted (dossier written
+2026-12-22). Production implementation and benchmark are P1-11.

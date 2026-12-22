@@ -30,7 +30,7 @@ records were merged in this repository:
 | [D-017](D-017-layout-builder.md) | §18.2 / §18.4 / §18.8 P1-08 / §20 | Periodic cut-plane layout uses traced vertex germs and rotation-system faces |
 | [D-018](D-018-ngon-split.md) | §18.1 / §18.4 / §18.8 P1-09 / §20 | N-gon faces split into quads through projected centres and shared interior curves |
 | [D-019](D-019-layout-validator.md) | §18.4 / §18.7 / §18.8 P1-10 / §20 | Layout validation checks closed simple-face topology and per-component Euler characteristic |
-| [D-020](D-020-bspline-core.md) | §5 D-003 / §8 / §17.3 / §18.5 / §18.8 P1-11 / pipeline §19 | B-spline core choice: custom implementation versus `curvo` or `truck-geometry` (proposed; spike recommends custom) |
+| [D-020](D-020-bspline-core.md) | §5 D-003 / §8 / §17.3 / §18.5 / §18.8 P1-11 / pipeline §19 | B-spline core choice: custom implementation versus `curvo` or `truck-geometry` (accepted 2026-12-22; custom core in `tpms-fit`) |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's
