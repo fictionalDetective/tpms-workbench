@@ -1024,7 +1024,7 @@ pub(crate) fn basis_derivatives_const<const P: usize>(
 
 /// A4 curve point evaluation for a const-generic degree, slicing the active
 /// control window once (`docs/algorithms/a4-evaluate.md`, Algorithm A3.1).
-fn eval_curve_const<const P: usize>(
+pub(crate) fn eval_curve_const<const P: usize>(
     knots: &[f64],
     n: usize,
     ctrl: &[[f64; 3]],

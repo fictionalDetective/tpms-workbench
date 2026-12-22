@@ -6,6 +6,7 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+tpms-trace = { version = "0.0.0", path = "../tpms-trace" }
 
 [dev-dependencies]
 # Dev-only fixture loader for the committed SciPy reference values (pipeline §22).

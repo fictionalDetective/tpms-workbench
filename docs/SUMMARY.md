@@ -27,6 +27,7 @@
   - [D-018: N-gon faces split into quads through projected centres and shared interior curves](decisions/D-018-ngon-split.md)
   - [D-019: Layout validator checks closed simple-face topology and per-component Euler characteristic](decisions/D-019-layout-validator.md)
   - [D-020: B-spline core choice - custom implementation versus curvo or truck-geometry](decisions/D-020-bspline-core.md)
+  - [D-021: Curve-fit contract, control-point refinement and conditioning policy](decisions/D-021-curve-fit-contract.md)
 
 # Task records
 
@@ -64,6 +65,7 @@
 - [P1-09 - n-gon splitting and interior curves](tasks/P1-09.md)
 - [P1-10 - Layout validator: edge-use, Euler characteristic, orientation](tasks/P1-10.md)
 - [P1-11 - B-spline core](tasks/P1-11.md)
+- [P1-12 - Curve fitting with banded solve](tasks/P1-12.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
@@ -73,6 +75,10 @@
 - [A2 - Basis function values (BasisFuns)](algorithms/a2-basisfuns.md)
 - [A3 - Basis function derivatives (DersBasisFuns)](algorithms/a3-dersbasisfuns.md)
 - [A4 - Point evaluation on a curve or surface](algorithms/a4-evaluate.md)
+- [A7 - Curve parameterisation (chord length and centripetal)](algorithms/a7-parameterize.md)
+- [A8 - Least-squares knot placement (Schoenberg-Whitney)](algorithms/a8-knot-placement.md)
+- [A9 - Least-squares curve fit with banded Cholesky](algorithms/a9-lsq-cholesky.md)
+- [A10 - Conditioning guard for banded Cholesky](algorithms/a10-conditioning-guard.md)
 
 # Reports
 

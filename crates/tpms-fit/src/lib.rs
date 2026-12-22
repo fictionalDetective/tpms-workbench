@@ -7,11 +7,20 @@
 //! [`basis_funs`], [`basis_derivatives`], [`eval_curve`],
 //! [`eval_curve_derivs`], [`eval_surface`], [`eval_surface_first_derivs`],
 //! [`CurveDerivs`], [`SurfaceFirstDerivs`] and [`SplineError`].
+//!
+//! P1-12 adds deterministic curve fitting (A7-A10, decision D-021):
+//! [`fit_curve`], [`FitOpts`], [`FitReport`], [`FitError`] and
+//! [`Parameterization`].
 
 pub mod bspline;
+pub mod fit;
 
 pub use bspline::{
     BSplineCurve, BSplineSurface, ControlGrid, CurveDerivs, MAX_BASIS, MAX_DEGREE, MAX_DERIV_ORDER,
     MAX_DERIV_ROWS, SplineError, SurfaceFirstDerivs, basis_derivatives, basis_funs, eval_curve,
     eval_curve_derivs, eval_surface, eval_surface_first_derivs, find_span,
+};
+pub use fit::{
+    DEFAULT_FIT_DEGREE, DEFAULT_FIT_MAX_CONTROL_POINTS, DEFAULT_FIT_MIN_CONTROL_POINTS,
+    DEFAULT_FIT_TOLERANCE, FitError, FitOpts, FitReport, Parameterization, fit_curve,
 };

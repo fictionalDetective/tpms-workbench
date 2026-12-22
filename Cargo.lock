@@ -2871,6 +2871,7 @@ name = "tpms-fit"
 version = "0.0.0"
 dependencies = [
  "serde_json",
+ "tpms-trace",
 ]
 
 [[package]]
