@@ -385,7 +385,7 @@ fn prepare_faces(layout: &Layout, opts: &SplitOpts) -> Result<Vec<PreparedFace>,
 }
 
 /// Validates a stored edge polyline's points and cumulative arc lengths.
-fn validate_edge_curve(curve: &Polyline) -> Result<(), ()> {
+pub(crate) fn validate_edge_curve(curve: &Polyline) -> Result<(), ()> {
     if curve.points.len() < 2 || curve.arc_lengths.len() != curve.points.len() {
         return Err(());
     }
@@ -450,7 +450,11 @@ fn traversal_lengths(points: &[[f64; 3]]) -> Result<Vec<f64>, ()> {
 }
 
 /// Samples a polyline at fraction `fraction` of its total arc length.
-fn point_at(points: &[[f64; 3]], lengths: &[f64], fraction: f64) -> Result<[f64; 3], ()> {
+pub(crate) fn point_at(
+    points: &[[f64; 3]],
+    lengths: &[f64],
+    fraction: f64,
+) -> Result<[f64; 3], ()> {
     if points.is_empty() || points.len() != lengths.len() || !fraction.is_finite() {
         return Err(());
     }
@@ -508,7 +512,7 @@ fn point_at(points: &[[f64; 3]], lengths: &[f64], fraction: f64) -> Result<[f64;
 }
 
 /// Divides an index by a denominator as an `f64` without lossy casts.
-fn fraction(index: usize, denominator: usize) -> Result<f64, ()> {
+pub(crate) fn fraction(index: usize, denominator: usize) -> Result<f64, ()> {
     let numerator_value = u32::try_from(index).map_err(|_| ())?;
     let denominator_value = u32::try_from(denominator).map_err(|_| ())?;
     if denominator_value == 0 {

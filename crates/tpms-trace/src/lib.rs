@@ -14,9 +14,13 @@
 //! [`InteriorCurve`], [`QuadFace`] and [`SplitError`]. P1-10 adds pure
 //! combinatorial layout topology validation via [`validate_layout`],
 //! [`LayoutReport`], [`LayoutComponentReport`] and [`LayoutValidationError`].
+//! P1-13 adds Coons-Newton patch sampling and fold detection via
+//! [`sample_patch`], [`SampleGrid`], [`PatchError`], [`BoundaryCurve`] and
+//! [`DEFAULT_PATCH_RESOLUTION`].
 
 mod layout;
 mod project;
+mod sample;
 mod split;
 mod trace;
 mod validate;
@@ -29,6 +33,7 @@ pub use project::{
     DEFAULT_MAX_ITERATIONS, DEFAULT_MAX_STEP, DEFAULT_MIN_GRADIENT, ProjectError, ProjectOpts,
     Projected, SurfaceSpec, project,
 };
+pub use sample::{BoundaryCurve, DEFAULT_PATCH_RESOLUTION, PatchError, SampleGrid, sample_patch};
 pub use split::{
     DEFAULT_SPLIT_BOUNDARY_SAMPLES, DEFAULT_SPLIT_HALF_EDGE_SAMPLES,
     DEFAULT_SPLIT_INTERIOR_SAMPLES, DEFAULT_SPLIT_JOIN_TOLERANCE, DEFAULT_SPLIT_MAX_JUMP_RATIO,
