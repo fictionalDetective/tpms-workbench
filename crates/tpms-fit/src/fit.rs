@@ -11,7 +11,7 @@
 
 use std::fmt;
 
-use tpms_trace::Polyline;
+use tpms_trace::{BoundaryCurve, Polyline};
 
 use crate::bspline::{
     BSplineCurve, MAX_BASIS, MAX_DEGREE, SplineError, basis_funs_const, eval_curve_const,
@@ -20,7 +20,7 @@ use crate::bspline::{
 
 /// A2 basis values on the crate-internal fast path for an already validated
 /// degree, span and parameter (`docs/algorithms/a2-basisfuns.md`).
-fn basis_funs_fast(
+pub(crate) fn basis_funs_fast(
     span: usize,
     u: f64,
     degree: usize,
@@ -104,22 +104,29 @@ impl Default for FitOpts {
     }
 }
 
-/// Achieved result of one successful curve fit (guide section 20).
+/// Achieved result of one curve or surface fit (guide section 20).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FitReport {
-    /// Maximum Euclidean distance between the curve and a fitted point.
+    /// Maximum Euclidean distance between the fitted geometry and a fitted
+    /// sample point.
     pub max_error: f64,
-    /// Arithmetic mean of the per-point Euclidean distances.
+    /// Arithmetic mean of the per-sample Euclidean distances.
     pub mean_error: f64,
-    /// Number of control points in the accepted curve.
+    /// Number of control points in the accepted geometry: curve control
+    /// points, or `rows * cols` for a surface.
     pub control_points: usize,
     /// Number of candidate fits attempted, at least one.
     pub iterations: usize,
-    /// Data parameter where the maximum error was first attained.
+    /// Data parameter where the maximum error was first attained; this is `u`
+    /// for a surface fit and the sole curve parameter for a curve fit.
     pub worst_parameter: f64,
+    /// `v` parameter where a surface maximum error was first attained; always
+    /// `0.0` for a curve fit.
+    pub worst_parameter_v: f64,
 }
 
-/// Typed failures of [`fit_curve`] and its A7-A10 kernels.
+/// Typed failures of [`fit_curve`], [`crate::fit_patch`] and their A7-A11
+/// kernels.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FitError {
     /// Fewer points were supplied than an operation requires.
@@ -235,11 +242,146 @@ pub enum FitError {
         /// Zero-based solution index.
         index: usize,
     },
+    /// The surface sample grid has invalid dimensions, overflows, or its
+    /// point count differs from `nu * nv`.
+    InvalidSampleGrid {
+        /// Grid sample count along `u` (rows).
+        nu: usize,
+        /// Grid sample count along `v` (columns).
+        nv: usize,
+        /// Supplied flat grid point count.
+        len: usize,
+    },
+    /// A patch boundary curve degree differs from the requested fit degree.
+    EdgeDegreeMismatch {
+        /// Offending boundary curve.
+        edge: BoundaryCurve,
+        /// Requested surface degree (`FitOpts::degree`).
+        expected: usize,
+        /// Degree of the supplied curve.
+        actual: usize,
+    },
+    /// Two opposite boundary curves have different control-point counts.
+    EdgeControlCountMismatch {
+        /// Offending boundary curve (the one compared against its opposite).
+        edge: BoundaryCurve,
+        /// Control count of the reference edge (`c0` or `d0`).
+        expected: usize,
+        /// Control count of the offending edge (`c1` or `d1`).
+        actual: usize,
+    },
+    /// Two opposite boundary curves have knot vectors that differ bitwise.
+    EdgeKnotMismatch {
+        /// Offending boundary curve (the one compared against its opposite).
+        edge: BoundaryCurve,
+        /// Zero-based index of the first differing knot.
+        index: usize,
+    },
+    /// A patch boundary curve is not clamped to the exact unit domain.
+    EdgeNotClamped {
+        /// Boundary curve whose knots are not clamped to `[0, 1]`.
+        edge: BoundaryCurve,
+    },
+    /// A grid corner and an incident boundary-curve endpoint differ bitwise.
+    CornerMismatch {
+        /// Corner index in the D-023 order: `0=(0,0)`, `1=(1,0)`,
+        /// `2=(0,1)`, `3=(1,1)`.
+        corner: usize,
+        /// Exact grid corner coordinate.
+        expected: [f64; 3],
+        /// Supplied boundary-curve endpoint coordinate.
+        actual: [f64; 3],
+    },
+    /// A residual, accumulated right-hand side, error or report sum is not
+    /// finite at a sample.
+    NonFiniteError {
+        /// Zero-based flat row-major sample index.
+        sample: usize,
+    },
     /// The control-point budget was exhausted before the tolerance was met.
     ToleranceNotMet {
         /// Report of the final candidate fit.
         report: FitReport,
     },
+}
+
+fn fmt_degree(f: &mut fmt::Formatter<'_>, degree: usize) -> fmt::Result {
+    write!(
+        f,
+        "unsupported degree {degree}; supported degrees are 1..={MAX_DEGREE}"
+    )
+}
+
+fn fmt_tolerance(f: &mut fmt::Formatter<'_>, tolerance: f64) -> fmt::Result {
+    write!(
+        f,
+        "tolerance must be finite and positive, got {tolerance:?}"
+    )
+}
+
+fn fmt_domain(f: &mut fmt::Formatter<'_>, index: usize) -> fmt::Result {
+    write!(
+        f,
+        "parameter {index} does not belong to an exact [0, 1] domain"
+    )
+}
+
+fn fmt_pivot(f: &mut fmt::Formatter<'_>, index: usize) -> fmt::Result {
+    write!(
+        f,
+        "Cholesky pivot at row {index} is not positive and finite"
+    )
+}
+
+fn fmt_tolerance_not_met(f: &mut fmt::Formatter<'_>, report: &FitReport) -> fmt::Result {
+    write!(
+        f,
+        "fit did not meet tolerance after {} iterations ({} control points, max error {:?})",
+        report.iterations, report.control_points, report.max_error
+    )
+}
+
+fn fmt_edge_degree(
+    f: &mut fmt::Formatter<'_>,
+    edge: BoundaryCurve,
+    expected: usize,
+    actual: usize,
+) -> fmt::Result {
+    write!(
+        f,
+        "boundary curve {edge:?} has degree {actual}, expected {expected}"
+    )
+}
+
+fn fmt_edge_count(
+    f: &mut fmt::Formatter<'_>,
+    edge: BoundaryCurve,
+    expected: usize,
+    actual: usize,
+) -> fmt::Result {
+    write!(
+        f,
+        "boundary curve {edge:?} has {actual} control points, expected {expected}"
+    )
+}
+
+fn fmt_edge_knot(f: &mut fmt::Formatter<'_>, edge: BoundaryCurve, index: usize) -> fmt::Result {
+    write!(
+        f,
+        "boundary curve {edge:?} knot {index} differs from its opposite edge"
+    )
+}
+
+fn fmt_corner(
+    f: &mut fmt::Formatter<'_>,
+    corner: usize,
+    expected: [f64; 3],
+    actual: [f64; 3],
+) -> fmt::Result {
+    write!(
+        f,
+        "corner {corner} mismatch: grid {expected:?} vs edge endpoint {actual:?}"
+    )
 }
 
 impl fmt::Display for FitError {
@@ -261,18 +403,8 @@ impl fmt::Display for FitError {
             Self::NonIncreasingParameter { index } => {
                 write!(f, "parameter {index} is not strictly increasing")
             }
-            Self::UnsupportedDegree { degree } => {
-                write!(
-                    f,
-                    "unsupported degree {degree}; supported degrees are 1..={MAX_DEGREE}"
-                )
-            }
-            Self::InvalidTolerance { tolerance } => {
-                write!(
-                    f,
-                    "tolerance must be finite and positive, got {tolerance:?}"
-                )
-            }
+            Self::UnsupportedDegree { degree } => fmt_degree(f, *degree),
+            Self::InvalidTolerance { tolerance } => fmt_tolerance(f, *tolerance),
             Self::InvalidControlPointBounds { min, max } => {
                 write!(f, "invalid control-point bounds {min}..={max}")
             }
@@ -280,12 +412,7 @@ impl fmt::Display for FitError {
             Self::NonFiniteParameter { index } => {
                 write!(f, "parameter {index} is not finite")
             }
-            Self::InvalidParameterDomain { index } => {
-                write!(
-                    f,
-                    "parameter {index} does not belong to an exact [0, 1] domain"
-                )
-            }
+            Self::InvalidParameterDomain { index } => fmt_domain(f, *index),
             Self::InvalidParameterCount { expected, actual } => {
                 write!(f, "expected {expected} parameters, got {actual}")
             }
@@ -302,12 +429,7 @@ impl fmt::Display for FitError {
             Self::NonFiniteMatrix { row, col } => {
                 write!(f, "banded matrix entry ({row}, {col}) is not finite")
             }
-            Self::NotPositiveDefinite { index } => {
-                write!(
-                    f,
-                    "Cholesky pivot at row {index} is not positive and finite"
-                )
-            }
+            Self::NotPositiveDefinite { index } => fmt_pivot(f, *index),
             Self::IllConditioned { pivot_ratio } => {
                 write!(
                     f,
@@ -326,11 +448,32 @@ impl fmt::Display for FitError {
             Self::NonFiniteSolution { index } => {
                 write!(f, "solution entry {index} is not finite")
             }
-            Self::ToleranceNotMet { report } => write!(
-                f,
-                "fit did not meet tolerance after {} iterations ({} control points, max error {:?})",
-                report.iterations, report.control_points, report.max_error
-            ),
+            Self::InvalidSampleGrid { nu, nv, len } => {
+                write!(f, "invalid sample grid {nu}x{nv} with {len} points")
+            }
+            Self::EdgeDegreeMismatch {
+                edge,
+                expected,
+                actual,
+            } => fmt_edge_degree(f, *edge, *expected, *actual),
+            Self::EdgeControlCountMismatch {
+                edge,
+                expected,
+                actual,
+            } => fmt_edge_count(f, *edge, *expected, *actual),
+            Self::EdgeKnotMismatch { edge, index } => fmt_edge_knot(f, *edge, *index),
+            Self::EdgeNotClamped { edge } => {
+                write!(f, "boundary curve {edge:?} is not clamped to [0, 1]")
+            }
+            Self::CornerMismatch {
+                corner,
+                expected,
+                actual,
+            } => fmt_corner(f, *corner, *expected, *actual),
+            Self::NonFiniteError { sample } => {
+                write!(f, "fit residual or error at sample {sample} is not finite")
+            }
+            Self::ToleranceNotMet { report } => fmt_tolerance_not_met(f, report),
         }
     }
 }
@@ -406,7 +549,7 @@ pub fn fit_curve(points: &Polyline, opts: &FitOpts) -> Result<(BSplineCurve, Fit
     }
 }
 
-fn validate_options(opts: &FitOpts) -> Result<(), FitError> {
+pub(crate) fn validate_options(opts: &FitOpts) -> Result<(), FitError> {
     if !(1..=MAX_DEGREE).contains(&opts.degree) {
         return Err(FitError::UnsupportedDegree {
             degree: opts.degree,
@@ -903,15 +1046,33 @@ pub(crate) fn banded_cholesky_factor(
 }
 
 impl BandedCholesky {
+    /// Solves one right-hand side, allocating the forward-substitution
+    /// scratch vector for callers that do not reuse a buffer.
     pub(crate) fn solve(&self, rhs: &mut [f64]) -> Result<(), FitError> {
+        let mut intermediate = vec![0.0; self.n];
+        self.solve_with_scratch(rhs, &mut intermediate)
+    }
+
+    /// Solves one right-hand side using a caller-owned scratch buffer of
+    /// length `n`, allowing repeated solves to reuse the factor and workspace.
+    pub(crate) fn solve_with_scratch(
+        &self,
+        rhs: &mut [f64],
+        intermediate: &mut [f64],
+    ) -> Result<(), FitError> {
         if rhs.len() != self.n {
             return Err(FitError::InvalidRhsLength {
                 expected: self.n,
                 actual: rhs.len(),
             });
         }
+        if intermediate.len() != self.n {
+            return Err(FitError::InvalidRhsLength {
+                expected: self.n,
+                actual: intermediate.len(),
+            });
+        }
         let stride = self.half_bw.checked_add(1).ok_or(FitError::IndexOverflow)?;
-        let mut intermediate = vec![0.0; self.n];
         for i in 0..self.n {
             let mut sum = rhs.get(i).copied().ok_or(FitError::InvalidRhsLength {
                 expected: self.n,
@@ -1005,7 +1166,7 @@ fn band_get(data: &[f64], row: usize, offset: usize, stride: usize) -> Result<f6
         })
 }
 
-fn band_add(
+pub(crate) fn band_add(
     data: &mut [f64],
     row: usize,
     offset: usize,
@@ -1078,10 +1239,11 @@ fn evaluate_report(
         control_points: curve.ctrl().len(),
         iterations,
         worst_parameter,
+        worst_parameter_v: 0.0,
     })
 }
 
-fn chord_distance(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(crate) fn chord_distance(a: [f64; 3], b: [f64; 3]) -> f64 {
     let mut deltas = [0.0; 3];
     let mut scale = 0.0;
     for ((slot, &left), &right) in deltas.iter_mut().zip(a.iter()).zip(b.iter()) {
@@ -1106,7 +1268,7 @@ fn chord_distance(a: [f64; 3], b: [f64; 3]) -> f64 {
     scale * sum.sqrt()
 }
 
-fn f64_from_usize(value: usize) -> f64 {
+pub(crate) fn f64_from_usize(value: usize) -> f64 {
     f64::from(u32::try_from(value).unwrap_or(u32::MAX))
 }
 

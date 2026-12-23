@@ -7,5 +7,10 @@ rust-version.workspace = true
 
 [dependencies]
 
+[dev-dependencies]
+tpms-field = { version = "0.0.0", path = "../tpms-field" }
+tpms-fit = { version = "0.0.0", path = "../tpms-fit" }
+tpms-trace = { version = "0.0.0", path = "../tpms-trace" }
+
 [lints]
 workspace = true

@@ -27,7 +27,7 @@ use std::error::Error;
 use std::hint::black_box;
 use std::time::Instant;
 
-use tpms_trace::Polyline;
+use tpms_trace::{BoundaryCurve, Polyline};
 
 const SEED: u64 = 20_261_222;
 const A7_CALLS: usize = 10_000;
@@ -810,6 +810,7 @@ fn sanity_check_fit() -> Result<(), Box<dyn Error>> {
         report.control_points,
         report.iterations,
         report.worst_parameter,
+        report.worst_parameter_v,
     );
     let fit_errors = [
         fit::FitError::TooFewPoints {
@@ -845,6 +846,34 @@ fn sanity_check_fit() -> Result<(), Box<dyn Error>> {
         },
         fit::FitError::NonFiniteRhs { index: 0 },
         fit::FitError::NonFiniteSolution { index: 0 },
+        fit::FitError::InvalidSampleGrid {
+            nu: 1,
+            nv: 1,
+            len: 1,
+        },
+        fit::FitError::EdgeDegreeMismatch {
+            edge: BoundaryCurve::C0,
+            expected: 3,
+            actual: 2,
+        },
+        fit::FitError::EdgeControlCountMismatch {
+            edge: BoundaryCurve::C1,
+            expected: 4,
+            actual: 3,
+        },
+        fit::FitError::EdgeKnotMismatch {
+            edge: BoundaryCurve::D1,
+            index: 0,
+        },
+        fit::FitError::EdgeNotClamped {
+            edge: BoundaryCurve::D0,
+        },
+        fit::FitError::CornerMismatch {
+            corner: 0,
+            expected: [0.0; 3],
+            actual: [1.0; 3],
+        },
+        fit::FitError::NonFiniteError { sample: 0 },
         fit::FitError::ToleranceNotMet { report },
     ];
     for error in fit_errors {

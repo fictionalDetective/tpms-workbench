@@ -33,6 +33,7 @@ records were merged in this repository:
 | [D-020](D-020-bspline-core.md) | §5 D-003 / §8 / §17.3 / §18.5 / §18.8 P1-11 / pipeline §19 | B-spline core choice: custom implementation versus `curvo` or `truck-geometry` (accepted 2026-12-22; custom core in `tpms-fit`) |
 | [D-021](D-021-curve-fit-contract.md) | §17.3 / §18.2 / §18.5 / §18.8 P1-12 / §20 `tpms-fit` / pipeline §20 A7-A10 | Curve-fit contract, control-point refinement and conditioning policy (accepted 2026-12-22) |
 | [D-022](D-022-coons-newton-sampling.md) | §18.1 / §18.4 / §18.8 P1-13 / §20 `tpms-trace` / pipeline §20 N3 | Coons-Newton patch sampling uses arc-length boundary samples, interior projection and signed-area fold rejection (accepted 2026-12-22) |
+| [D-023](D-023-fixed-boundary-surface-fit.md) | §17.3 / §18.5 / §18.8 P1-14 / §20 `tpms-fit` / pipeline §20 A11 | Fixed-boundary surface fit contract, edge validation, separable banded solve, `FitReport` extension and typed failures (accepted 2026-12-23) |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's

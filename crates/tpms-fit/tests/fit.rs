@@ -159,6 +159,7 @@ fn recompute_report(
         control_points: curve.ctrl().len(),
         iterations: 0,
         worst_parameter,
+        worst_parameter_v: 0.0,
     })
 }
 
@@ -331,6 +332,7 @@ fn fit_report_matches_recomputed_sample_errors() -> Result<(), Box<dyn Error>> {
         1e-12,
         "worst parameter",
     );
+    assert_eq!(report.worst_parameter_v, 0.0, "curve worst v");
     assert!(report.max_error <= opts.tolerance);
     Ok(())
 }

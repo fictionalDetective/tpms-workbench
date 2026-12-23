@@ -29,6 +29,7 @@
   - [D-020: B-spline core choice - custom implementation versus curvo or truck-geometry](decisions/D-020-bspline-core.md)
   - [D-021: Curve-fit contract, control-point refinement and conditioning policy](decisions/D-021-curve-fit-contract.md)
   - [D-022: Coons-Newton patch sampling uses arc-length boundary samples, interior projection and signed-area fold rejection](decisions/D-022-coons-newton-sampling.md)
+  - [D-023: Fixed-boundary surface fit contract and separable solve](decisions/D-023-fixed-boundary-surface-fit.md)
 
 # Task records
 
@@ -68,6 +69,7 @@
 - [P1-11 - B-spline core](tasks/P1-11.md)
 - [P1-12 - Curve fitting with banded solve](tasks/P1-12.md)
 - [P1-13 - Coons-Newton sampler with fold detection](tasks/P1-13.md)
+- [P1-14 - Surface fit with fixed boundary control points (separable solve)](tasks/P1-14.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
@@ -81,6 +83,7 @@
 - [A8 - Least-squares knot placement (Schoenberg-Whitney)](algorithms/a8-knot-placement.md)
 - [A9 - Least-squares curve fit with banded Cholesky](algorithms/a9-lsq-cholesky.md)
 - [A10 - Conditioning guard for banded Cholesky](algorithms/a10-conditioning-guard.md)
+- [A11 - Fixed-boundary surface fit with separable banded solve](algorithms/a11-fixed-boundary-surface-fit.md)
 - [N3 - Coons patch plus Newton sampling and fold check](algorithms/n3-coons-newton-sampling.md)
 
 # Reports

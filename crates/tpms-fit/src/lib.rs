@@ -11,9 +11,13 @@
 //! P1-12 adds deterministic curve fitting (A7-A10, decision D-021):
 //! [`fit_curve`], [`FitOpts`], [`FitReport`], [`FitError`] and
 //! [`Parameterization`].
+//!
+//! P1-14 adds fixed-boundary surface fitting (A11, decision D-023):
+//! [`fit_patch`] and [`PatchEdges`].
 
 pub mod bspline;
 pub mod fit;
+pub mod surface;
 
 pub use bspline::{
     BSplineCurve, BSplineSurface, ControlGrid, CurveDerivs, MAX_BASIS, MAX_DEGREE, MAX_DERIV_ORDER,
@@ -24,3 +28,4 @@ pub use fit::{
     DEFAULT_FIT_DEGREE, DEFAULT_FIT_MAX_CONTROL_POINTS, DEFAULT_FIT_MIN_CONTROL_POINTS,
     DEFAULT_FIT_TOLERANCE, FitError, FitOpts, FitReport, Parameterization, fit_curve,
 };
+pub use surface::{PatchEdges, fit_patch};
