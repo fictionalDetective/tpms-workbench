@@ -812,7 +812,15 @@ fn sanity_check_fit() -> Result<(), Box<dyn Error>> {
         report.worst_parameter,
         report.worst_parameter_v,
     );
-    let fit_errors = [
+    for error in fit_error_variants(report) {
+        let _ = format!("{error}");
+        let _ = error.source();
+    }
+    Ok(())
+}
+
+fn fit_error_variants(report: fit::FitReport) -> Vec<fit::FitError> {
+    vec![
         fit::FitError::TooFewPoints {
             needed: 2,
             available: 1,
@@ -874,13 +882,17 @@ fn sanity_check_fit() -> Result<(), Box<dyn Error>> {
             actual: [1.0; 3],
         },
         fit::FitError::NonFiniteError { sample: 0 },
+        fit::FitError::InvalidLevel { level: f64::NAN },
+        fit::FitError::InvalidEstimateResolution { nu: 1, nv: 4 },
+        fit::FitError::FieldEvaluation { sample: 0 },
+        fit::FitError::NonFiniteField { sample: 0 },
+        fit::FitError::DegenerateGradient {
+            sample: 0,
+            gradient_norm: 0.0,
+        },
+        fit::FitError::InitialControlPointsOverBudget { u: 4, v: 4, max: 3 },
         fit::FitError::ToleranceNotMet { report },
-    ];
-    for error in fit_errors {
-        let _ = format!("{error}");
-        let _ = error.source();
-    }
-    Ok(())
+    ]
 }
 
 fn main() -> Result<(), Box<dyn Error>> {

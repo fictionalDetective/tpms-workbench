@@ -30,6 +30,7 @@
   - [D-021: Curve-fit contract, control-point refinement and conditioning policy](decisions/D-021-curve-fit-contract.md)
   - [D-022: Coons-Newton patch sampling uses arc-length boundary samples, interior projection and signed-area fold rejection](decisions/D-022-coons-newton-sampling.md)
   - [D-023: Fixed-boundary surface fit contract and separable solve](decisions/D-023-fixed-boundary-surface-fit.md)
+  - [D-024: Fit-error estimator and control-point refinement with a budget](decisions/D-024-fit-error-estimator-and-refinement.md)
 
 # Task records
 
@@ -70,6 +71,7 @@
 - [P1-12 - Curve fitting with banded solve](tasks/P1-12.md)
 - [P1-13 - Coons-Newton sampler with fold detection](tasks/P1-13.md)
 - [P1-14 - Surface fit with fixed boundary control points (separable solve)](tasks/P1-14.md)
+- [P1-15 - Error estimator and refinement loop with a control-point budget](tasks/P1-15.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
@@ -84,7 +86,9 @@
 - [A9 - Least-squares curve fit with banded Cholesky](algorithms/a9-lsq-cholesky.md)
 - [A10 - Conditioning guard for banded Cholesky](algorithms/a10-conditioning-guard.md)
 - [A11 - Fixed-boundary surface fit with separable banded solve](algorithms/a11-fixed-boundary-surface-fit.md)
+- [A12 - Boehm single-knot insertion for shared-edge refinement](algorithms/a12-boehm-knot-insertion.md)
 - [N3 - Coons patch plus Newton sampling and fold check](algorithms/n3-coons-newton-sampling.md)
+- [N5 - Fit-error estimator and bounded refinement loop](algorithms/n5-fit-error-estimator-and-refinement.md)
 
 # Reports
 

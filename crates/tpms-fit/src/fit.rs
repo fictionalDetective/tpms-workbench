@@ -125,8 +125,9 @@ pub struct FitReport {
     pub worst_parameter_v: f64,
 }
 
-/// Typed failures of [`fit_curve`], [`crate::fit_patch`] and their A7-A11
-/// kernels.
+/// Typed failures of [`fit_curve`], [`crate::fit_patch`],
+/// [`crate::fit_patch_refined`], [`crate::estimate_patch_error`] and their
+/// A7-A11/N5 kernels.
 #[derive(Debug, Clone, PartialEq)]
 pub enum FitError {
     /// Fewer points were supplied than an operation requires.
@@ -297,6 +298,47 @@ pub enum FitError {
     NonFiniteError {
         /// Zero-based flat row-major sample index.
         sample: usize,
+    },
+    /// `SurfaceSpec::level` is not finite.
+    InvalidLevel {
+        /// Rejected level value.
+        level: f64,
+    },
+    /// An error-estimate grid has a side below 2, overflows, or exceeds
+    /// `MAX_ERROR_ESTIMATE_SAMPLES`.
+    InvalidEstimateResolution {
+        /// Requested dense-grid count along `u`.
+        nu: usize,
+        /// Requested dense-grid count along `v`.
+        nv: usize,
+    },
+    /// Field value or gradient evaluation failed at a dense-grid sample.
+    FieldEvaluation {
+        /// Zero-based flat row-major dense-grid sample index.
+        sample: usize,
+    },
+    /// The field value, gradient or gradient norm is not finite at a
+    /// dense-grid sample.
+    NonFiniteField {
+        /// Zero-based flat row-major dense-grid sample index.
+        sample: usize,
+    },
+    /// The gradient norm is non-positive or below the projection minimum
+    /// `1e-6` at a dense-grid sample.
+    DegenerateGradient {
+        /// Zero-based flat row-major dense-grid sample index.
+        sample: usize,
+        /// Computed finite gradient norm.
+        gradient_norm: f64,
+    },
+    /// Initial patch edge control counts exceed the per-direction budget.
+    InitialControlPointsOverBudget {
+        /// Initial `u` control count (`c0`/`c1`).
+        u: usize,
+        /// Initial `v` control count (`d0`/`d1`).
+        v: usize,
+        /// `FitOpts::max_control_points` cap per direction.
+        max: usize,
     },
     /// The control-point budget was exhausted before the tolerance was met.
     ToleranceNotMet {
@@ -473,8 +515,72 @@ impl fmt::Display for FitError {
             Self::NonFiniteError { sample } => {
                 write!(f, "fit residual or error at sample {sample} is not finite")
             }
-            Self::ToleranceNotMet { report } => fmt_tolerance_not_met(f, report),
+            other => fmt_extended_error(f, other),
         }
+    }
+}
+
+/// Formats the D-023 edge/corner errors and the P1-15/D-024 refinement errors.
+fn fmt_extended_error(f: &mut fmt::Formatter<'_>, error: &FitError) -> fmt::Result {
+    match error {
+        FitError::EdgeDegreeMismatch {
+            edge,
+            expected,
+            actual,
+        } => fmt_edge_degree(f, *edge, *expected, *actual),
+        FitError::EdgeControlCountMismatch {
+            edge,
+            expected,
+            actual,
+        } => fmt_edge_count(f, *edge, *expected, *actual),
+        FitError::EdgeKnotMismatch { edge, index } => fmt_edge_knot(f, *edge, *index),
+        FitError::EdgeNotClamped { edge } => {
+            write!(f, "boundary curve {edge:?} is not clamped to [0, 1]")
+        }
+        FitError::CornerMismatch {
+            corner,
+            expected,
+            actual,
+        } => fmt_corner(f, *corner, *expected, *actual),
+        FitError::InvalidLevel { level } => {
+            write!(f, "surface level must be finite, got {level:?}")
+        }
+        FitError::InvalidEstimateResolution { nu, nv } => {
+            write!(
+                f,
+                "invalid error-estimate resolution {nu}x{nv}; both sides must be >= 2 \
+                 and the product must not exceed 4,000,000"
+            )
+        }
+        FitError::FieldEvaluation { sample } => {
+            write!(f, "field evaluation failed at dense-grid sample {sample}")
+        }
+        FitError::NonFiniteField { sample } => {
+            write!(
+                f,
+                "field value, gradient or gradient norm at dense-grid sample {sample} \
+                 is not finite"
+            )
+        }
+        FitError::DegenerateGradient {
+            sample,
+            gradient_norm,
+        } => {
+            write!(
+                f,
+                "gradient norm {gradient_norm:e} at dense-grid sample {sample} is \
+                 degenerate (must be finite and at least 1e-6)"
+            )
+        }
+        FitError::InitialControlPointsOverBudget { u, v, max } => {
+            write!(
+                f,
+                "initial patch edges use {u}x{v} control points, over the per-direction \
+                 budget of {max}"
+            )
+        }
+        FitError::ToleranceNotMet { report } => fmt_tolerance_not_met(f, report),
+        _ => write!(f, "fit error"),
     }
 }
 

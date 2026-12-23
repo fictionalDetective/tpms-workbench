@@ -14,9 +14,15 @@
 //!
 //! P1-14 adds fixed-boundary surface fitting (A11, decision D-023):
 //! [`fit_patch`] and [`PatchEdges`].
+//!
+//! P1-15 adds the dense-grid geometric error estimator and bounded refinement
+//! loop (N5/A12, decision D-024): [`estimate_patch_error`],
+//! [`PatchErrorEstimate`], [`MAX_ERROR_ESTIMATE_SAMPLES`],
+//! [`refine_patch_edges`] and [`fit_patch_refined`].
 
 pub mod bspline;
 pub mod fit;
+pub mod refine;
 pub mod surface;
 
 pub use bspline::{
@@ -27,5 +33,9 @@ pub use bspline::{
 pub use fit::{
     DEFAULT_FIT_DEGREE, DEFAULT_FIT_MAX_CONTROL_POINTS, DEFAULT_FIT_MIN_CONTROL_POINTS,
     DEFAULT_FIT_TOLERANCE, FitError, FitOpts, FitReport, Parameterization, fit_curve,
+};
+pub use refine::{
+    MAX_ERROR_ESTIMATE_SAMPLES, PatchErrorEstimate, estimate_patch_error, fit_patch_refined,
+    refine_patch_edges,
 };
 pub use surface::{PatchEdges, fit_patch};

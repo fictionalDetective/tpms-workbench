@@ -53,9 +53,9 @@ pub struct PatchEdges {
 /// maximum error exceeds `opts.tolerance`, [`FitError::ToleranceNotMet`]
 /// carries the achieved report and no surface is returned.
 ///
-/// `s` is accepted for the guide section 20 signature; P1-14 does not read or
-/// validate the field in [`SurfaceSpec`], and the field-based geometric error
-/// estimator and refinement loop remain P1-15/N5.
+/// `s` is accepted for the guide section 20 signature; the single fit does
+/// not read or validate the field in [`SurfaceSpec`]. Use [`crate::fit_patch_refined`]
+/// for the P1-15/N5 dense-grid geometric estimator and refinement loop.
 ///
 /// # Errors
 ///
@@ -69,6 +69,25 @@ pub fn fit_patch(
     g: &SampleGrid,
     edges: &PatchEdges,
     _s: &SurfaceSpec<'_>,
+    o: &FitOpts,
+) -> Result<(BSplineSurface, FitReport), FitError> {
+    let (surface, report) = fit_patch_candidate(g, edges, o)?;
+    if report.max_error <= o.tolerance {
+        Ok((surface, report))
+    } else {
+        Err(FitError::ToleranceNotMet { report })
+    }
+}
+
+/// Runs one deterministic fixed-boundary fit (A11) and evaluates the
+/// sample-grid Euclidean report without applying the tolerance gate.
+///
+/// This is the shared candidate solver for [`fit_patch`] and the P1-15
+/// refinement loop, which accepts or rejects a candidate on the dense
+/// geometric estimator instead of the sample-grid Euclidean error.
+pub(crate) fn fit_patch_candidate(
+    g: &SampleGrid,
+    edges: &PatchEdges,
     o: &FitOpts,
 ) -> Result<(BSplineSurface, FitReport), FitError> {
     validate_options(o)?;
@@ -101,11 +120,7 @@ pub fn fit_patch(
     let surface = BSplineSurface::new(o.degree, o.degree, knots_u, knots_v, grid)
         .map_err(FitError::Spline)?;
     let report = evaluate_surface_report(g, &surface)?;
-    if report.max_error <= o.tolerance {
-        Ok((surface, report))
-    } else {
-        Err(FitError::ToleranceNotMet { report })
-    }
+    Ok((surface, report))
 }
 
 fn invalid_grid(g: &SampleGrid) -> FitError {
@@ -116,7 +131,7 @@ fn invalid_grid(g: &SampleGrid) -> FitError {
     }
 }
 
-fn validate_grid(g: &SampleGrid) -> Result<(), FitError> {
+pub(crate) fn validate_grid(g: &SampleGrid) -> Result<(), FitError> {
     if g.nu < 2 || g.nv < 2 {
         return Err(invalid_grid(g));
     }
@@ -134,7 +149,18 @@ fn validate_grid(g: &SampleGrid) -> Result<(), FitError> {
     Ok(())
 }
 
-fn validate_edges(g: &SampleGrid, edges: &PatchEdges, degree: usize) -> Result<(), FitError> {
+pub(crate) fn validate_edges(
+    g: &SampleGrid,
+    edges: &PatchEdges,
+    degree: usize,
+) -> Result<(), FitError> {
+    validate_edge_curves(edges, degree)?;
+    validate_corners(g, edges)
+}
+
+/// Validates common degree, paired control counts and bitwise knots, and
+/// exact clamped `[0, 1]` knots for the four supplied edge curves.
+pub(crate) fn validate_edge_curves(edges: &PatchEdges, degree: usize) -> Result<(), FitError> {
     let curves = [
         (BoundaryCurve::C0, &edges.c0),
         (BoundaryCurve::C1, &edges.c1),
@@ -182,8 +208,33 @@ fn validate_edges(g: &SampleGrid, edges: &PatchEdges, degree: usize) -> Result<(
             return Err(FitError::EdgeNotClamped { edge });
         }
     }
+    Ok(())
+}
 
-    validate_corners(g, edges)
+/// Compares the shared edge endpoints bitwise without consulting a sample
+/// grid: `c0`/`c1` endpoints are `expected`, `d0`/`d1` endpoints are
+/// `actual`, in corner order `0=(0,0)`, `1=(1,0)`, `2=(0,1)`, `3=(1,1)`.
+pub(crate) fn validate_edge_corners(edges: &PatchEdges) -> Result<(), FitError> {
+    let pairs = [
+        (
+            0_usize,
+            first_control(&edges.c0)?,
+            first_control(&edges.d0)?,
+        ),
+        (1, last_control(&edges.c0)?, first_control(&edges.d1)?),
+        (2, first_control(&edges.c1)?, last_control(&edges.d0)?),
+        (3, last_control(&edges.c1)?, last_control(&edges.d1)?),
+    ];
+    for (corner, expected, actual) in pairs {
+        if !same_point_bits(expected, actual) {
+            return Err(FitError::CornerMismatch {
+                corner,
+                expected,
+                actual,
+            });
+        }
+    }
+    Ok(())
 }
 
 fn check_knots_pair(
