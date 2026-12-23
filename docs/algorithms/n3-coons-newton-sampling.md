@@ -220,7 +220,7 @@ dependency and no `unsafe`.
   exercises 48 quads / 12,288 cells in about 0.8 s in the debug test profile
   including boundary/determinism checks.
 - **Gate and docs** - `cargo xtask check --full` (2026-12-23): 6 stages PASS
-  (fmt, clippy, test, spdx 58 files, deny, doc) with 269 tests run, 269 passed,
+  (fmt, clippy, test, spdx 60 files, deny, doc) with 269 tests run, 269 passed,
   0 skipped. `cargo xtask docs`: PASS, 127 HTML pages; independent relative
   href scan checked 2,122 links with 0 broken (site-root paths excluded). CI,
   docs workflow and live-site evidence are recorded in `docs/tasks/P1-13.md`.
