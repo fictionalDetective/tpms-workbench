@@ -270,3 +270,39 @@ silencing.
 - **Timing** - `cargo test -p tpms-engine --test refine_patch`: 9 passed, 0
   failed, 0.52 s (debug, dominated by the 161x161 brute-force reference); no
   release benchmark required for P1-15.
+- **P1-16 reference checker and property tests** - test-only
+  `crates/tpms-engine/tests/reference_error.rs` (4 tests, all pass) implements
+  the D-025 slow checker and seeded property harness; no production code or
+  public API changes. `ReferenceLevelSet` parametrizes the exact scale-1 level
+  sets (plane `z = level`, unit sphere near `+X` and product bump
+  `z = 0.5 + A sin(pi x) sin(w y)`) and finds nearest distances by brute force:
+  a 33x33 coarse grid scan followed by seven 11x11 zoom scans around the best
+  point, using only point positions and squared distances (never field
+  gradients or the estimator). Sweep parameters: plane cases 9x9 nodes, sphere
+  cases 7x5, bump fits 5x5 samples -> 17x17 dense nodes. `SplitMix64` seeds are
+  `0x5eed1601` (estimator), `0x5eed1602` (adjacent refined patches) and
+  `0x5eed1603` (single fits); `AGREEMENT_MARGIN = 5e-3`.
+  - **Checker sanity (1 test):** plane distances at `0.3`/`0.4` within `1e-5`,
+    sphere inner/outer distances within `1e-6`, bump on-surface distance
+    `<= 1e-5`.
+  - **Seeded estimator agreement (2 planes, 2 spheres, 2 bumps):** plane max
+    gaps `1.295e-12`/`6.007e-13` (mean gaps `5.088e-12`/`3.604e-12`); sphere
+    case 0 estimator `3.496564315e-2` vs brute `3.557675452e-2` (max gap
+    `6.111114e-4`, mean gap `5.571940e-4`), case 1 `5.193497571e-2` vs
+    `5.328268839e-2` (max gap `1.347713e-3`, mean gap `1.249505e-3`); bump
+    case 0 max `2.891483070e-3` (max gap `0`, mean gap `5.706081e-8`), case 1
+    max `2.197499875e-3` (max gap `0`, mean gap `5.701634e-8`). The largest
+    observed max gap is `1.347713e-3`; all max/mean gaps and the one-sided
+    underestimate bound are `<= 5e-3`; repeated plane estimates are bitwise
+    identical.
+  - **Seeded shared-boundary/corner invariants (3 adjacent cases):** amplitudes
+    in `[0.03, 0.08]` on 13x13 sample grids of the 1-periodic product bump,
+    cubic `z = 0.5` edges, tolerance `3e-3`, budget 12; both translated
+    patches report equal iterations, keep shared column controls and `u` knots
+    bit-identical, copy expected refined edge controls/knots bitwise, and
+    evaluate all four corners bitwise equal to grid corners.
+  - **Seeded single-fit invariants (12 cases):** planar fits with seeded
+    degrees 1..=5 and control counts; boundaries and knots copied bitwise,
+    corners bitwise exact, and planar fit report `max_error <= 1e-10`.
+  - **Timing** - `cargo test -p tpms-engine --test reference_error`: 4 passed,
+    0 failed, 0.71 s (debug). No release benchmark required for P1-16.

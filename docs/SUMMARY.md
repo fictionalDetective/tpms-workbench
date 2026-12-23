@@ -31,6 +31,7 @@
   - [D-022: Coons-Newton patch sampling uses arc-length boundary samples, interior projection and signed-area fold rejection](decisions/D-022-coons-newton-sampling.md)
   - [D-023: Fixed-boundary surface fit contract and separable solve](decisions/D-023-fixed-boundary-surface-fit.md)
   - [D-024: Fit-error estimator and control-point refinement with a budget](decisions/D-024-fit-error-estimator-and-refinement.md)
+  - [D-025: Slow reference error checker and estimator agreement margin](decisions/D-025-slow-reference-error-checker.md)
 
 # Task records
 
@@ -72,6 +73,7 @@
 - [P1-13 - Coons-Newton sampler with fold detection](tasks/P1-13.md)
 - [P1-14 - Surface fit with fixed boundary control points (separable solve)](tasks/P1-14.md)
 - [P1-15 - Error estimator and refinement loop with a control-point budget](tasks/P1-15.md)
+- [P1-16 - Slow reference error checker and property tests](tasks/P1-16.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
