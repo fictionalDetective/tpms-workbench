@@ -6,6 +6,12 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+tpms-fit = { version = "0.0.0", path = "../tpms-fit" }
+tpms-trace = { version = "0.0.0", path = "../tpms-trace" }
+
+[dev-dependencies]
+# Internal field presets for analytic gyroid/Schwarz skin fixtures; no external crate.
+tpms-field = { version = "0.0.0", path = "../tpms-field" }
 
 [lints]
 workspace = true

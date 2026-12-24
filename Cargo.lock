@@ -2857,6 +2857,11 @@ version = "0.0.0"
 [[package]]
 name = "tpms-brep"
 version = "0.0.0"
+dependencies = [
+ "tpms-field",
+ "tpms-fit",
+ "tpms-trace",
+]
 
 [[package]]
 name = "tpms-engine"

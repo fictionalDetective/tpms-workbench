@@ -3,7 +3,7 @@
 //! P0-10: the one-way dependency rule, expressed as a test instead of a diagram.
 //!
 //! Allowed local edges (guide §10): field depends on nothing local, trace on field,
-//! fit on trace, brep on fit, step on brep, engine on everything beneath it, app on
+//! fit on trace, brep on fit and trace, step on brep, engine on everything beneath it, app on
 //! engine and render. Crates not listed as keys (proto, backend, render, worker) may
 //! depend on anything except the binaries.
 
@@ -14,7 +14,7 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("tpms-field", &[]),
     ("tpms-trace", &["tpms-field"]),
     ("tpms-fit", &["tpms-trace"]),
-    ("tpms-brep", &["tpms-fit"]),
+    ("tpms-brep", &["tpms-fit", "tpms-trace"]),
     ("tpms-step", &["tpms-brep"]),
     (
         "tpms-engine",
@@ -59,8 +59,10 @@ fn package_name(manifest: &str) -> Option<String> {
     None
 }
 
-/// Local (workspace) dependencies of one manifest, in either spelling:
-/// `tpms-field = { path = ".." }` or `[dependencies.tpms-field]`.
+/// Production local (workspace) dependencies of one manifest, in either
+/// spelling: `tpms-field = { path = ".." }` or `[dependencies.tpms-field]`.
+/// Dev-dependencies are excluded: tests may use internal fixture crates
+/// without making them architecture dependencies of the production crate.
 fn local_deps(manifest: &str) -> Vec<String> {
     let mut deps: Vec<String> = Vec::new();
     let mut in_dependencies = false;
@@ -68,8 +70,9 @@ fn local_deps(manifest: &str) -> Vec<String> {
     for line in manifest.lines().map(str::trim) {
         if line.starts_with('[') {
             let header = line.trim_matches(|c| c == '[' || c == ']');
-            in_dependencies = header.contains("dependencies");
-            if let Some(name) = header.strip_prefix("dependencies.") {
+            in_dependencies =
+                header.contains("dependencies") && !header.starts_with("dev-dependencies");
+            if in_dependencies && let Some(name) = header.strip_prefix("dependencies.") {
                 extend_unique(&mut deps, name);
             }
             continue;
@@ -228,6 +231,12 @@ fn manifest_parsing_handles_both_dependency_spellings() {
 
     let none = "[package]\nname = \"tpms-field\"\n\n[lints]\nworkspace = true\n";
     assert!(local_deps(none).is_empty(), "{:?}", local_deps(none));
+
+    let dev = "[package]\nname = \"tpms-brep\"\n\n[dependencies]\ntpms-fit = { path = \"../tpms-fit\" }\n\n[dev-dependencies]\ntpms-field = { path = \"../tpms-field\" }\n";
+    assert_eq!(local_deps(dev), vec![String::from("tpms-fit")]);
+
+    let dev_table = "[package]\nname = \"tpms-brep\"\n\n[dev-dependencies.tpms-field]\npath = \"../tpms-field\"\n";
+    assert_eq!(local_deps(dev_table), Vec::<String>::new());
 }
 
 #[test]

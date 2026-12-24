@@ -655,6 +655,73 @@ pub fn fit_curve(points: &Polyline, opts: &FitOpts) -> Result<(BSplineCurve, Fit
     }
 }
 
+/// Fits an ordered polyline with caller-supplied degree and clamped knot
+/// vector (A13; `docs/algorithms/a13-fixed-knot-curve-fit.md`, D-026).
+///
+/// `points` supplies the ordered data; its cached arc lengths and `closed` flag
+/// are not trusted. The control-point count is implied by the knots:
+/// `controls = knots.len() - degree - 1`, and must lie in
+/// `[degree + 1, points.points.len()]`. The first and last control points are
+/// copied bitwise from the first and last input points, while the supplied
+/// knots are copied bitwise into the returned [`BSplineCurve`]. The returned
+/// [`FitReport`] evaluates that curve at the A7 data parameters with
+/// `iterations = 1`.
+///
+/// # Errors
+///
+/// Returns [`FitError`] for an unsupported degree, fewer than two points, a
+/// knot count implying too few or too many controls, non-finite or duplicate
+/// points, non-finite distances, a collapsed parameterisation, invalid knot
+/// vectors rejected by [`BSplineCurve::new`], an ill-conditioned or
+/// non-positive-definite A9/A10 banded system, or a non-finite solution or
+/// report value.
+pub fn fit_curve_fixed_knots(
+    points: &Polyline,
+    degree: usize,
+    knots: &[f64],
+    parameterization: Parameterization,
+) -> Result<(BSplineCurve, FitReport), FitError> {
+    if !(1..=MAX_DEGREE).contains(&degree) {
+        return Err(FitError::UnsupportedDegree { degree });
+    }
+    let data = &points.points;
+    if data.len() < 2 {
+        return Err(FitError::TooFewPoints {
+            needed: 2,
+            available: data.len(),
+        });
+    }
+    let minimum = degree.saturating_add(1);
+    let control_points = match knots.len().checked_sub(minimum) {
+        Some(count) if count >= minimum => count,
+        Some(count) => {
+            return Err(FitError::TooFewPoints {
+                needed: minimum,
+                available: count,
+            });
+        }
+        None => {
+            return Err(FitError::Spline(SplineError::KnotCount {
+                expected: minimum,
+                actual: knots.len(),
+            }));
+        }
+    };
+    if control_points > data.len() {
+        return Err(FitError::TooFewPoints {
+            needed: control_points,
+            available: data.len(),
+        });
+    }
+    let parameters = parameterize(data, parameterization)?;
+    let probe = vec![[0.0; 3]; control_points];
+    BSplineCurve::new(degree, knots.to_vec(), probe).map_err(FitError::Spline)?;
+    let ctrl = solve_least_squares(degree, knots, &parameters, data)?;
+    let curve = BSplineCurve::new(degree, knots.to_vec(), ctrl).map_err(FitError::Spline)?;
+    let report = evaluate_report(&curve, data, &parameters, 1)?;
+    Ok((curve, report))
+}
+
 pub(crate) fn validate_options(opts: &FitOpts) -> Result<(), FitError> {
     if !(1..=MAX_DEGREE).contains(&opts.degree) {
         return Err(FitError::UnsupportedDegree {

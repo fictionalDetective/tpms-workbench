@@ -1,3 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! Topology, instancing and sewing by shared boundaries.
+//! Topology, skin assembly and orientation checks for B-rep models.
+//!
+//! P1-17 provides the B-rep entity set ([`Brep`], [`Vertex`], [`Edge`],
+//! [`Face`], [`Shell`]), canonical shared-edge skin assembly
+//! ([`assemble_skin`], [`SkinAssembly`], [`SkinSide`]) with one global
+//! same-resolution fit, and the two topology validators [`validate_brep`] and
+//! [`validate_skin_assembly`] with their typed reports and errors. No STEP
+//! serialization is part of this crate yet.
+
+mod assemble;
+mod brep;
+mod validate;
+
+pub use assemble::assemble_skin;
+pub use brep::{Brep, Edge, EdgeUse, Face, FaceGeometry, Shell, SkinAssembly, SkinSide, Vertex};
+pub use validate::{
+    BrepError, BrepReport, BrepShellReport, EdgeEndpoint, SkinComponentReport, SkinReport,
+    validate_brep, validate_skin_assembly,
+};

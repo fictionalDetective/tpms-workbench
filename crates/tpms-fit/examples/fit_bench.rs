@@ -801,10 +801,18 @@ fn sanity_check_fit() -> Result<(), Box<dyn Error>> {
     );
     let input = make_polyline(curve_points(9));
     let (fitted, report) = fit::fit_curve(&input, &defaults)?;
+    let (fixed, fixed_report) = fit::fit_curve_fixed_knots(
+        &input,
+        1,
+        &[0.0, 0.0, 1.0, 1.0],
+        fit::Parameterization::ChordLength,
+    )?;
     let _ = (
         fitted.degree(),
         fitted.knots().len(),
         fitted.ctrl().len(),
+        fixed.ctrl().len(),
+        fixed_report.iterations,
         report.max_error,
         report.mean_error,
         report.control_points,

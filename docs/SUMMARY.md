@@ -32,6 +32,7 @@
   - [D-023: Fixed-boundary surface fit contract and separable solve](decisions/D-023-fixed-boundary-surface-fit.md)
   - [D-024: Fit-error estimator and control-point refinement with a budget](decisions/D-024-fit-error-estimator-and-refinement.md)
   - [D-025: Slow reference error checker and estimator agreement margin](decisions/D-025-slow-reference-error-checker.md)
+  - [D-026: B-rep data structures, skin assembly and topology checks](decisions/D-026-brep-topology-and-skin-assembly.md)
 
 # Task records
 
@@ -74,6 +75,7 @@
 - [P1-14 - Surface fit with fixed boundary control points (separable solve)](tasks/P1-14.md)
 - [P1-15 - Error estimator and refinement loop with a control-point budget](tasks/P1-15.md)
 - [P1-16 - Slow reference error checker and property tests](tasks/P1-16.md)
+- [P1-17 - B-rep data structures and skin assembly with topology checks](tasks/P1-17.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
@@ -89,6 +91,7 @@
 - [A10 - Conditioning guard for banded Cholesky](algorithms/a10-conditioning-guard.md)
 - [A11 - Fixed-boundary surface fit with separable banded solve](algorithms/a11-fixed-boundary-surface-fit.md)
 - [A12 - Boehm single-knot insertion for shared-edge refinement](algorithms/a12-boehm-knot-insertion.md)
+- [A13 - Fixed-knot curve fit for shared edges](algorithms/a13-fixed-knot-curve-fit.md)
 - [N3 - Coons patch plus Newton sampling and fold check](algorithms/n3-coons-newton-sampling.md)
 - [N5 - Fit-error estimator and bounded refinement loop](algorithms/n5-fit-error-estimator-and-refinement.md)
 
