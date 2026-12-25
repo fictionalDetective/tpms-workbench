@@ -37,6 +37,7 @@ records were merged in this repository:
 | [D-024](D-024-fit-error-estimator-and-refinement.md) | §17.3 / §18.5 / §18.8 P1-15 / §20 `tpms-fit` / pipeline §20 N5, A12 | Fit-error estimator on a four-times-denser grid, Boehm edge refinement, control-point budget and `ToleranceNotMet` report contract (accepted 2026-12-23) |
 | [D-025](D-025-slow-reference-error-checker.md) | §18.5 / §18.8 P1-16 / §21 verification / pipeline §20 N5 | Slow test-only reference error checker, seeded property harness and `5e-3` estimator agreement margin (accepted 2026-12-23) |
 | [D-026](D-026-brep-topology-and-skin-assembly.md) | 17.4 / 18.6 / 18.8 P1-17 / 20 `Brep`/`Shell`/`validate_shell` / pipeline 20 A13 | B-rep entity set, canonical skin assembly, fixed-knot global same-resolution fit, explicit `same_sense`, Euclidean `validate_brep` and periodic `validate_skin_assembly` with finite boundary ledger (accepted 2026-12-23) |
+| [D-027](D-027-planar-caps-and-closed-sheet-cells.md) | 18.1 / 18.6 / 18.7 / 18.8 P1-18 / 20 `Brep`/`Shell`/`validate_shell` | Planar cap faces with outer/inner loops, box-edge events and segments, sheet assembly API, planar validator checks and closed sheet-shell acceptance (accepted 2026-12-25) |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's

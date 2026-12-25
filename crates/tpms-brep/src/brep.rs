@@ -33,22 +33,39 @@ pub struct EdgeUse {
     pub forward: bool,
 }
 
+/// A planar face carrier with an explicit unit normal.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Plane {
+    /// Any point on the plane; cap faces use a box-face corner at cell minima
+    /// on the two free axes.
+    pub origin: [f64; 3],
+    /// Unit plane normal; finite and satisfying `abs(||normal|| - 1) <= 1e-9`
+    /// when validated.
+    pub normal: [f64; 3],
+}
+
 /// Geometry attached to a [`Face`].
 #[derive(Debug, Clone, PartialEq)]
 pub enum FaceGeometry {
     /// Tensor-product B-spline surface approximating the level set.
     BSpline(BSplineSurface),
+    /// Exact planar cap face with an explicit unit normal.
+    Plane(Plane),
 }
 
-/// A topological face bounded by one closed simple edge loop.
+/// A topological face bounded by one closed outer loop and zero or more
+/// closed inner (hole) loops.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Face {
     /// Underlying surface geometry.
     pub geometry: FaceGeometry,
     /// `true` keeps the natural loop orientation, `false` reverses it.
     pub same_sense: bool,
-    /// Closed boundary loop in traversal order.
-    pub edges: Vec<EdgeUse>,
+    /// Closed outer boundary loop in traversal order.
+    pub outer: Vec<EdgeUse>,
+    /// Closed inner (hole) loops in traversal order; must be empty on
+    /// B-spline faces and on every skin face.
+    pub inner: Vec<Vec<EdgeUse>>,
 }
 
 /// A connected set of face indices forming a shell.
@@ -147,4 +164,33 @@ pub struct SkinAssembly {
     pub(crate) vertex_classes: Vec<VertexClass>,
     /// Periodic edge class of each finite edge, aligned with `brep.edges`.
     pub(crate) edge_classes: Vec<EdgeClass>,
+}
+
+/// A closed finite-cell sheet solid `abs(f - c) <= t` with both skins and
+/// planar box-face caps.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SheetAssembly {
+    /// Closed finite-cell B-rep: Minus skin, Plus skin, box-edge segment edges
+    /// and planar cap faces.
+    pub brep: Brep,
+    /// Periodic cell shared by both skins and every cap plane.
+    pub cell: Cell,
+    /// Sheet centre level `c` in `f(p) = c`.
+    pub level: f64,
+    /// Half-thickness `t > 0` of the sheet cell.
+    pub thickness: f64,
+    /// Common requested B-spline degree of both skins.
+    pub degree: usize,
+    /// Accepted common control-point count of the Minus skin.
+    pub minus_control_points: usize,
+    /// Accepted common control-point count of the Plus skin.
+    pub plus_control_points: usize,
+    /// Largest accepted dense error estimate of the Minus skin.
+    pub minus_max_error: f64,
+    /// Largest accepted dense error estimate of the Plus skin.
+    pub plus_max_error: f64,
+    /// Number of planar cap faces appended after the two skins.
+    pub cap_faces: usize,
+    /// Number of straight box-edge segment edges appended after the skins.
+    pub box_edge_segments: usize,
 }

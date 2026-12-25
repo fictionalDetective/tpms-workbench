@@ -33,6 +33,7 @@
   - [D-024: Fit-error estimator and control-point refinement with a budget](decisions/D-024-fit-error-estimator-and-refinement.md)
   - [D-025: Slow reference error checker and estimator agreement margin](decisions/D-025-slow-reference-error-checker.md)
   - [D-026: B-rep data structures, skin assembly and topology checks](decisions/D-026-brep-topology-and-skin-assembly.md)
+  - [D-027: Planar cap faces, box-edge segments and closed sheet cells](decisions/D-027-planar-caps-and-closed-sheet-cells.md)
 
 # Task records
 
@@ -76,6 +77,7 @@
 - [P1-15 - Error estimator and refinement loop with a control-point budget](tasks/P1-15.md)
 - [P1-16 - Slow reference error checker and property tests](tasks/P1-16.md)
 - [P1-17 - B-rep data structures and skin assembly with topology checks](tasks/P1-17.md)
+- [P1-18 - Planar cap faces, box-edge segments and closed sheet cells](tasks/P1-18.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers

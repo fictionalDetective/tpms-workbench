@@ -52,10 +52,11 @@ fn face(edges: &[(usize, bool)]) -> Result<Face, Box<dyn Error>> {
     Ok(Face {
         geometry: FaceGeometry::BSpline(bilinear_surface()?),
         same_sense: true,
-        edges: edges
+        outer: edges
             .iter()
             .map(|&(edge, forward)| EdgeUse { edge, forward })
             .collect(),
+        inner: Vec::new(),
     })
 }
 
@@ -115,17 +116,19 @@ fn two_tetrahedra() -> Result<Brep, Box<dyn Error>> {
     }
     let face_offset = brep.faces.len();
     for record in &single.faces {
-        brep.faces.push(Face {
-            geometry: record.geometry.clone(),
-            same_sense: record.same_sense,
-            edges: record
-                .edges
-                .iter()
+        let offset_loop = |uses: &[EdgeUse]| -> Vec<EdgeUse> {
+            uses.iter()
                 .map(|used| EdgeUse {
                     edge: used.edge + single.edges.len(),
                     forward: used.forward,
                 })
-                .collect(),
+                .collect()
+        };
+        brep.faces.push(Face {
+            geometry: record.geometry.clone(),
+            same_sense: record.same_sense,
+            outer: offset_loop(&record.outer),
+            inner: record.inner.iter().map(|uses| offset_loop(uses)).collect(),
         });
     }
     brep.shells.push(Shell {
@@ -234,14 +237,14 @@ fn edge_endpoint_failures_are_typed() -> Result<(), Box<dyn Error>> {
 #[test]
 fn face_loop_failures_are_typed() -> Result<(), Box<dyn Error>> {
     let mut bad = tetrahedron()?;
-    bad.faces[0].edges.truncate(2);
+    bad.faces[0].outer.truncate(2);
     expect_brep_error(
         validate_brep(&bad),
         BrepError::DegenerateFaceLoop { face: 0, uses: 2 },
     );
 
     let mut bad = tetrahedron()?;
-    bad.faces[0].edges[1].forward = false;
+    bad.faces[0].outer[1].forward = false;
     expect_brep_error(
         validate_brep(&bad),
         BrepError::OpenFaceLoop {
@@ -251,7 +254,7 @@ fn face_loop_failures_are_typed() -> Result<(), Box<dyn Error>> {
     );
 
     let mut bad = tetrahedron()?;
-    bad.faces[0].edges.push(EdgeUse {
+    bad.faces[0].outer.push(EdgeUse {
         edge: 99,
         forward: true,
     });
@@ -268,7 +271,7 @@ fn face_loop_failures_are_typed() -> Result<(), Box<dyn Error>> {
     bad.faces[0] = Face {
         geometry: FaceGeometry::BSpline(bilinear_surface()?),
         same_sense: true,
-        edges: vec![
+        outer: vec![
             EdgeUse {
                 edge: 0,
                 forward: true,
@@ -286,6 +289,7 @@ fn face_loop_failures_are_typed() -> Result<(), Box<dyn Error>> {
                 forward: false,
             },
         ],
+        inner: Vec::new(),
     };
     expect_brep_error(
         validate_brep(&bad),
@@ -298,7 +302,7 @@ fn face_loop_failures_are_typed() -> Result<(), Box<dyn Error>> {
     bad.faces[0] = Face {
         geometry: FaceGeometry::BSpline(bilinear_surface()?),
         same_sense: true,
-        edges: vec![
+        outer: vec![
             EdgeUse {
                 edge: 0,
                 forward: true,
@@ -316,6 +320,7 @@ fn face_loop_failures_are_typed() -> Result<(), Box<dyn Error>> {
                 forward: true,
             },
         ],
+        inner: Vec::new(),
     };
     expect_brep_error(
         validate_brep(&bad),
@@ -376,7 +381,7 @@ fn edge_incidence_failures_are_typed() -> Result<(), Box<dyn Error>> {
     );
 
     let mut bad = tetrahedron()?;
-    bad.faces[1].edges = vec![
+    bad.faces[1].outer = vec![
         EdgeUse {
             edge: 0,
             forward: true,
@@ -450,12 +455,14 @@ fn assert_boundary_ledger(assembly: &SkinAssembly, report: &tpms_brep::SkinRepor
             .expect("boundary ledger edge must exist");
         assert_eq!(entry.start, record.start);
         assert_eq!(entry.end, record.end);
-        let used = brep
+        let face = brep
             .faces
             .get(entry.face)
-            .expect("boundary ledger face must exist")
-            .edges
+            .expect("boundary ledger face must exist");
+        let used = face
+            .outer
             .iter()
+            .chain(face.inner.iter().flatten())
             .filter(|use_record| use_record.edge == entry.edge)
             .count();
         assert_eq!(used, 1, "boundary edge must have exactly one face use");
@@ -481,8 +488,9 @@ fn assert_shared_edge_identity(
     let brep = &assembly.brep;
     let mut uses: BTreeMap<usize, Vec<(usize, bool)>> = BTreeMap::new();
     for (face_index, face) in brep.faces.iter().enumerate() {
-        assert_eq!(face.edges.len(), 4, "quad face loops have four edge uses");
-        for used in &face.edges {
+        assert_eq!(face.outer.len(), 4, "quad face loops have four edge uses");
+        assert!(face.inner.is_empty(), "skin faces have no inner loops");
+        for used in &face.outer {
             uses.entry(used.edge)
                 .or_default()
                 .push((face_index, used.forward));
@@ -522,7 +530,9 @@ fn assert_shared_edge_identity(
     }
     assert_eq!(boundary_uses, report.boundary_edges.len());
     for (face_index, face) in brep.faces.iter().enumerate() {
-        let FaceGeometry::BSpline(surface) = &face.geometry;
+        let FaceGeometry::BSpline(surface) = &face.geometry else {
+            return Err(format!("face {face_index} is not a B-spline face").into());
+        };
         assert_eq!(surface.deg_u(), assembly.degree, "face {face_index} deg_u");
         assert_eq!(surface.deg_v(), assembly.degree, "face {face_index} deg_v");
         assert_eq!(
@@ -578,7 +588,7 @@ fn gyroid_skin_both_sides_and_determinism() -> Result<(), Box<dyn Error>> {
             "Plus face {index} reverses loop orientation"
         );
         assert_eq!(left.geometry, right.geometry);
-        assert_eq!(right.edges, reversed_loop(&left.edges));
+        assert_eq!(right.outer, reversed_loop(&left.outer));
     }
 
     let minus_report = validate_skin_assembly(&minus)?;
@@ -722,7 +732,7 @@ fn assert_skin_validation_failures(assembly: SkinAssembly) {
     );
 
     let mut open_loop = assembly.clone();
-    open_loop.brep.faces[0].edges[0].forward = !open_loop.brep.faces[0].edges[0].forward;
+    open_loop.brep.faces[0].outer[0].forward = !open_loop.brep.faces[0].outer[0].forward;
     assert_eq!(
         validate_skin_assembly(&open_loop),
         Err(BrepError::OpenFaceLoop {
@@ -732,7 +742,7 @@ fn assert_skin_validation_failures(assembly: SkinAssembly) {
     );
 
     let mut short_loop = assembly;
-    short_loop.brep.faces[0].edges.truncate(2);
+    short_loop.brep.faces[0].outer.truncate(2);
     assert_eq!(
         validate_skin_assembly(&short_loop),
         Err(BrepError::DegenerateFaceLoop { face: 0, uses: 2 })

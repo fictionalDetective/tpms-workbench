@@ -5,10 +5,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
-use tpms_fit::FitError;
+use tpms_fit::{FitError, SplineError};
 use tpms_trace::{Cell, LayoutValidationError, PatchError};
 
-use crate::brep::{Brep, EdgeClass, Face, FaceGeometry, SkinAssembly, SkinSide, VertexClass};
+use crate::brep::{
+    Brep, EdgeClass, EdgeUse, Face, FaceGeometry, Plane, SkinAssembly, SkinSide, VertexClass,
+};
+use crate::planar;
 
 const LATTICE_TOLERANCE_FACTOR: f64 = 1e-6;
 
@@ -237,6 +240,62 @@ pub enum BrepError {
         /// Index of the split face.
         face: usize,
     },
+    /// The requested sheet half-thickness is non-finite, non-positive, or
+    /// pushes an offset level out of finite range.
+    InvalidThickness,
+    /// The sheet centre level is not finite.
+    InvalidLevel,
+    /// The two skin splits do not use the same layout cell.
+    CellMismatch,
+    /// A finite boundary edge lies on zero or more than one box-face plane.
+    CapBoundaryNotOnPlane {
+        /// Merged edge index in the sheet B-rep.
+        edge: usize,
+    },
+    /// A finite boundary vertex lies on no box-face plane or is ambiguous.
+    CapBoundaryVertex {
+        /// Merged vertex index in the sheet B-rep.
+        vertex: usize,
+    },
+    /// Two distinct box-edge events are coincident within tolerance.
+    CapEventCollision,
+    /// Field evaluation failed while classifying a box-edge solid interval.
+    CapFieldEval,
+    /// Construction of a straight box-edge segment B-spline failed.
+    CapCurveBuild {
+        /// Underlying B-spline construction failure.
+        source: SplineError,
+    },
+    /// A planar cap edge curve failed evaluation during loop sampling.
+    CapCurveEval {
+        /// Merged edge index whose curve failed.
+        edge: usize,
+        /// Underlying B-spline evaluation failure.
+        source: SplineError,
+    },
+    /// A box-face cap graph has a node whose incoming/outgoing count is not 1.
+    CapLoopInconsistent {
+        /// Zero-based box-face axis.
+        axis: usize,
+        /// Zero-based box-face side (`0 = min`, `1 = max`).
+        side: usize,
+        /// Merged vertex index of the inconsistent node.
+        node: usize,
+    },
+    /// A cap loop has non-finite or degenerate sampled area.
+    CapLoopDegenerate {
+        /// Zero-based box-face axis.
+        axis: usize,
+        /// Zero-based box-face side.
+        side: usize,
+    },
+    /// No outer cap loop contains a hole loop.
+    CapHoleUncontained {
+        /// Zero-based box-face axis.
+        axis: usize,
+        /// Zero-based box-face side.
+        side: usize,
+    },
     /// The B-rep has no vertices, edges, or faces.
     EmptyBrep,
     /// A vertex coordinate is not finite.
@@ -275,8 +334,56 @@ pub enum BrepError {
         /// Index of the rejected edge.
         edge: usize,
     },
-    /// A face surface has a non-finite control point.
+    /// A face geometry has non-finite data (B-spline control point or plane
+    /// origin/normal).
     NonFiniteFaceGeometry {
+        /// Index of the rejected face.
+        face: usize,
+    },
+    /// A planar face normal is zero, non-finite, or not unit length within
+    /// `1e-9`.
+    InvalidPlaneNormal {
+        /// Index of the rejected face.
+        face: usize,
+    },
+    /// A vertex referenced by a planar face is off the face plane.
+    FaceVertexOffPlane {
+        /// Index of the rejected face.
+        face: usize,
+        /// Index of the off-plane vertex.
+        vertex: usize,
+    },
+    /// An edge control point used by a planar face is off the face plane.
+    FaceEdgeOffPlane {
+        /// Index of the rejected face.
+        face: usize,
+        /// Index of the off-plane edge.
+        edge: usize,
+    },
+    /// A planar face loop has non-finite or degenerate sampled area.
+    DegeneratePlanarLoop {
+        /// Index of the rejected face.
+        face: usize,
+        /// Loop index: `0` is the outer loop, `1..` are inner loops.
+        loop_index: usize,
+    },
+    /// A planar face outer loop is not positive or an inner loop is not
+    /// negative around the outward normal.
+    PlanarLoopOrientation {
+        /// Index of the rejected face.
+        face: usize,
+        /// Loop index: `0` is the outer loop, `1..` are inner loops.
+        loop_index: usize,
+    },
+    /// A planar inner loop does not lie inside the outer loop.
+    PlanarHoleNotContained {
+        /// Index of the rejected face.
+        face: usize,
+        /// Loop index of the uncontained inner loop (`1..`).
+        loop_index: usize,
+    },
+    /// A B-spline face has one or more inner loops.
+    InnerLoopsOnSplineFace {
         /// Index of the rejected face.
         face: usize,
     },
@@ -289,7 +396,8 @@ pub enum BrepError {
         /// Missing edge index.
         edge: usize,
     },
-    /// A face loop has fewer than three edge uses.
+    /// A face loop has fewer than the minimum edge uses (3 for B-spline faces,
+    /// 2 for planar faces).
     DegenerateFaceLoop {
         /// Index of the rejected face.
         face: usize,
@@ -426,6 +534,12 @@ impl fmt::Display for BrepError {
         if let Some(result) = fmt_topology(self, f) {
             return result;
         }
+        if let Some(result) = fmt_cap(self, f) {
+            return result;
+        }
+        if let Some(result) = fmt_planar(self, f) {
+            return result;
+        }
         fmt_skin(self, f).unwrap_or_else(|| f.write_str("unclassified B-rep error"))
     }
 }
@@ -513,6 +627,53 @@ fn fmt_assembly(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Re
     })
 }
 
+fn fmt_cap(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Result> {
+    Some(match error {
+        BrepError::InvalidThickness => {
+            f.write_str("sheet thickness must be finite, positive and have finite offsets")
+        }
+        BrepError::InvalidLevel => f.write_str("sheet centre level must be finite"),
+        BrepError::CellMismatch => f.write_str("skin splits use different layout cells"),
+        BrepError::CapBoundaryNotOnPlane { edge } => {
+            write!(
+                f,
+                "boundary edge {edge} does not lie on exactly one box face"
+            )
+        }
+        BrepError::CapBoundaryVertex { vertex } => {
+            write!(f, "boundary vertex {vertex} does not lie on a box face")
+        }
+        BrepError::CapEventCollision => {
+            f.write_str("two distinct box-edge events coincide within tolerance")
+        }
+        BrepError::CapFieldEval => {
+            f.write_str("field evaluation failed while classifying a box-edge interval")
+        }
+        BrepError::CapCurveBuild { source } => {
+            write!(f, "box-edge segment B-spline construction failed: {source}")
+        }
+        BrepError::CapCurveEval { edge, source } => {
+            write!(f, "cap curve {edge} evaluation failed: {source}")
+        }
+        BrepError::CapLoopInconsistent { axis, side, node } => {
+            write!(
+                f,
+                "cap graph on axis {axis} side {side} is inconsistent at node {node}"
+            )
+        }
+        BrepError::CapLoopDegenerate { axis, side } => {
+            write!(f, "cap loop on axis {axis} side {side} is degenerate")
+        }
+        BrepError::CapHoleUncontained { axis, side } => {
+            write!(
+                f,
+                "cap hole on axis {axis} side {side} lies in no outer loop"
+            )
+        }
+        _ => return None,
+    })
+}
+
 fn fmt_topology(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Result> {
     Some(match error {
         BrepError::EmptyBrep => f.write_str("B-rep has no vertices, edges, or faces"),
@@ -540,9 +701,6 @@ fn fmt_topology(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Re
         BrepError::NonFiniteEdgeCurve { edge } => {
             write!(f, "edge {edge} curve has a non-finite control point")
         }
-        BrepError::NonFiniteFaceGeometry { face } => {
-            write!(f, "face {face} surface has a non-finite control point")
-        }
         BrepError::InvalidFaceEdge {
             face,
             position,
@@ -553,7 +711,7 @@ fn fmt_topology(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Re
         ),
         BrepError::DegenerateFaceLoop { face, uses } => write!(
             f,
-            "face {face} loop has {uses} edge uses; at least 3 are required"
+            "face {face} loop has {uses} edge uses; fewer than the required minimum"
         ),
         BrepError::OpenFaceLoop { face, position } => {
             write!(f, "face {face} loop is open at edge use {position}")
@@ -600,6 +758,48 @@ fn fmt_topology(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Re
             f,
             "shell {shell} has invalid Euler characteristic {euler_characteristic}"
         ),
+        _ => return None,
+    })
+}
+
+fn fmt_planar(error: &BrepError, f: &mut fmt::Formatter<'_>) -> Option<fmt::Result> {
+    Some(match error {
+        BrepError::NonFiniteFaceGeometry { face } => {
+            write!(f, "face {face} geometry has non-finite data")
+        }
+        BrepError::InvalidPlaneNormal { face } => {
+            write!(f, "face {face} plane normal is not a finite unit vector")
+        }
+        BrepError::FaceVertexOffPlane { face, vertex } => {
+            write!(f, "face {face} vertex {vertex} is off the face plane")
+        }
+        BrepError::FaceEdgeOffPlane { face, edge } => {
+            write!(
+                f,
+                "face {face} edge {edge} has a control point off the face plane"
+            )
+        }
+        BrepError::DegeneratePlanarLoop { face, loop_index } => {
+            write!(
+                f,
+                "face {face} loop {loop_index} has zero or degenerate area"
+            )
+        }
+        BrepError::PlanarLoopOrientation { face, loop_index } => {
+            write!(
+                f,
+                "face {face} loop {loop_index} has the wrong planar orientation"
+            )
+        }
+        BrepError::PlanarHoleNotContained { face, loop_index } => {
+            write!(
+                f,
+                "face {face} inner loop {loop_index} is not contained in the outer loop"
+            )
+        }
+        BrepError::InnerLoopsOnSplineFace { face } => {
+            write!(f, "face {face} is a B-spline face with inner loops")
+        }
         _ => return None,
     })
 }
@@ -654,6 +854,7 @@ impl std::error::Error for BrepError {
             | Self::PatchFit { source, .. }
             | Self::PatchEstimate { source, .. }
             | Self::Fit(source) => Some(source),
+            Self::CapCurveBuild { source } | Self::CapCurveEval { source, .. } => Some(source),
             _ => None,
         }
     }
@@ -671,7 +872,8 @@ struct FaceUse {
 ///
 /// Checks in order: non-empty arrays, finite vertices, valid edge endpoints
 /// with bitwise B-spline endpoint agreement, every vertex used, finite face
-/// geometry, closed simple face loops, shell ordering/coverage/connectedness,
+/// geometry, closed simple face loops (outer and inner), planar face
+/// planarity/orientation/containment, shell ordering/coverage/connectedness,
 /// exactly two opposite edge uses within one shell, and per-shell even Euler
 /// characteristic `<= 2` with genus `(2 - chi) / 2`.
 ///
@@ -877,24 +1079,83 @@ fn validate_vertices_and_edges(brep: &Brep) -> Result<(), BrepError> {
 }
 
 fn face_loop(brep: &Brep, face_index: usize, face: &Face) -> Result<Vec<FaceUse>, BrepError> {
-    let FaceGeometry::BSpline(surface) = &face.geometry;
-    if !surface
-        .ctrl()
-        .points()
-        .iter()
-        .all(|point| point.iter().all(|value| value.is_finite()))
-    {
-        return Err(BrepError::NonFiniteFaceGeometry { face: face_index });
+    let minimum_uses = match &face.geometry {
+        FaceGeometry::BSpline(surface) => {
+            if !surface
+                .ctrl()
+                .points()
+                .iter()
+                .all(|point| point.iter().all(|value| value.is_finite()))
+            {
+                return Err(BrepError::NonFiniteFaceGeometry { face: face_index });
+            }
+            if !face.inner.is_empty() {
+                return Err(BrepError::InnerLoopsOnSplineFace { face: face_index });
+            }
+            3
+        }
+        FaceGeometry::Plane(plane) => {
+            if !plane.origin.iter().all(|value| value.is_finite())
+                || !plane.normal.iter().all(|value| value.is_finite())
+            {
+                return Err(BrepError::NonFiniteFaceGeometry { face: face_index });
+            }
+            let norm_squared = planar::dot(plane.normal, plane.normal);
+            let norm = norm_squared.sqrt();
+            if !norm.is_finite() || (norm - 1.0).abs() > planar::PLANE_TOLERANCE_FACTOR {
+                return Err(BrepError::InvalidPlaneNormal { face: face_index });
+            }
+            2
+        }
+    };
+    let mut seen_edges = BTreeSet::new();
+    let mut seen_vertices = BTreeSet::new();
+    let mut loops_uses = Vec::with_capacity(face.inner.len().saturating_add(1));
+    loops_uses.push(build_loop(
+        brep,
+        face_index,
+        &face.outer,
+        minimum_uses,
+        &mut seen_edges,
+        &mut seen_vertices,
+    )?);
+    for inner in &face.inner {
+        loops_uses.push(build_loop(
+            brep,
+            face_index,
+            inner,
+            minimum_uses,
+            &mut seen_edges,
+            &mut seen_vertices,
+        )?);
     }
-    let use_count = face.edges.len();
-    if use_count < 3 {
+    if let FaceGeometry::Plane(plane) = &face.geometry {
+        validate_planar_face(brep, face_index, face.same_sense, plane, &loops_uses)?;
+    }
+    let mut flattened = Vec::new();
+    for uses in &loops_uses {
+        flattened.extend_from_slice(uses);
+    }
+    Ok(flattened)
+}
+
+fn build_loop(
+    brep: &Brep,
+    face_index: usize,
+    loop_uses: &[EdgeUse],
+    minimum_uses: usize,
+    seen_edges: &mut BTreeSet<usize>,
+    seen_vertices: &mut BTreeSet<usize>,
+) -> Result<Vec<FaceUse>, BrepError> {
+    let use_count = loop_uses.len();
+    if use_count < minimum_uses {
         return Err(BrepError::DegenerateFaceLoop {
             face: face_index,
             uses: use_count,
         });
     }
     let mut uses = Vec::with_capacity(use_count);
-    for (position, used) in face.edges.iter().enumerate() {
+    for (position, used) in loop_uses.iter().enumerate() {
         let Some(edge) = brep.edges.get(used.edge) else {
             return Err(BrepError::InvalidFaceEdge {
                 face: face_index,
@@ -925,7 +1186,6 @@ fn face_loop(brep: &Brep, face_index: usize, face: &Face) -> Result<Vec<FaceUse>
             });
         }
     }
-    let mut seen_edges = BTreeSet::new();
     for used in &uses {
         if !seen_edges.insert(used.edge) {
             return Err(BrepError::DuplicateFaceEdge {
@@ -934,7 +1194,6 @@ fn face_loop(brep: &Brep, face_index: usize, face: &Face) -> Result<Vec<FaceUse>
             });
         }
     }
-    let mut seen_vertices = BTreeSet::new();
     for used in &uses {
         if !seen_vertices.insert(used.start) {
             return Err(BrepError::RepeatedFaceVertex {
@@ -944,6 +1203,106 @@ fn face_loop(brep: &Brep, face_index: usize, face: &Face) -> Result<Vec<FaceUse>
         }
     }
     Ok(uses)
+}
+
+fn validate_planar_face(
+    brep: &Brep,
+    face_index: usize,
+    same_sense: bool,
+    plane: &Plane,
+    loops: &[Vec<FaceUse>],
+) -> Result<(), BrepError> {
+    for uses in loops {
+        for used in uses {
+            let point = brep
+                .vertices
+                .get(used.start)
+                .map(|record| record.point)
+                .ok_or(BrepError::TopologyMismatch)?;
+            if planar::plane_distance(plane.origin, plane.normal, point)
+                > planar::plane_tolerance(plane.origin, point)
+            {
+                return Err(BrepError::FaceVertexOffPlane {
+                    face: face_index,
+                    vertex: used.start,
+                });
+            }
+        }
+    }
+    for uses in loops {
+        for used in uses {
+            let edge = brep
+                .edges
+                .get(used.edge)
+                .ok_or(BrepError::TopologyMismatch)?;
+            for &point in edge.curve.ctrl() {
+                if planar::plane_distance(plane.origin, plane.normal, point)
+                    > planar::plane_tolerance(plane.origin, point)
+                {
+                    return Err(BrepError::FaceEdgeOffPlane {
+                        face: face_index,
+                        edge: used.edge,
+                    });
+                }
+            }
+        }
+    }
+    let outward = if same_sense {
+        plane.normal
+    } else {
+        [-plane.normal[0], -plane.normal[1], -plane.normal[2]]
+    };
+    let mut sampled = Vec::with_capacity(loops.len());
+    for (loop_index, uses) in loops.iter().enumerate() {
+        let edge_uses: Vec<EdgeUse> = uses
+            .iter()
+            .map(|used| EdgeUse {
+                edge: used.edge,
+                forward: used.forward,
+            })
+            .collect();
+        let points = planar::sample_loop(&brep.edges, &brep.vertices, &edge_uses)?;
+        let area = planar::signed_area(&points, outward);
+        if !area.is_finite() || area.abs() <= planar::area_tolerance(&points) {
+            return Err(BrepError::DegeneratePlanarLoop {
+                face: face_index,
+                loop_index,
+            });
+        }
+        let orientation_ok = if loop_index == 0 {
+            area > 0.0
+        } else {
+            area < 0.0
+        };
+        if !orientation_ok {
+            return Err(BrepError::PlanarLoopOrientation {
+                face: face_index,
+                loop_index,
+            });
+        }
+        sampled.push(points);
+    }
+    let axes = planar::projection_axes(outward);
+    let Some(outer_points) = sampled.first() else {
+        return Err(BrepError::TopologyMismatch);
+    };
+    let outer_polygon = planar::project_points(outer_points, axes);
+    for (loop_index, points) in sampled.iter().enumerate().skip(1) {
+        let Some(&first_point) = points.first() else {
+            return Err(BrepError::DegeneratePlanarLoop {
+                face: face_index,
+                loop_index,
+            });
+        };
+        let projected = [first_point[axes.0], first_point[axes.1]];
+        if !planar::point_in_polygon(projected, &outer_polygon) {
+            return Err(BrepError::PlanarHoleNotContained {
+                face: face_index,
+                loop_index,
+            });
+        }
+    }
+    Ok(())
 }
 
 fn validate_shells(brep: &Brep, face_uses: &[Vec<FaceUse>]) -> Result<Vec<usize>, BrepError> {
@@ -1515,10 +1874,11 @@ mod tests {
         Ok(Face {
             geometry: FaceGeometry::BSpline(bilinear_surface()?),
             same_sense: true,
-            edges: uses
+            outer: uses
                 .iter()
                 .map(|&(edge, forward)| EdgeUse { edge, forward })
                 .collect(),
+            inner: Vec::new(),
         })
     }
 

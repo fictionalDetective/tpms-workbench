@@ -1110,7 +1110,8 @@ fn build_brep(
         faces.push(Face {
             geometry: FaceGeometry::BSpline(surface),
             same_sense: matches!(side, SkinSide::Minus),
-            edges: loop_uses(quad, side),
+            outer: loop_uses(quad, side),
+            inner: Vec::new(),
         });
     }
     let shells = finite_shells(quads)?;
