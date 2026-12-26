@@ -1,86 +1,214 @@
+<div align="center">
+
 # TPMS Workbench
 
-A Windows-first desktop application for designing, validating and exporting triply
-periodic minimal surfaces (TPMS) as CAD geometry.
+### Engineering CAD for triply periodic minimal surfaces — straight from the field.
 
-Given a surface family (gyroid, Schwartz P, diamond, and point- and space-group
-symmetries thereof), the workbench builds a field, traces the level set, fits it with
-B-splines, sews a B-rep and writes STEP AP242 — directly from the field, never through
-an intermediate mesh.
+**Design it. Validate it. Export it as real CAD.**<br>
+Windows-first · Rust · wgpu · deterministic B-rep geometry
 
-**Status: Phase 1, geometry spike in progress.** The workspace, the gate and the
-tooling work, and `cargo run -p tpms-app` opens the application shell — a window with a menu bar and a
-status bar. P1-00 has validated the patch layout in a throwaway prototype
-(`docs/reports/P1-00-layout-experiment.md`); the Rust geometry crates are being built.
-There is no viewport and no geometry in the product yet, so do not expect a
-working workbench in this tree until Phase 1 closes.
+[![CI](https://github.com/fictionalDetective/tpms-workbench/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/fictionalDetective/tpms-workbench/actions/workflows/ci.yml)
+[![Docs](https://github.com/fictionalDetective/tpms-workbench/actions/workflows/docs.yml/badge.svg?branch=main)](https://fictionaldetective.github.io/tpms-workbench/)
+[![Rust](https://img.shields.io/badge/Rust-1.100.1-orange?style=flat-square&logo=rust&logoColor=white)](rust-toolchain.toml)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D4?style=flat-square)](docs/guide/07-first-day-machine-setup.md)
+[![Licence](https://img.shields.io/badge/Licence-Apache--2.0-blue?style=flat-square)](LICENSE)
 
-## Requirements
+</div>
 
-| Requirement | Notes |
+> **Project status — Phase 1 geometry spike, P1-18 complete.**
+> The Rust geometry crates take a formula or preset through field evaluation,
+> periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
+> to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
+> remains blocked by the inherited P1-09 split limitation. The desktop shell
+> (`cargo run -p tpms-app`) opens today as a window with menus, placeholder docks
+> and a status bar; **no viewport geometry, export UI or format writer is
+> implemented yet.**
+>
+> **Next up: P1-19 — the STEP AP242 writer.**
+
+---
+
+## Why TPMS Workbench?
+
+| | |
 | --- | --- |
-| Windows 10/11 x64 | The only supported host |
-| Visual Studio 2022 Build Tools | MSVC toolchain and the Windows SDK |
-| Rust | Installed automatically from `rust-toolchain.toml` by rustup |
-| `cargo-nextest` | Optional; the gate falls back to `cargo test` |
-| `cargo-deny` | For the licence, source and advisory stages |
+| **Exact B-rep, not a mesh** | The planned pipeline turns fields into trimmed B-spline faces and joins them into watertight solids. There is no mesh-to-NURBS conversion in the geometry pipeline. |
+| **Built for real specimens** | v0.1 scope covers three modelling modes — **Uniform**, **Gradient** and **Heterogeneous** TPMS — with target wall thickness and target relative density, not just a canned shape. |
+| **Deterministic by design** | The CPU reference path uses scalar non-fused `f64` with fixed reduction order and seeded tests. Byte-exact export determinism is promised for a fixed backend (guide §23.4). |
+| **Native and focused** | A Rust, wgpu and egui desktop application for Windows — no Electron or Python runtime. |
 
-## Build and check
+The field layer already ships a formula parser with byte-accurate errors, exact
+symbolic gradients and four presets (Gyroid, Schwarz P, Schwarz D, Neovius). The
+workbench is built in small, gated slices; every slice is recorded in the
+documentation with its tests, limits and evidence.
+
+---
+
+## Output formats
+
+v0.1 commits to **four deterministic, validated exports**, specified in
+[D-008](docs/decisions/D-008-multi-body-assembly.md) and
+[D-009](docs/decisions/D-009-export-and-project.md). **None of the writers is in
+the tree yet** — they land after the geometry core.
+
+| Format | Extension | What ships | Contract | Status |
+| --- | --- | --- | --- | --- |
+| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Next:** P1-19…P1-25, then P2-04 |
+| **Binary STL** | `.stl` | Tessellation of the **validated B-rep** at a user-visible chordal tolerance, in millimetres. Multiple watertight shells are allowed. | The preview mesh is never silently exported as the engineering result; watertightness is checked per shell. | Phase 2: P2-06 |
+| **CSV** | `.csv` | Versioned, deterministic records: specimen parameters, per-cell/region metrics, target and achieved relative density, thickness statistics, fit error, validation results and export metadata. | Fixed column order and float formatting; schema changes require a version bump and a golden file. | Phase 2: P2-06 |
+| **Project archive** | `.tpms` | Versioned RON archive storing the modelling mode, families, distributions, regions, targets, tolerances and validation summary. | Explicit v1 version from the start, with migrations, autosave/recovery and a golden-file test per released version; Phase 3 extends it for plugins. | Phase 2: P2-06 |
+
+> **Not on the menu:** 3MF appears only in the guide's untriggered dense-mesh
+> contingency (fallback (c), §18.1 / D-004); it is not a v0.1 output commitment.
+> OBJ and DXF are not part of the decided v0.1 scope.
+
+---
+
+## System requirements
+
+### Run the desktop app
+
+| Area | Requirement |
+| --- | --- |
+| **OS** | Windows 10 or Windows 11, x64. Native Windows is the supported target; a desktop session is required. |
+| **CPU** | An x86_64 CPU. The geometry reference path is CPU-only; no minimum core count is published yet. The §24 budgets that mention 8 cores are measurement references, not cutoffs. |
+| **Memory** | No hard minimum published yet. The §24 performance budgets are provisional targets to be replaced with measured baselines (P1-27 and Phase 2); they are not system requirements. |
+| **Graphics** | **GPU optional.** The app creates wgpu with the DX12 and Vulkan backends, prefers a hardware adapter, and falls back to the Windows software adapter (WARP) with a banner when no hardware adapter is available. `--cpu-only` forces software rendering for one run; GPU compute is planned for Phase 2. |
+| **Display** | A minimum window of 1100 × 700 px; the dock layout is resizable. |
+| **Disk** | No published minimum; the ~60 MB installer size in §24 is a provisional budget, not a requirement. |
+
+In short: a DX12/Vulkan-capable GPU is recommended for local GPU work, but it is
+not required to build, run or test the project.
+
+### Build from source and run the checks
+
+| Tool | Needed for |
+| --- | --- |
+| Windows 10/11 x64 + Git for Windows | Development and the PowerShell commands below |
+| Visual Studio 2022 Build Tools | MSVC toolchain and Windows SDK — install **Desktop development with C++** |
+| Rust 1.100.1 via `rustup` | Selected automatically by `rust-toolchain.toml` (`x86_64-pc-windows-msvc`, plus `wasm32-wasip2`) |
+| `cargo-deny` | Licence, source and advisory stages of `cargo xtask check --full` |
+| `cargo-nextest` | Optional test runner; the gate falls back to `cargo test` |
+| mdBook 0.5.4 | Building the documentation site with `cargo xtask docs`; CI pins the same version |
+| FreeCAD and RenderDoc | Optional QA: STEP import validation and GPU debugging |
+| WiX v4 + release cargo tools | Only for installer/release work (`cargo-about`, `cargo-cyclonedx`, `cargo-wix`, `cargo-generate`, `sccache`; see guide §7) |
+
+---
+
+## Quick start
 
 ```powershell
-cargo run -p tpms-app      # the application shell: window, menu bar, status bar
+cargo run -p tpms-app      # desktop shell: window, menus, placeholder docks, status bar
+cargo test -p tpms-brep    # P1-18 closed sheet-cell B-rep tests (gyroid, Schwarz P)
 
-cargo xtask check          # fmt + clippy + test: the gate
-cargo xtask check --full   # also spdx, deny, doc
-cargo xtask check --quick  # re-run only the stage that failed last time
-cargo xtask fix            # apply rustfmt (the fmt stage only checks)
+cargo xtask check          # fmt + clippy + tests: the everyday gate
+cargo xtask check --full   # also SPDX, cargo-deny and rustdoc
+cargo xtask fix            # apply rustfmt
+cargo xtask docs           # build the mdBook site into docs/book (requires mdBook 0.5.4)
+
+# Full gate with the log path in case a stage fails:
 cargo xtask check --full; if ($LASTEXITCODE -ne 0) { Get-Content target/xtask/check.log }
-cargo xtask docs           # build the docs site into docs/book (needs mdBook)
 ```
 
-`cargo xtask check` is the only definition of "green". It prints one `PASS`/`FAIL` line
-per stage, caps failures at 40 lines, and writes the full text to
-`target/xtask/check.log` only when a stage fails — the file is deleted on a green run, so
-its presence always means the last gate failed.
+`cargo xtask check` is the only definition of green. It prints one `PASS`/`FAIL`
+line per stage, caps failure output at 40 lines and writes the full text to
+`target/xtask/check.log` only on failure — the file is removed on a green run.
 
-## Layout
+---
 
-| Path | Contents |
-| --- | --- |
-| `crates/tpms-field` | Field AST, parser, symmetries, evaluation, gradients |
-| `crates/tpms-trace` | Newton projection of parametric grids onto the level set |
-| `crates/tpms-fit` | B-spline fitting and error estimation |
-| `crates/tpms-brep` | Topology, instancing, sewing by shared boundaries |
-| `crates/tpms-step` | STEP AP242 writer |
-| `crates/tpms-proto` | Wire types |
-| `crates/tpms-backend` | `ComputeBackend` trait, CPU and GPU implementations |
-| `crates/tpms-engine` | Job DAG, cache, scheduler |
-| `crates/tpms-render` | wgpu viewport |
-| `crates/tpms-app` | The desktop application |
-| `crates/tpms-worker` | Remote compute worker |
-| `xtask` | Build automation: the gate lives here |
+## How it fits together
 
-Dependency direction is one-way and enforced by a test (`xtask/tests/architecture.rs`).
+```text
+formula or preset
+        │
+        ▼
+ field value + symbolic gradient
+        │
+        ▼
+ periodic cut-plane layout ──► n-gon split + Coons–Newton patch sampling
+        │
+        ▼
+ B-spline curve + surface fitting ──► global refinement + dense error estimate
+        │
+        ▼
+ canonical skin assembly + planar caps ──► validated closed sheet-cell B-rep
+        │
+        ▼
+ [planned] STEP AP242  ·  binary STL  ·  versioned CSV  ·  .tpms archive
+```
 
-## Documentation
+The B-rep path never routes through a triangle mesh. STL is the only planned
+meshed artefact, and it is tessellated from an already validated B-rep. The
+deterministic CPU path uses scalar non-fused `f64` with fixed reduction order;
+fast preview tiers sit alongside it and never become the exported engineering
+result.
+
+---
+
+## Project status
+
+| Phase | Focus | State |
+| --- | --- | --- |
+| **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-18 implemented and gated.** Next: **P1-19 STEP AP242 writer**, then snapshots, preview and benchmarks |
+| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
+| **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
+
+The **P1-18** milestone adds planar cap faces, box-edge segments and closed
+sheet-cell assembly with Euclidean validation for gyroid and Schwarz P. The card
+is in [`docs/tasks/P1-18.md`](docs/tasks/P1-18.md), and the full task ledger is
+[`docs/PROGRESS.md`](docs/PROGRESS.md).
+
+---
+
+## Repository map
+
+`tpms-field`, `tpms-trace`, `tpms-fit` and `tpms-brep` carry the Phase 1 geometry
+code so far. The other crates are in the workspace as scaffolds for their phases.
 
 | Path | Purpose |
 | --- | --- |
-| <https://fictionaldetective.github.io/tpms-workbench/> | The docs site (mdBook), deployed from `main` by `.github/workflows/docs.yml` |
-| `docs/SUMMARY.md`, `docs/book.toml` | What the docs site publishes, and its configuration |
-| `docs/guide/INDEX.md` | The specification, split by section. Start here |
-| `docs/guide/NN-*.md` | One section per file; read only the one a task needs |
-| `docs/tasks/` | One task card per unit of work |
-| `docs/PROGRESS.md` | Resume pointer: one line per finished task |
-| `docs/decisions/` | Decision records |
-| `AGENTS.md` | Working agreement for human and AI contributors |
+| `crates/tpms-field` | Field AST, parser, presets, evaluation, symbolic gradients and printer |
+| `crates/tpms-trace` | Newton projection, section tracing, periodic layout, n-gon splitting, patch sampling and layout validation |
+| `crates/tpms-fit` | B-spline core, curve and surface fitting, dense error estimation and bounded refinement |
+| `crates/tpms-brep` | B-rep entities, canonical skin assembly, planar caps, closed sheet assembly and validation |
+| `crates/tpms-step` | STEP AP242 writer — scaffold only; next milestone (P1-19) |
+| `crates/tpms-proto` | Wire types shared by engine, backend and worker — scaffold |
+| `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations — scaffold |
+| `crates/tpms-engine` | Job DAG, cache and scheduler — scaffold |
+| `crates/tpms-render` | wgpu viewport — scaffold |
+| `crates/tpms-app` | Native desktop application shell and UI — window, menus, placeholder docks and status bar |
+| `crates/tpms-worker` | Remote compute worker — scaffold |
+| `xtask/` | Build automation and the gate |
+| `docs/` | mdBook documentation, task cards and decision records |
+| `installer/`, `experiments/`, `tools/` | Packaging, spike prototypes and development utilities |
 
-## Contributing
+Dependency direction is one-way and enforced by an architecture test
+(`xtask/tests/architecture.rs`).
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Commits must be signed off (`git commit -s`)
-under the Developer Certificate of Origin. The gate must be green before a pull
-request is opened.
+---
 
-## Licence
+## Documentation
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+**[Open the documentation site →](https://fictionaldetective.github.io/tpms-workbench/)**
+
+| Path | What is inside |
+| --- | --- |
+| [`docs/guide/INDEX.md`](docs/guide/INDEX.md) | The specification, split by section — start here |
+| [`docs/purpose.md`](docs/purpose.md) | v0.1 product contract, capabilities, acceptance gates and scope |
+| [`docs/decisions/index.md`](docs/decisions/index.md) | Decision records with context, consequences and rejected alternatives |
+| [`docs/tasks/`](docs/tasks/) | One card per unit of work with implementation and evidence |
+| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Resume pointer: one line per finished task |
+| [`docs/SUMMARY.md`](docs/SUMMARY.md) | Table of contents for the published book |
+| [`AGENTS.md`](AGENTS.md) | Working agreement for human and AI contributors |
+
+---
+
+## Contributing and licence
+
+Contributions are welcome — read [`CONTRIBUTING.md`](CONTRIBUTING.md) and
+[`AGENTS.md`](AGENTS.md) first. Commits must be signed off with `git commit -s`
+under the Developer Certificate of Origin, and the gate
+(`cargo xtask check --full`) must be green before a pull request is opened.
+
+Licensed under **Apache-2.0**. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
