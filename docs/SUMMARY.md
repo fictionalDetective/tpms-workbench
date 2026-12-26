@@ -34,6 +34,7 @@
   - [D-025: Slow reference error checker and estimator agreement margin](decisions/D-025-slow-reference-error-checker.md)
   - [D-026: B-rep data structures, skin assembly and topology checks](decisions/D-026-brep-topology-and-skin-assembly.md)
   - [D-027: Planar cap faces, box-edge segments and closed sheet cells](decisions/D-027-planar-caps-and-closed-sheet-cells.md)
+  - [D-028: STEP writer core, real-number formatting and self-check](decisions/D-028-step-writer-core.md)
 
 # Task records
 
@@ -78,6 +79,7 @@
 - [P1-16 - Slow reference error checker and property tests](tasks/P1-16.md)
 - [P1-17 - B-rep data structures and skin assembly with topology checks](tasks/P1-17.md)
 - [P1-18 - Planar cap faces, box-edge segments and closed sheet cells](tasks/P1-18.md)
+- [P1-19 - STEP writer core: numbering, number formatting, header, self-check](tasks/P1-19.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
@@ -96,6 +98,7 @@
 - [A13 - Fixed-knot curve fit for shared edges](algorithms/a13-fixed-knot-curve-fit.md)
 - [N3 - Coons patch plus Newton sampling and fold check](algorithms/n3-coons-newton-sampling.md)
 - [N5 - Fit-error estimator and bounded refinement loop](algorithms/n5-fit-error-estimator-and-refinement.md)
+- [N7 - STEP real-number formatter and reference self-check](algorithms/n7-step-real-number-and-self-check.md)
 
 # Reports
 
