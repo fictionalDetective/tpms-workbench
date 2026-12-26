@@ -6,6 +6,11 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+tpms-brep = { version = "0.0.0", path = "../tpms-brep" }
+
+[dev-dependencies]
+# Internal B-spline constructors for the synthetic curved-face fixture only.
+tpms-fit = { version = "0.0.0", path = "../tpms-fit" }
 
 [lints]
 workspace = true

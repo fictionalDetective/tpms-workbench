@@ -200,3 +200,82 @@ fn string_and_syntax_errors_carry_positions() -> TestResult {
     }
     Ok(())
 }
+
+#[test]
+fn complex_instances_and_typed_values_parse_with_exact_counts() -> TestResult {
+    let body = concat!(
+        "#1=MEASURE(LENGTH_MEASURE(0.001),#2);\n",
+        "#2=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n",
+        "#3=(CONTEXT((#2)) WRAP(OUTER(TYPE(2))));\n",
+        "#4=TYPED(#1);\n",
+    );
+    assert_eq!(
+        self_check(&valid_file(body))?,
+        SelfCheckReport {
+            header_entities: 1,
+            data_entities: 4,
+            references: 3,
+            reals: 1,
+        }
+    );
+    Ok(())
+}
+
+#[test]
+fn complex_and_typed_references_report_their_locations() -> TestResult {
+    let complex_line = "#1=(PART((#9)));";
+    let complex = valid_file(&format!("{complex_line}\n"));
+    let complex_column = complex_line.find("#9").map_or(0, |index| index + 1);
+    assert_eq!(complex_column, 11);
+    assert!(
+        matches!(
+            expect_error(&complex)?,
+            StepError::UnresolvedReference { id: 9, line: 6, column } if column == complex_column
+        ),
+        "unexpected complex reference error"
+    );
+
+    let typed_line = "#1=X(MEASURE(#9));";
+    let typed = valid_file(&format!("{typed_line}\n"));
+    let typed_column = typed_line.find("#9").map_or(0, |index| index + 1);
+    assert_eq!(typed_column, 14);
+    assert!(
+        matches!(
+            expect_error(&typed)?,
+            StepError::UnresolvedReference { id: 9, line: 6, column } if column == typed_column
+        ),
+        "unexpected typed reference error"
+    );
+
+    assert_eq!(
+        expect_error(&valid_file("#1=(A());\n#1=(B());\n"))?,
+        StepError::DuplicateEntityId {
+            id: 1,
+            first_line: 6,
+            line: 7,
+        }
+    );
+    Ok(())
+}
+
+#[test]
+fn malformed_complex_and_typed_forms_are_rejected() -> TestResult {
+    for (body, expected) in [
+        ("#1=();\n", "complex entity part"),
+        ("#1=(a());\n", "uppercase entity keyword"),
+        ("#1=(A() B);\n", "'('"),
+        ("#1=(A()) \n", "';'"),
+        ("#1=X(MEASURE);\n", "'('"),
+        ("#1=X(lower(1.0));\n", "argument value"),
+        ("#1=X(MEASURE());\n", "argument value"),
+        ("#1=X(MEASURE(1.0,2.0));\n", "')'"),
+        ("#1=X(TYPE(1 2));\n", "')'"),
+    ] {
+        let error = expect_error(&valid_file(body))?;
+        assert!(
+            matches!(&error, StepError::Syntax { expected: found, .. } if *found == expected),
+            "unexpected error for {body:?}: {error:?}"
+        );
+    }
+    Ok(())
+}

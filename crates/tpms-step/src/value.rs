@@ -51,6 +51,13 @@ pub enum StepValue {
     Omitted,
     /// `*`, a derived value.
     Derived,
+    /// A typed value `NAME(value)` such as `LENGTH_MEASURE(1.0E-3)`.
+    Typed {
+        /// Uppercase type name matching `[A-Z][A-Z0-9_]*`.
+        name: String,
+        /// Wrapped argument value.
+        value: Box<StepValue>,
+    },
 }
 
 /// Validates an entity keyword (`[A-Z][A-Z0-9_]*`).
@@ -161,6 +168,20 @@ pub(crate) fn emit_value(
         }
         StepValue::Omitted => out.push('$'),
         StepValue::Derived => out.push('*'),
+        StepValue::Typed { name, value } => {
+            validate_entity_name(name)?;
+            let next_depth = depth.saturating_add(1);
+            if depth >= MAX_LIST_DEPTH {
+                return Err(StepError::NestingTooDeep {
+                    depth: next_depth,
+                    max: MAX_LIST_DEPTH,
+                });
+            }
+            out.push_str(name);
+            out.push('(');
+            emit_value(out, value, next_depth)?;
+            out.push(')');
+        }
     }
     Ok(())
 }

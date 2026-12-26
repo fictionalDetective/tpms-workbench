@@ -136,15 +136,56 @@ impl StepWriter {
             }
             emit_value(&mut arguments_text, argument, 0)?;
         }
+        self.push_line(format_args!("{name}({arguments_text})"))
+    }
+
+    /// Validates and appends one complex instance
+    /// `#id=(KEYWORD(arguments) KEYWORD(arguments) ...);` line.
+    ///
+    /// Component parts are separated by one space. The whole line is formatted
+    /// before an ID is allocated, so an error leaves the writer unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StepError::EmptyComplexEntity`] when `parts` is empty, typed
+    /// keyword/value errors for any component part, or counter overflow. On
+    /// error nothing is appended and the ID counter is unchanged.
+    pub fn add_complex_entity(
+        &mut self,
+        parts: &[(&str, &[StepValue])],
+    ) -> Result<EntityId, StepError> {
+        if parts.is_empty() {
+            return Err(StepError::EmptyComplexEntity);
+        }
+        let mut parts_text = String::with_capacity(64);
+        for (part_index, &(keyword, arguments)) in parts.iter().enumerate() {
+            validate_entity_name(keyword)?;
+            if part_index > 0 {
+                parts_text.push(' ');
+            }
+            parts_text.push_str(keyword);
+            parts_text.push('(');
+            for (argument_index, argument) in arguments.iter().enumerate() {
+                if argument_index > 0 {
+                    parts_text.push(',');
+                }
+                emit_value(&mut parts_text, argument, 0)?;
+            }
+            parts_text.push(')');
+        }
+        self.push_line(format_args!("({parts_text})"))
+    }
+
+    /// Allocates the next ID, appends one complete `#id=<body>;\n` line and
+    /// advances the counter.
+    fn push_line(&mut self, body: std::fmt::Arguments<'_>) -> Result<EntityId, StepError> {
         let raw_id = self.next_id.ok_or(StepError::EntityIdOverflow)?;
         let next_id = raw_id.checked_add(1);
         self.buffer.push('#');
         self.buffer.push_str(&raw_id.to_string());
         self.buffer.push('=');
-        self.buffer.push_str(name);
-        self.buffer.push('(');
-        self.buffer.push_str(&arguments_text);
-        self.buffer.push_str(");\n");
+        self.buffer.push_str(&body.to_string());
+        self.buffer.push_str(";\n");
         self.next_id = next_id;
         Ok(EntityId::new(raw_id))
     }

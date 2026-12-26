@@ -15,19 +15,25 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 
 </div>
 
-> **Project status - Phase 1 geometry spike, P1-19 writer core complete.**
+> **Project status - Phase 1 geometry spike, P1-20 STEP B-rep export complete.**
 > The Rust geometry crates take a formula or preset through field evaluation,
 > periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
 > to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
 > remains blocked by the inherited P1-09 split limitation. The desktop shell
 > (`cargo run -p tpms-app`) opens today as a window with menus, placeholder docks
-> and a status bar; **no viewport geometry, export UI or full export writer is
-> implemented yet.** The **STEP writer core** (P1-19) has a deterministic Part 21
+> and a status bar; **no viewport geometry or app export UI/command is
+> implemented yet.** The **STEP writer** (P1-19/P1-20) has a deterministic Part 21
 > header with AP242/AP214 schema selection, single-counter entity numbering,
-> always-decimal real formatting and a built-in syntax/reference self-check;
-> geometry/topology entity emission is next.
+> always-decimal real formatting, a built-in syntax/reference self-check and
+> `write_step`, which serializes a validated B-rep as product-structured
+> geometry/topology with millimetre/radian/uncertainty geometric context. A
+> hand-built synthetic curved-face solid round-trips through FreeCAD 26.3.0 as a
+> valid closed solid with volume `1050 mm^3`. STL, CSV and `.tpms` writers, app
+> export UI/CLI, an independent volume gate and commercial-CAD interop remain
+> later tasks.
 >
-> **Next up: P1-20 - STEP geometry/topology entities and product structure.**
+> **Next up: the remaining Phase 1 tasks (STEP verification/snapshot gates,
+> committed FreeCAD CI, independent volume gate, interop matrix and benchmarks).**
 
 ---
 
@@ -52,13 +58,15 @@ documentation with its tests, limits and evidence.
 v0.1 commits to **four deterministic, validated exports**, specified in
 [D-008](docs/decisions/D-008-multi-body-assembly.md) and
 [D-009](docs/decisions/D-009-export-and-project.md). **No export format is
-complete yet**: P1-19 landed the STEP writer core (header, numbering, real
-formatting, self-check), geometry/topology and product-structure emission are
-P1-20, and STL, CSV and `.tpms` follow later.
+complete end-to-end yet**: P1-19/P1-20 landed the library STEP writer (header,
+numbering, real formatting, self-check, entity graph, product structure and
+millimetre/radian/uncertainty context) and validated a synthetic curved solid
+in FreeCAD 26.3.0; there is no app export UI/command, and STL, CSV and `.tpms`
+writers follow later.
 
 | Format | Extension | What ships | Contract | Status |
 | --- | --- | --- | --- | --- |
-| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **In progress:** P1-19 writer core landed (header, numbering, real formatting, self-check); P1-20 adds entity/product structure and CAD validation, then P1-21…P1-25 and P2-04 |
+| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20):** AP242/AP214 header, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0. No app export UI/CLI, committed FreeCAD CI, independent volume gate or commercial-CAD matrix yet |
 | **Binary STL** | `.stl` | Tessellation of the **validated B-rep** at a user-visible chordal tolerance, in millimetres. Multiple watertight shells are allowed. | The preview mesh is never silently exported as the engineering result; watertightness is checked per shell. | Phase 2: P2-06 |
 | **CSV** | `.csv` | Versioned, deterministic records: specimen parameters, per-cell/region metrics, target and achieved relative density, thickness statistics, fit error, validation results and export metadata. | Fixed column order and float formatting; schema changes require a version bump and a golden file. | Phase 2: P2-06 |
 | **Project archive** | `.tpms` | Versioned RON archive storing the modelling mode, families, distributions, regions, targets, tolerances and validation summary. | Explicit v1 version from the start, with migrations, autosave/recovery and a golden-file test per released version; Phase 3 extends it for plugins. | Phase 2: P2-06 |
@@ -105,7 +113,7 @@ not required to build, run or test the project.
 ```powershell
 cargo run -p tpms-app      # desktop shell: window, menus, placeholder docks, status bar
 cargo test -p tpms-brep    # P1-18 closed sheet-cell B-rep tests (gyroid, Schwarz P)
-cargo test -p tpms-step    # P1-19 STEP writer core: formatter, header, self-check, synthetic box
+cargo test -p tpms-step    # P1-19/P1-20 STEP writer: formatter, self-check, curved-solid export
 
 cargo xtask check          # fmt + clippy + tests: the everyday gate
 cargo xtask check --full   # also SPDX, cargo-deny and rustdoc
@@ -156,24 +164,29 @@ result.
 | Phase | Focus | State |
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
-| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-19 implemented and gated.** Next: **P1-20 STEP geometry/topology entities and product structure**, then snapshots, preview and benchmarks |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-20 implemented and gated.** Next: remaining STEP verification gates and benchmarks |
 | **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
-The **P1-19** milestone lands the deterministic STEP writer core: AP242/AP214
-schema parameter, deterministic header, single-counter entity numbering,
-always-decimal real formatting and the built-in syntax/reference self-check,
-verified on a synthetic 102-entity box graph. It is not yet a CAD-valid STEP
-export; P1-20 adds geometry/topology entities, product structure and FreeCAD
-validation. The card is in [`docs/tasks/P1-19.md`](docs/tasks/P1-19.md), and the
-full task ledger is [`docs/PROGRESS.md`](docs/PROGRESS.md).
+The **P1-20** milestone adds `write_step`: a validated `Brep` serializes
+through the fixed AP242/AP214 entity graph with product-definition chain,
+millimetre/radian/uncertainty geometric context, B-spline curves/surfaces,
+closed shells/solids and shape-representation link, preserving explicit loop
+and `same_sense` orientation. A synthetic curved-face solid (`[0,10]^3` box
+with one bicubic top patch, analytic volume `1050 mm^3`) imports into headless
+FreeCAD 26.3.0 as a valid closed solid with one solid, six faces and twelve
+edges. This is library-level and synthetic-fixture evidence only: there is no
+app export UI/command, STL/CSV/`.tpms` writer, committed FreeCAD CI,
+independent volume gate or commercial-CAD matrix yet. The card is in
+[`docs/tasks/P1-20.md`](docs/tasks/P1-20.md), and the full task ledger is
+[`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ---
 
 ## Repository map
 
 `tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep` and the `tpms-step` writer
-core carry the Phase 1 code so far. The other crates are in the workspace as
+carry the Phase 1 code so far. The other crates are in the workspace as
 scaffolds for their phases.
 
 | Path | Purpose |
@@ -182,7 +195,7 @@ scaffolds for their phases.
 | `crates/tpms-trace` | Newton projection, section tracing, periodic layout, n-gon splitting, patch sampling and layout validation |
 | `crates/tpms-fit` | B-spline core, curve and surface fitting, dense error estimation and bounded refinement |
 | `crates/tpms-brep` | B-rep entities, canonical skin assembly, planar caps, closed sheet assembly and validation |
-| `crates/tpms-step` | STEP Part 21 writer core - header, entity numbering, real formatting and self-check; geometry/topology entity builders and product structure are next (P1-20) |
+| `crates/tpms-step` | STEP AP242/AP214 writer: Part 21 core, real formatting, complex/typed self-check and `write_step` for validated B-reps |
 | `crates/tpms-proto` | Wire types shared by engine, backend and worker — scaffold |
 | `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations — scaffold |
 | `crates/tpms-engine` | Job DAG, cache and scheduler — scaffold |

@@ -2895,6 +2895,10 @@ version = "0.0.0"
 [[package]]
 name = "tpms-step"
 version = "0.0.0"
+dependencies = [
+ "tpms-brep",
+ "tpms-fit",
+]
 
 [[package]]
 name = "tpms-trace"

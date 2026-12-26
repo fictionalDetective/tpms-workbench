@@ -369,6 +369,177 @@ fn list_depth_limit_is_enforced_by_writer_and_parser() -> TestResult {
 }
 
 #[test]
+fn complex_entity_and_typed_value_emit_and_self_check() -> TestResult {
+    let mut writer = StepWriter::new(&StepOptions::default())?;
+    let point = writer.add_entity(
+        "CARTESIAN_POINT",
+        &[
+            text(""),
+            StepValue::List(vec![
+                StepValue::Real(1.0),
+                StepValue::Real(2.0),
+                StepValue::Real(3.0),
+            ]),
+        ],
+    )?;
+    assert_eq!(point.get(), 1);
+    let measure = writer.add_entity(
+        "MEASURE",
+        &[StepValue::Typed {
+            name: String::from("LENGTH_MEASURE"),
+            value: Box::new(StepValue::Real(0.001)),
+        }],
+    )?;
+    assert_eq!(measure.get(), 2);
+    let unit = writer.add_complex_entity(&[
+        ("LENGTH_UNIT", &[]),
+        ("NAMED_UNIT", &[StepValue::Derived]),
+        (
+            "SI_UNIT",
+            &[
+                StepValue::Enumeration(String::from("MILLI")),
+                StepValue::Enumeration(String::from("METRE")),
+            ],
+        ),
+    ])?;
+    assert_eq!(unit.get(), 3);
+    let context = writer.add_complex_entity(&[
+        ("CONTEXT", &[]),
+        (
+            "REFERENCE",
+            &[StepValue::List(vec![StepValue::Reference(unit)])],
+        ),
+    ])?;
+    assert_eq!(context.get(), 4);
+
+    let text = writer.finish()?;
+    assert!(text.contains(concat!(
+        "#1=CARTESIAN_POINT('',(1.0,2.0,3.0));\n",
+        "#2=MEASURE(LENGTH_MEASURE(0.001));\n",
+        "#3=(LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.));\n",
+        "#4=(CONTEXT() REFERENCE((#3)));\n",
+    )));
+    assert_eq!(
+        self_check(&text)?,
+        SelfCheckReport {
+            header_entities: 3,
+            data_entities: 4,
+            references: 1,
+            reals: 4,
+        }
+    );
+    Ok(())
+}
+
+#[test]
+fn complex_and_typed_errors_are_typed_and_writer_is_atomic() -> TestResult {
+    let mut writer = StepWriter::new(&StepOptions::default())?;
+    assert!(matches!(
+        writer.add_complex_entity(&[]),
+        Err(StepError::EmptyComplexEntity)
+    ));
+    assert!(matches!(
+        writer.add_complex_entity(&[("lower", &[])]),
+        Err(StepError::InvalidEntityName { .. })
+    ));
+    assert!(matches!(
+        writer.add_complex_entity(&[("FIRST", &[]), ("bad", &[])]),
+        Err(StepError::InvalidEntityName { .. })
+    ));
+    assert!(matches!(
+        writer.add_complex_entity(&[("FIRST", &[]), ("SECOND", &[StepValue::Real(f64::NAN)]),]),
+        Err(StepError::NonFiniteReal { .. })
+    ));
+    assert!(matches!(
+        writer.add_complex_entity(&[
+            ("FIRST", &[]),
+            ("SECOND", &[nested_list(MAX_LIST_DEPTH + 1)]),
+        ]),
+        Err(StepError::NestingTooDeep { .. })
+    ));
+    assert!(matches!(
+        writer.add_entity(
+            "MEASURE",
+            &[StepValue::Typed {
+                name: String::from("lower_measure"),
+                value: Box::new(StepValue::Integer(1)),
+            }],
+        ),
+        Err(StepError::InvalidEntityName { .. })
+    ));
+    assert!(matches!(
+        writer.add_entity(
+            "MEASURE",
+            &[StepValue::Typed {
+                name: String::from("LENGTH_MEASURE"),
+                value: Box::new(StepValue::Real(f64::INFINITY)),
+            }],
+        ),
+        Err(StepError::NonFiniteReal { .. })
+    ));
+
+    let after = writer.add_entity("AFTER", &[])?;
+    assert_eq!(after.get(), 1);
+    let text = writer.finish()?;
+    assert!(text.contains("DATA;\n#1=AFTER();\nENDSEC;\n"));
+    assert_eq!(self_check(&text)?.data_entities, 1);
+    Ok(())
+}
+
+fn nested_typed(levels: usize) -> StepValue {
+    let mut value = StepValue::Integer(1);
+    for _ in 0..levels {
+        value = StepValue::Typed {
+            name: String::from("T"),
+            value: Box::new(value),
+        };
+    }
+    value
+}
+
+#[test]
+fn typed_value_nesting_limit_matches_lists_in_writer_and_parser() -> TestResult {
+    let mut boundary_writer = StepWriter::new(&StepOptions::default())?;
+    let boundary = boundary_writer.add_entity("TYPED_OK", &[nested_typed(MAX_LIST_DEPTH)])?;
+    assert_eq!(boundary.get(), 1);
+    let boundary_text = boundary_writer.finish()?;
+    assert_eq!(self_check(&boundary_text)?.data_entities, 1);
+
+    let mut deep_writer = StepWriter::new(&StepOptions::default())?;
+    assert!(matches!(
+        deep_writer.add_entity("TYPED_BAD", &[nested_typed(MAX_LIST_DEPTH + 1)]),
+        Err(StepError::NestingTooDeep { max, .. }) if max == MAX_LIST_DEPTH
+    ));
+    let after = deep_writer.add_entity("AFTER", &[])?;
+    assert_eq!(after.get(), 1);
+
+    let ok_nested = format!(
+        "{}1{}",
+        "T(".repeat(MAX_LIST_DEPTH),
+        ")".repeat(MAX_LIST_DEPTH)
+    );
+    let ok_text = format!(
+        "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=X({ok_nested});\nENDSEC;\nEND-ISO-10303-21;\n"
+    );
+    assert_eq!(self_check(&ok_text)?.data_entities, 1);
+
+    let deep_nested = format!(
+        "{}1{}",
+        "T(".repeat(MAX_LIST_DEPTH + 1),
+        ")".repeat(MAX_LIST_DEPTH + 1)
+    );
+    let deep_text = format!(
+        "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=X({deep_nested});\nENDSEC;\nEND-ISO-10303-21;\n"
+    );
+    assert!(matches!(
+        self_check(&deep_text),
+        Err(StepError::NestingTooDeep { depth, max })
+            if depth == MAX_LIST_DEPTH + 1 && max == MAX_LIST_DEPTH
+    ));
+    Ok(())
+}
+
+#[test]
 fn synthetic_box_round_trips_through_self_check_deterministically() -> TestResult {
     let mut first_writer = StepWriter::new(&StepOptions::default())?;
     build_synthetic_box(&mut first_writer)?;

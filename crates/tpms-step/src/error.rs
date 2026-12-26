@@ -4,6 +4,8 @@
 
 use std::fmt;
 
+use tpms_brep::BrepError;
+
 /// A failure while formatting, emitting or self-checking STEP Part 21 text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum StepError {
@@ -19,6 +21,13 @@ pub enum StepError {
     },
     /// The single entity-ID counter ran past `u32::MAX`.
     EntityIdOverflow,
+    /// A B-rep failed validation before STEP geometry was emitted.
+    InvalidBrep {
+        /// Underlying B-rep validator failure.
+        source: BrepError,
+    },
+    /// A complex entity was supplied with no component parts.
+    EmptyComplexEntity,
     /// An entity keyword did not match `[A-Z][A-Z0-9_]*`.
     InvalidEntityName {
         /// The rejected keyword.
@@ -114,6 +123,12 @@ impl fmt::Display for StepError {
                 write!(f, "STEP real {value} could not be formatted")
             }
             Self::EntityIdOverflow => f.write_str("STEP entity id counter overflowed"),
+            Self::InvalidBrep { source } => {
+                write!(f, "invalid B-rep for STEP export: {source}")
+            }
+            Self::EmptyComplexEntity => {
+                f.write_str("STEP complex entity requires at least one component part")
+            }
             Self::InvalidEntityName { name } => {
                 write!(f, "invalid STEP entity keyword `{name}`")
             }
@@ -170,4 +185,11 @@ impl fmt::Display for StepError {
     }
 }
 
-impl std::error::Error for StepError {}
+impl std::error::Error for StepError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::InvalidBrep { source } => Some(source),
+            _ => None,
+        }
+    }
+}

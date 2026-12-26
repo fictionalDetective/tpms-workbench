@@ -28,9 +28,11 @@ pub struct SelfCheckReport {
 /// and footer emitted by [`crate::StepWriter`], with Part 21 argument values
 /// (finite reals with a decimal point, integers, quoted strings with doubled
 /// apostrophes, `.ENUM.` literals, `#n` references, parenthesized lists, `$`
-/// and `*`). Forward references are accepted; after parsing, every reference
-/// must resolve to a `DATA` entity. Lists may nest at most
-/// [`MAX_LIST_DEPTH`] levels.
+/// and `*`). It also accepts complex entity instances written as
+/// `#id=(KEYWORD(args) ...);` and typed argument values such as
+/// `LENGTH_MEASURE(1.0E-3)` (D-029, N8). Forward references are accepted;
+/// after parsing, every reference must resolve to a `DATA` entity. Lists and
+/// typed wrappers may nest at most [`MAX_LIST_DEPTH`] levels.
 ///
 /// This is a self-check for our own output, not a general STEP importer: it
 /// does not decode string escape directives, interpret comments, validate
@@ -136,8 +138,13 @@ impl<'a> Parser<'a> {
                         });
                     }
                     self.expect_punct('=', "'='")?;
-                    let _type_name = self.parse_keyword()?;
-                    self.parse_arguments(0)?;
+                    self.skip_ws();
+                    if self.peek() == Some('(') {
+                        self.parse_complex_instance()?;
+                    } else {
+                        let _type_name = self.parse_keyword()?;
+                        self.parse_arguments(0)?;
+                    }
                     self.expect_punct(';', "';'")?;
                     count += 1;
                 }
@@ -202,8 +209,42 @@ impl<'a> Parser<'a> {
                 Ok(())
             }
             Some(ch) if ch == '+' || ch == '-' || ch.is_ascii_digit() => self.parse_number(),
+            Some(ch) if ch.is_ascii_uppercase() => self.parse_typed_value(depth),
             _ => Err(self.syntax("argument value")),
         }
+    }
+
+    fn parse_complex_instance(&mut self) -> Result<(), StepError> {
+        self.expect_punct('(', "'('")?;
+        let mut parts = 0_usize;
+        loop {
+            self.skip_ws();
+            if self.peek() == Some(')') {
+                if parts == 0 {
+                    return Err(self.syntax("complex entity part"));
+                }
+                self.bump();
+                return Ok(());
+            }
+            let _keyword = self.parse_keyword()?;
+            self.parse_arguments(0)?;
+            parts = parts.saturating_add(1);
+        }
+    }
+
+    fn parse_typed_value(&mut self, depth: usize) -> Result<(), StepError> {
+        let next_depth = depth.saturating_add(1);
+        if depth >= MAX_LIST_DEPTH {
+            return Err(StepError::NestingTooDeep {
+                depth: next_depth,
+                max: MAX_LIST_DEPTH,
+            });
+        }
+        let _type_name = self.parse_keyword()?;
+        self.expect_punct('(', "'('")?;
+        self.parse_value(next_depth)?;
+        self.expect_punct(')', "')'")?;
+        Ok(())
     }
 
     fn parse_list(&mut self, depth: usize) -> Result<(), StepError> {
