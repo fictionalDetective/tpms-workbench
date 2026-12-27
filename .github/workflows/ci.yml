@@ -52,3 +52,53 @@ jobs:
       # test, spdx, deny, doc.
       - name: Gate
         run: cargo xtask ci
+
+  freecad:
+    name: freecad
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Only the host Rust std is needed for the fixture example; skip installing
+      # the Windows and wasm targets listed for the main gate toolchain.
+      RUSTUP_TOOLCHAIN: "1.100.1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # Only needed to build the dev-only fixture generator for the current writer.
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+
+      # P1-22 / D-031: pin the same FreeCAD release validated locally (26.3.0) and
+      # verify its bytes before extracting the headless command-line binary.
+      - name: Download FreeCAD 26.3
+        run: |
+          curl --fail --location --retry 3 --retry-delay 5 \
+            --output "$RUNNER_TEMP/FreeCAD_26.3-Linux-x86_64.AppImage" \
+            https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage
+
+      - name: Extract FreeCAD 26.3
+        run: |
+          echo "e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2  $RUNNER_TEMP/FreeCAD_26.3-Linux-x86_64.AppImage" | sha256sum --check --strict
+          chmod +x "$RUNNER_TEMP/FreeCAD_26.3-Linux-x86_64.AppImage"
+          cd "$RUNNER_TEMP"
+          rm -rf squashfs-root
+          ./FreeCAD_26.3-Linux-x86_64.AppImage --appimage-extract >/dev/null
+          echo "FREECAD_CMD=$RUNNER_TEMP/squashfs-root/usr/bin/freecadcmd" >> "$GITHUB_ENV"
+
+      # The fixtures come from the current write_step output, not committed copies,
+      # so a writer regression cannot pass by validating stale files.
+      - name: Export STEP validation fixtures
+        run: cargo run --locked -p tpms-step --example export_validation_fixtures -- target/freecad-validation
+
+      - name: Validate STEP fixtures with FreeCAD
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          "$FREECAD_CMD" --version
+          "$FREECAD_CMD" tools/freecad/validate_step.py -- --self-test
+          "$FREECAD_CMD" tools/freecad/validate_step.py -- \
+            target/freecad-validation/curved-ap242.step \
+            target/freecad-validation/curved-ap214.step
