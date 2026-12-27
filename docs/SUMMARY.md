@@ -38,6 +38,7 @@
   - [D-029: STEP B-rep geometry/topology entities, units context and product structure](decisions/D-029-step-brep-entities-and-product-structure.md)
   - [D-030: insta snapshots and the STEP export determinism gate](decisions/D-030-insta-snapshots-and-determinism-gate.md)
   - [D-031: FreeCAD 26.3 validation script and CI job](decisions/D-031-freecad-validation-ci-job.md)
+  - [D-032: Numerical volume check for real sheet cells](decisions/D-032-numerical-volume-check.md)
 
 # Task records
 
@@ -86,6 +87,7 @@
 - [P1-20 - STEP geometry/topology entities and product structure](tasks/P1-20.md)
 - [P1-21 - insta snapshots and the STEP export determinism test](tasks/P1-21.md)
 - [P1-22 - FreeCAD validation script and CI job](tasks/P1-22.md)
+- [P1-23 - Numerical volume check](tasks/P1-23.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers

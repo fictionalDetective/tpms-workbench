@@ -15,7 +15,7 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 
 </div>
 
-> **Project status - Phase 1 geometry spike, P1-22 FreeCAD validation CI complete.**
+> **Project status - Phase 1 geometry spike, P1-23 numerical volume gate complete.**
 > The Rust geometry crates take a formula or preset through field evaluation,
 > periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
 > to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
@@ -33,11 +33,15 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > and `INSTA_UPDATE=no` in the test gate. P1-22 adds a committed headless
 > FreeCAD 26.3 validation script and a separate Ubuntu CI job that checks the
 > current AP242/AP214 exports and self-tests rejection of an invalid solid.
-> STL, CSV and `.tpms` writers, app export UI/CLI, an independent volume gate
-> and commercial-CAD interop remain later tasks.
+> P1-23 adds real gyroid and Schwarz P sheet cells from the current pipeline,
+> an independent 300^3 midpoint volume integral from the preset formulas, and a
+> 1 percent FreeCAD volume gate in the same CI job (gyroid 0.0275 percent,
+> Schwarz P 0.2370 percent difference locally). STL, CSV and `.tpms` writers,
+> app export UI/CLI, a single-solid real gyroid specimen and commercial-CAD
+> interop remain later tasks.
 >
-> **Next up: the remaining Phase 1 tasks (independent volume gate, interop
-> matrix, CLI and benchmarks).**
+> **Next up: the remaining Phase 1 tasks (interop matrix, CLI, preview,
+> benchmarks and spike report).**
 
 ---
 
@@ -66,12 +70,14 @@ complete end-to-end yet**: P1-19/P1-20 landed the library STEP writer (header,
 numbering, real formatting, self-check, entity graph, product structure and
 millimetre/radian/uncertainty context), validated a synthetic curved solid in
 FreeCAD 26.3.0, P1-21 added full-text `insta` snapshots and a determinism gate,
-and P1-22 added a headless FreeCAD 26.3 CI validation job; there is no app
-export UI/command, and STL, CSV and `.tpms` writers follow later.
+P1-22 added a headless FreeCAD 26.3 CI validation job, and P1-23 added an
+independent numerical volume gate for real gyroid and Schwarz P sheet cells;
+there is no app export UI/command, and STL, CSV and `.tpms` writers follow
+later.
 
 | Format | Extension | What ships | Contract | Status |
 | --- | --- | --- | --- | --- |
-| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20), snapshots gated (P1-21), FreeCAD CI (P1-22):** AP242/AP214 header, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0 locally and in CI; full-text snapshots, byte-determinism test and a fail-closed validator that rejects an invalid solid. No app export UI/CLI, independent volume gate or commercial-CAD matrix yet |
+| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20), snapshots gated (P1-21), FreeCAD CI (P1-22), volume gate (P1-23):** AP242/AP214 header, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0 locally and in CI; full-text snapshots, byte-determinism test, fail-closed validator that rejects an invalid solid, and real gyroid/Schwarz P sheet cells within 1 percent of an independent numerical volume on both local FreeCAD 26.3.0 and CI. No app export UI/CLI or commercial-CAD matrix yet |
 | **Binary STL** | `.stl` | Tessellation of the **validated B-rep** at a user-visible chordal tolerance, in millimetres. Multiple watertight shells are allowed. | The preview mesh is never silently exported as the engineering result; watertightness is checked per shell. | Phase 2: P2-06 |
 | **CSV** | `.csv` | Versioned, deterministic records: specimen parameters, per-cell/region metrics, target and achieved relative density, thickness statistics, fit error, validation results and export metadata. | Fixed column order and float formatting; schema changes require a version bump and a golden file. | Phase 2: P2-06 |
 | **Project archive** | `.tpms` | Versioned RON archive storing the modelling mode, families, distributions, regions, targets, tolerances and validation summary. | Explicit v1 version from the start, with migrations, autosave/recovery and a golden-file test per released version; Phase 3 extends it for plugins. | Phase 2: P2-06 |
@@ -169,20 +175,21 @@ result.
 | Phase | Focus | State |
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
-| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-22 implemented and gated.** Next: independent volume gate, interop matrix, CLI, benchmarks and real-sheet validation |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-23 implemented and gated.** Next: interop matrix, CLI, preview, benchmarks, spike report and a single-solid real gyroid specimen |
 | **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
-The **P1-22** milestone adds the committed FreeCAD validation path: a
-dev-only script validates a STEP file inside headless FreeCAD, requiring one
-valid closed solid with positive finite volume and a clean shape check, and a
-separate `freecad` CI job on Ubuntu 24.04 runs it against AP242 and AP214
-exports generated from the current writer with checksum-pinned FreeCAD 26.3.
-A self-test and an invalid-file check prove the validator rejects bad solids
-and exits nonzero. This remains synthetic-fixture, library-only evidence:
-there is no real-sheet FreeCAD validation, app export UI/command,
-STL/CSV/`.tpms` writer, independent volume gate or commercial-CAD matrix yet.
-The card is in [`docs/tasks/P1-22.md`](docs/tasks/P1-22.md), and the full task
+The **P1-23** milestone adds the real-sheet numerical volume gate: a dev-only
+example builds gyroid and Schwarz P sheet cells through the current trace →
+split → fit → B-rep → STEP pipeline, and a FreeCAD script compares imported
+solid volume with an independent 300^3 midpoint integral of
+`abs(f - level) <= thickness` computed directly from each preset formula. The
+agreed tolerance is 1 percent; locally gyroid differs by 0.0275 percent and
+Schwarz P by 0.2370 percent in FreeCAD 26.3.0 on Windows and Ubuntu 24.04, and
+`--tolerance-percent` negative-path checks exit 1. The gyroid cell imports as
+three valid closed solids (P1-18 corner pockets), so the volume gate sums them
+while the P1-22 single-solid validator is unchanged.
+The card is in [`docs/tasks/P1-23.md`](docs/tasks/P1-23.md), and the full task
 ledger is [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ---
@@ -199,7 +206,7 @@ scaffolds for their phases.
 | `crates/tpms-trace` | Newton projection, section tracing, periodic layout, n-gon splitting, patch sampling and layout validation |
 | `crates/tpms-fit` | B-spline core, curve and surface fitting, dense error estimation and bounded refinement |
 | `crates/tpms-brep` | B-rep entities, canonical skin assembly, planar caps, closed sheet assembly and validation |
-| `crates/tpms-step` | STEP AP242/AP214 writer: Part 21 core, real formatting, complex/typed self-check, `write_step` for validated B-reps, full-text `insta` snapshots and a dev-only FreeCAD fixture generator |
+| `crates/tpms-step` | STEP AP242/AP214 writer: Part 21 core, real formatting, complex/typed self-check, `write_step` for validated B-reps, full-text `insta` snapshots and dev-only FreeCAD fixture generators for the synthetic solid and real sheets |
 | `crates/tpms-proto` | Wire types shared by engine, backend and worker — scaffold |
 | `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations — scaffold |
 | `crates/tpms-engine` | Job DAG, cache and scheduler — scaffold |

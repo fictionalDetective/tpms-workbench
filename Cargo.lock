@@ -2952,7 +2952,9 @@ version = "0.0.0"
 dependencies = [
  "insta",
  "tpms-brep",
+ "tpms-field",
  "tpms-fit",
+ "tpms-trace",
 ]
 
 [[package]]

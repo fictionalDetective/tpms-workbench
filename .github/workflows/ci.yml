@@ -102,3 +102,17 @@ jobs:
           "$FREECAD_CMD" tools/freecad/validate_step.py -- \
             target/freecad-validation/curved-ap242.step \
             target/freecad-validation/curved-ap214.step
+
+      # P1-23 / D-032: real gyroid and Schwarz P sheet cells from the full
+      # trace -> split -> fit -> B-rep -> STEP pipeline.
+      - name: Export sheet volume fixtures
+        run: cargo run --locked -p tpms-step --example export_sheet_fixtures -- target/freecad-volume
+
+      - name: Check sheet volumes with FreeCAD
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          "$FREECAD_CMD" tools/freecad/check_sheet_volume.py -- \
+            --preset gyroid --file target/freecad-volume/gyroid-sheet.step
+          "$FREECAD_CMD" tools/freecad/check_sheet_volume.py -- \
+            --preset schwarz-p --file target/freecad-volume/schwarz-p-sheet.step
