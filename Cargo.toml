@@ -53,6 +53,9 @@ tracing-appender = "0.2.6"
 # socket to a monitor process (this exe with --crash-monitor) that writes the .dmp.
 minidumper = "0.11.0"
 crash-context = "0.8.1"
+# Snapshot testing for deterministic STEP exports (P1-21, D-030): dev-only,
+# used by tpms-step's integration tests; no production crate depends on it.
+insta = "1.49.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -382,6 +382,39 @@ fn ap242_export_matches_expected_graph_and_self_check() -> TestResult {
 }
 
 #[test]
+fn ap242_curved_solid_export_matches_insta_snapshot() -> TestResult {
+    let text = write_step(&curved_solid()?, &StepOptions::default())?;
+    insta::assert_snapshot!("ap242_curved_solid", text);
+    Ok(())
+}
+
+#[test]
+fn ap214_curved_solid_export_matches_insta_snapshot() -> TestResult {
+    let options = StepOptions {
+        schema: StepSchema::Ap214,
+        ..StepOptions::default()
+    };
+    let text = write_step(&curved_solid()?, &options)?;
+    insta::assert_snapshot!("ap214_curved_solid", text);
+    Ok(())
+}
+
+#[test]
+fn repeated_exports_from_independent_fixtures_are_byte_identical() -> TestResult {
+    let first = write_step(&curved_solid()?, &StepOptions::default())?;
+    let second = write_step(&curved_solid()?, &StepOptions::default())?;
+    assert_eq!(
+        first.as_bytes(),
+        second.as_bytes(),
+        "two independent runs must produce the same bytes"
+    );
+    assert_eq!(first.len(), 7_729);
+    assert!(!first.as_bytes().contains(&b'\r'));
+    assert!(first.ends_with("END-ISO-10303-21;\n"));
+    Ok(())
+}
+
+#[test]
 fn ap214_export_differs_only_in_schema_and_protocol_metadata() -> TestResult {
     let brep = curved_solid()?;
     let ap242 = write_step(&brep, &StepOptions::default())?;

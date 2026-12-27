@@ -11,6 +11,8 @@ tpms-brep = { version = "0.0.0", path = "../tpms-brep" }
 [dev-dependencies]
 # Internal B-spline constructors for the synthetic curved-face fixture only.
 tpms-fit = { version = "0.0.0", path = "../tpms-fit" }
+# Full-text AP242/AP214 snapshots (P1-21, D-030); dev-only.
+insta.workspace = true
 
 [lints]
 workspace = true

@@ -36,6 +36,7 @@
   - [D-027: Planar cap faces, box-edge segments and closed sheet cells](decisions/D-027-planar-caps-and-closed-sheet-cells.md)
   - [D-028: STEP writer core, real-number formatting and self-check](decisions/D-028-step-writer-core.md)
   - [D-029: STEP B-rep geometry/topology entities, units context and product structure](decisions/D-029-step-brep-entities-and-product-structure.md)
+  - [D-030: insta snapshots and the STEP export determinism gate](decisions/D-030-insta-snapshots-and-determinism-gate.md)
 
 # Task records
 
@@ -82,6 +83,7 @@
 - [P1-18 - Planar cap faces, box-edge segments and closed sheet cells](tasks/P1-18.md)
 - [P1-19 - STEP writer core: numbering, number formatting, header, self-check](tasks/P1-19.md)
 - [P1-20 - STEP geometry/topology entities and product structure](tasks/P1-20.md)
+- [P1-21 - insta snapshots and the STEP export determinism test](tasks/P1-21.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers

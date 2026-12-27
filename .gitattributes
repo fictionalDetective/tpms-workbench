@@ -5,6 +5,8 @@
 *.md text eol=lf
 *.yml text eol=lf
 *.json text eol=lf
+*.snap text eol=lf
+*.step -text
 
 *.png binary
 *.ico binary

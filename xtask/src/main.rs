@@ -78,6 +78,9 @@ impl Stage {
                 } else {
                     cmd.args(["test", "--workspace"]);
                 }
+                // Pipeline §18 (P1-21, D-030): the gate must never accept a
+                // changed snapshot automatically; only a human review may.
+                cmd.env("INSTA_UPDATE", "no");
             }
             Self::Deny => {
                 cmd.args(["deny", "check"]);
@@ -1274,6 +1277,33 @@ mod tests {
             assert_eq!(Stage::parse(stage.name()), Some(stage));
         }
         assert_eq!(Stage::parse("nope"), None);
+    }
+
+    fn disables_snapshot_update(command: &Command) -> bool {
+        command
+            .get_envs()
+            .any(|(key, value)| key == "INSTA_UPDATE" && value == Some(std::ffi::OsStr::new("no")))
+    }
+
+    #[test]
+    fn test_stage_disables_automatic_snapshot_updates() {
+        assert!(
+            disables_snapshot_update(&Stage::Test.command()),
+            "the test stage must set INSTA_UPDATE=no (pipeline §18, D-030)"
+        );
+        for stage in [
+            Stage::Fmt,
+            Stage::Clippy,
+            Stage::Spdx,
+            Stage::Deny,
+            Stage::Doc,
+        ] {
+            assert!(
+                !disables_snapshot_update(&stage.command()),
+                "only the test stage should set INSTA_UPDATE={}",
+                stage.name()
+            );
+        }
     }
 
     #[test]
