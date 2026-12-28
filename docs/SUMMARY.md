@@ -39,6 +39,8 @@
   - [D-030: insta snapshots and the STEP export determinism gate](decisions/D-030-insta-snapshots-and-determinism-gate.md)
   - [D-031: FreeCAD 26.3 validation script and CI job](decisions/D-031-freecad-validation-ci-job.md)
   - [D-032: Numerical volume check for real sheet cells](decisions/D-032-numerical-volume-check.md)
+  - [D-033: Interop matrix baseline and gyroid multi-body finding](decisions/D-033-interop-matrix-baseline.md)
+- [Interop matrix](interop-matrix.md)
 
 # Task records
 
@@ -88,6 +90,7 @@
 - [P1-21 - insta snapshots and the STEP export determinism test](tasks/P1-21.md)
 - [P1-22 - FreeCAD validation script and CI job](tasks/P1-22.md)
 - [P1-23 - Numerical volume check](tasks/P1-23.md)
+- [P1-24 - Commercial CAD import matrix](tasks/P1-24.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers

@@ -9,6 +9,7 @@
 *.step -text
 
 *.png binary
+*.jpg binary
 *.ico binary
 *.msi binary
 *.dmp binary

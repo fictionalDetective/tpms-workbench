@@ -43,6 +43,7 @@ records were merged in this repository:
 | [D-030](D-030-insta-snapshots-and-determinism-gate.md) | §18.6 / §18.8 P1-21 / pipeline §18 snapshot and determinism conventions | Dev-only `insta` snapshots of full AP242/AP214 synthetic curved-solid exports, independent-fixture byte-determinism test and `INSTA_UPDATE=no` in the xtask test stage (accepted 2026-12-27) |
 | [D-031](D-031-freecad-validation-ci-job.md) | §18.7 / §18.8 P1-22 / §20 STEP rules / pipeline §18 CAD validation conventions | Pinned FreeCAD 26.3 headless job on Ubuntu 24.04 validating current AP242/AP214 synthetic curved-solid exports, with a fail-closed validator that rejects invalid solids (accepted 2026-12-27) |
 | [D-032](D-032-numerical-volume-check.md) | §18.7 item 3 / §18.8 P1-23 / §18.9 exit criterion 3 | Real gyroid and Schwarz P sheet fixtures from the current pipeline; independent 300^3 midpoint volume from the preset formula compared with summed FreeCAD solid volumes at 1 percent tolerance (accepted 2026-12-27) |
+| [D-033](D-033-interop-matrix-baseline.md) | §18.7 manual checks / §18.8 P1-24 / §18.9 exit criteria 2 and 6 | Commercial-CAD interop matrix baseline: same AP242/AP214/gyroid/Schwarz P files in SOLIDWORKS 2021 SP5.1 and FreeCAD 26.3.0 with Import Diagnostics, volumes and Boolean block cuts; gyroid opens as three solids and exit criterion 2 stays open for it (accepted 2026-12-28) |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's
