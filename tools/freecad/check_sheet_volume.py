@@ -8,15 +8,20 @@ repository root:
         --preset gyroid --file target/freecad-volume/gyroid-sheet.step
     freecadcmd tools/freecad/check_sheet_volume.py -- \\
         --preset schwarz-p --file target/freecad-volume/schwarz-p-sheet.step
+    freecadcmd tools/freecad/check_sheet_volume.py -- \\
+        --preset gyroid --file target/freecad-cli/gyroid.step --cell-size 10
 
 The geometry region is the periodic phase-cell sheet
-``abs(f(X, Y, Z) - level) <= thickness`` on ``[0, 2*pi]^3``. Its volume is
-computed directly from the preset formula by midpoint sampling on a dense
+``abs(f(X, Y, Z) - level) <= thickness`` on ``[0, 2*pi]^3``, or the physical
+cell ``[0, L]^3`` in millimetres when ``--cell-size L`` is given. Its volume
+is computed directly from the preset formula by midpoint sampling on a dense
 ``samples^3`` grid (default 300 per axis), independently of the Rust tracing,
-fitting, B-rep and STEP code. The FreeCAD volume is the sum of the closed
-positive-volume solids read from the STEP file. The check fails if the STEP
-shape or any solid is invalid, open, or reports a shape-check error, or if the
-relative volume difference exceeds ``tolerance-percent`` (default 1 percent).
+fitting, B-rep and STEP code. With ``--cell-size L`` the phase-grid volume is
+multiplied by ``(L / (2*pi))^3``; the default unset value keeps the phase cell.
+The FreeCAD volume is the sum of the closed positive-volume solids read from
+the STEP file. The check fails if the STEP shape or any solid is invalid, open,
+or reports a shape-check error, or if the relative volume difference exceeds
+``tolerance-percent`` (default 1 percent).
 
 On success one sorted JSON ``FREECAD_VOLUME`` record and a pass/fail summary
 are printed. The process exits nonzero on any failure. Unhandled Python
@@ -157,9 +162,25 @@ def parse_args(argv):
     parser.add_argument("--file", required=True, dest="path")
     parser.add_argument("--level", type=float, default=0.0)
     parser.add_argument("--thickness", type=float, default=0.5)
+    parser.add_argument("--cell-size", type=float, default=None)
     parser.add_argument("--samples", type=int, default=300)
     parser.add_argument("--tolerance-percent", type=float, default=1.0)
     return parser.parse_args(argv)
+
+
+def volume_scale_for_cell_size(cell_size):
+    """Return ``(L / (2*pi))^3`` for a physical cell, else 1 for phase units."""
+    if cell_size is None:
+        return 1.0
+    if not math.isfinite(cell_size) or cell_size <= 0.0:
+        return None
+    try:
+        scale = (cell_size / PHASE_CELL) ** 3
+    except OverflowError:
+        return None
+    if not math.isfinite(scale) or scale <= 0.0:
+        return None
+    return scale
 
 
 def run(argv):
@@ -185,15 +206,26 @@ def run(argv):
         failures.append(
             f"tolerance-percent must be non-negative and finite, got {args.tolerance_percent!r}"
         )
+    volume_scale = volume_scale_for_cell_size(args.cell_size)
+    if volume_scale is None:
+        failures.append(
+            f"cell-size must be positive and finite in the supported range, got {args.cell_size!r}"
+        )
 
+    if args.cell_size is None:
+        cell_label = "[0, 2*pi]^3 phase coordinates"
+    else:
+        cell_label = f"[0, {args.cell_size}]^3 millimetres"
     record = {
         "file": args.path,
         "preset": args.preset,
         "level": args.level,
         "thickness": args.thickness,
+        "cell_size_mm": args.cell_size,
         "samples": args.samples,
         "tolerance_percent": args.tolerance_percent,
-        "cell": "[0, 2*pi]^3 phase coordinates",
+        "cell": cell_label,
+        "volume_scale": volume_scale,
         "ok": False,
         "failures": failures,
     }
@@ -209,9 +241,11 @@ def run(argv):
     numeric = None
     if not failures:
         try:
-            numeric = numerical_volume(
+            phase_volume = numerical_volume(
                 args.preset, args.level, args.thickness, args.samples
             )
+            numeric = phase_volume * volume_scale
+            record["phase_volume_numerical"] = phase_volume
         except Exception as exc:
             failures.append(f"numerical volume failed: {type(exc).__name__}: {exc}")
     freecad_volume = record.get("freecad_volume")

@@ -17,6 +17,16 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("tpms-brep", &["tpms-fit", "tpms-trace"]),
     ("tpms-step", &["tpms-brep"]),
     (
+        "tpms-cli",
+        &[
+            "tpms-brep",
+            "tpms-field",
+            "tpms-fit",
+            "tpms-step",
+            "tpms-trace",
+        ],
+    ),
+    (
         "tpms-engine",
         &[
             "tpms-backend",
@@ -32,9 +42,9 @@ const ALLOWED: &[(&str, &[&str])] = &[
     ("xtask", &[]),
 ];
 
-const NONE_MAY_DEPEND_ON: &[&str] = &["tpms-app", "tpms-worker", "xtask"];
+const NONE_MAY_DEPEND_ON: &[&str] = &["tpms-app", "tpms-cli", "tpms-worker", "xtask"];
 
-const EXPECTED_CRATES: usize = 12;
+const EXPECTED_CRATES: usize = 13;
 
 fn unquote(text: &str) -> &str {
     text.trim().trim_matches(|c| c == '"' || c == '\'')

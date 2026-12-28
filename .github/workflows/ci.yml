@@ -116,3 +116,49 @@ jobs:
             --preset gyroid --file target/freecad-volume/gyroid-sheet.step
           "$FREECAD_CMD" tools/freecad/check_sheet_volume.py -- \
             --preset schwarz-p --file target/freecad-volume/schwarz-p-sheet.step
+
+      # P1-25 / D-034: one command reproduces the physical exit-criteria cell.
+      - name: Build tpms-cli
+        run: cargo build --locked --release -p tpms-cli
+
+      - name: Export physical exit-criteria cells with tpms-cli
+        run: |
+          mkdir -p target/freecad-cli
+          target/release/tpms-cli \
+            --formula 'sin(x) * cos(y) + sin(y) * cos(z) + sin(z) * cos(x)' \
+            --cell-size 10 --level 0 --thickness 0.5 \
+            --step target/freecad-cli/gyroid.step \
+            --report target/freecad-cli/gyroid.json
+          target/release/tpms-cli \
+            --preset schwarz-p --cell-size 10 --level 0 --thickness 0.5 \
+            --step target/freecad-cli/schwarz-p.step \
+            --report target/freecad-cli/schwarz-p.json
+          grep -q '"error_limit_met": true' target/freecad-cli/gyroid.json
+          grep -q '"solid_bodies": 3' target/freecad-cli/gyroid.json
+          grep -q '"single_solid": false' target/freecad-cli/gyroid.json
+          grep -q '"error_limit_met": true' target/freecad-cli/schwarz-p.json
+          grep -q '"solid_bodies": 1' target/freecad-cli/schwarz-p.json
+          grep -q '"single_solid": true' target/freecad-cli/schwarz-p.json
+
+      - name: Check repeated tpms-cli exports are byte-identical
+        run: |
+          target/release/tpms-cli \
+            --formula 'sin(x) * cos(y) + sin(y) * cos(z) + sin(z) * cos(x)' \
+            --cell-size 10 --level 0 --thickness 0.5 \
+            --step target/freecad-cli/gyroid-repeat.step \
+            --report target/freecad-cli/gyroid-repeat.json
+          target/release/tpms-cli \
+            --preset schwarz-p --cell-size 10 --level 0 --thickness 0.5 \
+            --step target/freecad-cli/schwarz-p-repeat.step \
+            --report target/freecad-cli/schwarz-p-repeat.json
+          cmp target/freecad-cli/gyroid.step target/freecad-cli/gyroid-repeat.step
+          cmp target/freecad-cli/schwarz-p.step target/freecad-cli/schwarz-p-repeat.step
+
+      - name: Check physical CLI sheet volumes with FreeCAD
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          "$FREECAD_CMD" tools/freecad/check_sheet_volume.py -- \
+            --preset gyroid --file target/freecad-cli/gyroid.step --cell-size 10
+          "$FREECAD_CMD" tools/freecad/check_sheet_volume.py -- \
+            --preset schwarz-p --file target/freecad-cli/schwarz-p.step --cell-size 10

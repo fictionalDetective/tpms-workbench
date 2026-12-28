@@ -2918,6 +2918,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "tpms-cli"
+version = "0.0.0"
+dependencies = [
+ "tpms-brep",
+ "tpms-field",
+ "tpms-fit",
+ "tpms-step",
+ "tpms-trace",
+]
+
+[[package]]
 name = "tpms-engine"
 version = "0.0.0"
 dependencies = [

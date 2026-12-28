@@ -1,0 +1,16 @@
+[package]
+name = "tpms-cli"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+tpms-brep = { version = "0.0.0", path = "../tpms-brep" }
+tpms-field = { version = "0.0.0", path = "../tpms-field" }
+tpms-fit = { version = "0.0.0", path = "../tpms-fit" }
+tpms-step = { version = "0.0.0", path = "../tpms-step" }
+tpms-trace = { version = "0.0.0", path = "../tpms-trace" }
+
+[lints]
+workspace = true
