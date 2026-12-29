@@ -15,14 +15,17 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 
 </div>
 
-> **Project status - Phase 1 geometry spike, P1-25 `tpms-cli` complete.**
+> **Project status - Phase 1 geometry spike, P1-27 performance baselines complete.**
 > The Rust geometry crates take a formula or preset through field evaluation,
 > periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
 > to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
-> remains blocked by the inherited P1-09 split limitation. The desktop shell
-> (`cargo run -p tpms-app`) opens today as a window with menus, placeholder docks
-> and a status bar; **no viewport geometry or app export UI/command is
-> implemented yet.** The **STEP writer** (P1-19/P1-20) has a deterministic Part 21
+> remains blocked by the inherited P1-09 split limitation. The desktop app
+> (`cargo run -p tpms-app`) renders a live raymarched preview of the implicit
+> sheet: Gyroid, Schwarz P, Schwarz D and Neovius presets, level `c` and
+> half-thickness `t` sliders, cell size, orbit/zoom camera and a step-count debug
+> view (P1-26, D-035). Parameter and camera changes rewrite a 64-byte uniform
+> buffer only; the shader and pipeline are built once. The **STEP writer**
+> (P1-19/P1-20) has a deterministic Part 21
 > header with AP242/AP214 schema selection, single-counter entity numbering,
 > always-decimal real formatting, a built-in syntax/reference self-check and
 > `write_step`, which serializes a validated B-rep as product-structured
@@ -50,11 +53,17 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > The physical gyroid export is within 0.028 percent of the independent
 > numerical volume and Schwarz P within 0.011 percent; gyroid still exports
 > as three closed solids and Schwarz D exits 1 at the inherited split limit.
-> STL, CSV and `.tpms` writers, app export UI, a single-solid real gyroid
-> specimen and Schwarz D remain later or open tasks.
+> P1-27 adds dev-only pinned `criterion` 0.8.2 benchmarks for projection,
+> tracing and fitting; measured baselines and the reference hardware are stored
+> in [`performance.md`](performance.md) and
+> `performance/baseline-windows-i7-10510u.json`, and a nightly workflow fails
+> and opens an issue when a mean wall time regresses by more than 10 percent
+> (D-036). STL, CSV and `.tpms` writers, app export UI, the spike report
+> (P1-28), a single-solid real gyroid specimen and Schwarz D remain later or
+> open tasks.
 >
-> **Next up: preview (P1-26), benchmarks (P1-27), the spike report (P1-28)
-> and a single-solid real gyroid specimen.**
+> **Next up: the spike report (P1-28), a single-solid real gyroid specimen and
+> Schwarz D unblock.**
 
 ---
 
@@ -112,7 +121,7 @@ checks.
 | --- | --- |
 | **OS** | Windows 10 or Windows 11, x64. Native Windows is the supported target; a desktop session is required. |
 | **CPU** | An x86_64 CPU. The geometry reference path is CPU-only; no minimum core count is published yet. The §24 budgets that mention 8 cores are measurement references, not cutoffs. |
-| **Memory** | No hard minimum published yet. The §24 performance budgets are provisional targets to be replaced with measured baselines (P1-27 and Phase 2); they are not system requirements. |
+| **Memory** | No hard minimum published yet. The §24 geometry-pipeline baselines are measured in [`performance.md`](performance.md); budgets for features not built yet, including memory, remain provisional. They are not system requirements. |
 | **Graphics** | **GPU optional.** The app creates wgpu with the DX12 and Vulkan backends, prefers a hardware adapter, and falls back to the Windows software adapter (WARP) with a banner when no hardware adapter is available. `--cpu-only` forces software rendering for one run; GPU compute is planned for Phase 2. |
 | **Display** | A minimum window of 1100 × 700 px; the dock layout is resizable. |
 | **Disk** | No published minimum; the ~60 MB installer size in §24 is a provisional budget, not a requirement. |
@@ -138,12 +147,17 @@ not required to build, run or test the project.
 ## Quick start
 
 ```powershell
-cargo run -p tpms-app      # desktop shell: window, menus, placeholder docks, status bar
+cargo run -p tpms-app      # desktop app: live raymarched preview, Parameters and Viewport panels
 cargo run -p tpms-cli -- --preset gyroid --step target/gyroid.step --report target/gyroid.json
                            # P1-25 physical L=10 mm cell: STEP + tpms-cli-report/1 (defaults c=0, t=0.5)
 cargo test -p tpms-cli     # P1-25 CLI units and end-to-end process tests
 cargo test -p tpms-brep    # P1-18 closed sheet-cell B-rep tests (gyroid, Schwarz P)
 cargo test -p tpms-step    # P1-19..P1-21 STEP writer: formatter, self-check, curved-solid snapshots
+cargo bench --locked -p tpms-trace --bench projection -- --noplot
+                           # P1-27 criterion benchmarks (also --bench tracing, and fitting in
+                           # tpms-fit / tpms-brep); numbers in performance.md
+python tools/bench/baseline.py check --baseline docs/performance/baseline-windows-i7-10510u.json
+                           # compare a fresh run on the reference Windows host (10 percent policy)
 
 cargo xtask check          # fmt + clippy + tests: the everyday gate
 cargo xtask check --full   # also SPDX, cargo-deny and rustdoc
@@ -194,23 +208,28 @@ result.
 | Phase | Focus | State |
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
-| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-26 implemented and gated.** Next: benchmarks, spike report, a single-solid real gyroid specimen and Schwarz D unblock |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-27 implemented and gated.** Next: spike report, a single-solid real gyroid specimen and Schwarz D unblock |
 | **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
-The **P1-26** milestone adds the live raymarched preview in `tpms-render` and
-the app's Parameters and Viewport panels: the gyroid (and Schwarz P, Schwarz D,
-Neovius) sheet renders interactively, dragging the `Level c` slider from 0.000
-to 1.250 redraws it in the same window, and drag/scroll orbit and zoom the
-cell. Updates rewrite a 64-byte uniform only; the shader and pipeline are built
-once and validated on both the NVIDIA MX250 GPU and the WARP software adapter
-via `--smoke-test`. The gyroid still exports three closed solid bodies from
-`tpms-cli`, so guide §18.9 exit criterion 2 remains open, and Schwarz D exits 1
-with the inherited P1-09 split error. The card and D-035 decision are in
-[`P1-26.md`](tasks/P1-26.md) and
-[`D-035-raymarch-preview.md`](decisions/D-035-raymarch-preview.md); screenshots
-are in [`docs/preview/`](preview/); the full task ledger is
-[`PROGRESS.md`](PROGRESS.md).
+The **P1-27** milestone replaces the provisional §24 budgets for the geometry
+pipeline with measured baselines on the reference host (Windows 10, i7-10510U,
+rustc 1.100.1): 14 criterion benchmarks covering field evaluation and Newton
+projection, section tracing / layout / splitting / sampling, and curve, surface
+and full unit-cell fitting (`assemble_sheet` on the gyroid takes 1.790 s,
+matching the "a few seconds" initial goal). Numbers, hardware and method are in
+[`performance.md`](performance.md), the baseline JSON is
+`performance/baseline-windows-i7-10510u.json`, and the nightly workflow
+compares against a stored baseline and opens an issue on a regression above
+10 percent (D-036). Demos of the current state: the desktop app renders the
+live raymarched preview (P1-26, D-035, screenshots in
+[`preview/`](preview/)) and `tpms-cli` exports the physical gyroid and
+Schwarz P cells (P1-25, D-034); the gyroid still exports three closed solid
+bodies, so guide §18.9 exit criterion 2 remains open, and Schwarz D exits 1
+with the inherited P1-09 split error. The card and decision are in
+[`P1-27.md`](tasks/P1-27.md) and
+[`D-036-benchmarks-and-performance-baselines.md`](decisions/D-036-benchmarks-and-performance-baselines.md);
+the full task ledger is [`PROGRESS.md`](PROGRESS.md).
 
 ---
 

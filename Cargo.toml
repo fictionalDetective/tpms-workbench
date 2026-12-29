@@ -56,6 +56,10 @@ crash-context = "0.8.1"
 # Snapshot testing for deterministic STEP exports (P1-21, D-030): dev-only,
 # used by tpms-step's integration tests; no production crate depends on it.
 insta = "1.49.0"
+# Benchmarks (P1-27): dev-only statistics-driven benchmarks for projection,
+# tracing and fitting, approved by the user on 2026-12-29. Never linked into
+# shipped binaries, the CLI or the app.
+criterion = "0.8.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

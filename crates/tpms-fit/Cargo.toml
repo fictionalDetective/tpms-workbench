@@ -11,6 +11,14 @@ tpms-trace = { version = "0.0.0", path = "../tpms-trace" }
 [dev-dependencies]
 # Dev-only fixture loader for the committed SciPy reference values (pipeline §22).
 serde_json.workspace = true
+# P1-27: dev-only benchmarks and internal fixture fields, approved by the user
+# on 2026-12-29.
+criterion.workspace = true
+tpms-field = { version = "0.0.0", path = "../tpms-field" }
+
+[[bench]]
+name = "fitting"
+harness = false
 
 [lints]
 workspace = true

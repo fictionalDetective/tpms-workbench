@@ -1,0 +1,91 @@
+{
+  "benchmarks": {
+    "fitting/estimate_patch_error_bump_81x81": {
+      "mean_ci_lower_ns": 4365739.860416666,
+      "mean_ci_upper_ns": 4408137.404166665,
+      "mean_ns": 4387897.249999999,
+      "median_ns": 4411587.5
+    },
+    "fitting/fit_curve_gyroid_x0_curve": {
+      "mean_ci_lower_ns": 83101.71901246806,
+      "mean_ci_upper_ns": 84853.46031197881,
+      "mean_ns": 83944.81006772515,
+      "median_ns": 82372.45024206562
+    },
+    "fitting/fit_patch_bump_21x21_4x4": {
+      "mean_ci_lower_ns": 75034.21652806523,
+      "mean_ci_upper_ns": 75585.34780594033,
+      "mean_ns": 75323.06963323364,
+      "median_ns": 75455.01400560225
+    },
+    "fitting/fit_patch_refined_bump_21x21": {
+      "mean_ci_lower_ns": 8963770.154166661,
+      "mean_ci_upper_ns": 9036824.512500001,
+      "mean_ns": 9002005.333333332,
+      "median_ns": 9076625.0
+    },
+    "fitting/refine_patch_edges_bump_4x4": {
+      "mean_ci_lower_ns": 2168.3036851911274,
+      "mean_ci_upper_ns": 2195.0958403183386,
+      "mean_ns": 2181.9868723344894,
+      "median_ns": 2212.9257176994947
+    },
+    "fitting_unit_cell/assemble_sheet_gyroid_t0.5": {
+      "mean_ci_lower_ns": 1774730810.0,
+      "mean_ci_upper_ns": 1807253590.0,
+      "mean_ns": 1790186120.0,
+      "median_ns": 1785877950.0
+    },
+    "projection/project_gyroid_level0.5_tol1e-10": {
+      "mean_ci_lower_ns": 181319.17742084234,
+      "mean_ci_upper_ns": 183935.1378543328,
+      "mean_ns": 182607.11150595572,
+      "median_ns": 183077.0740410348
+    },
+    "projection/project_schwarz_p_level0.5_tol1e-10": {
+      "mean_ci_lower_ns": 130741.84469031345,
+      "mean_ci_upper_ns": 135470.88731974442,
+      "mean_ns": 133007.46880639356,
+      "median_ns": 130529.43286303108
+    },
+    "projection_field/eval_gyroid_64pts": {
+      "mean_ci_lower_ns": 9151.678523287748,
+      "mean_ci_upper_ns": 9263.401435226353,
+      "mean_ns": 9205.813736266822,
+      "median_ns": 9215.518147311624
+    },
+    "projection_field/grad_gyroid_64pts": {
+      "mean_ci_lower_ns": 48321.73747552213,
+      "mean_ci_upper_ns": 48908.374311437394,
+      "mean_ns": 48617.71807773113,
+      "median_ns": 48628.24460916442
+    },
+    "tracing/build_layout_gyroid": {
+      "mean_ci_lower_ns": 4085822.6153846164,
+      "mean_ci_upper_ns": 4134273.998076922,
+      "mean_ns": 4109413.3076923084,
+      "median_ns": 4096607.6923076925
+    },
+    "tracing/sample_patch_gyroid_quad_17x17": {
+      "mean_ci_lower_ns": 720183.8519579602,
+      "mean_ci_upper_ns": 725063.9758749837,
+      "mean_ns": 722713.3252600033,
+      "median_ns": 727021.4673913043
+    },
+    "tracing/split_layout_gyroid": {
+      "mean_ci_lower_ns": 17559119.96666667,
+      "mean_ci_upper_ns": 17652989.666666664,
+      "mean_ns": 17611294.333333336,
+      "median_ns": 17644183.333333336
+    },
+    "tracing/trace_section_gyroid_x0": {
+      "mean_ci_lower_ns": 725934.8047526177,
+      "mean_ci_upper_ns": 737105.9724621853,
+      "mean_ns": 731382.8001825887,
+      "median_ns": 731976.4692585896
+    }
+  },
+  "label": "Windows 10 Pro 19045 x64, Intel Core i7-10510U (4C/8T), rustc 1.100.1, release profile, 2026-12-29",
+  "schema": "tpms-bench-baseline/1",
+  "unit": "nanoseconds"
+}

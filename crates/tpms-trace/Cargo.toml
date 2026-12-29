@@ -8,5 +8,17 @@ rust-version.workspace = true
 [dependencies]
 tpms-field = { version = "0.0.0", path = "../tpms-field" }
 
+[dev-dependencies]
+# P1-27: dev-only benchmark harness, approved by the user on 2026-12-29.
+criterion.workspace = true
+
+[[bench]]
+name = "projection"
+harness = false
+
+[[bench]]
+name = "tracing"
+harness = false
+
 [lints]
 workspace = true

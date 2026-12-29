@@ -15,7 +15,7 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 
 </div>
 
-> **Project status - Phase 1 geometry spike, P1-26 raymarched preview complete.**
+> **Project status - Phase 1 geometry spike, P1-27 performance baselines complete.**
 > The Rust geometry crates take a formula or preset through field evaluation,
 > periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
 > to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
@@ -52,12 +52,17 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > The physical gyroid export is within 0.028 percent of the independent
 > numerical volume and Schwarz P within 0.011 percent; gyroid still exports
 > as three closed solids and Schwarz D exits 1 at the inherited split limit.
-> STL, CSV and `.tpms` writers, app export UI, benchmarks (P1-27), the spike
-> report (P1-28), a single-solid real gyroid specimen and Schwarz D remain later
-> or open tasks.
+> P1-27 adds dev-only pinned `criterion` 0.8.2 benchmarks for projection,
+> tracing and fitting; measured baselines and the reference hardware are stored
+> in [`docs/performance.md`](docs/performance.md) and
+> `docs/performance/baseline-windows-i7-10510u.json`, and a nightly workflow
+> fails and opens an issue when a mean wall time regresses by more than
+> 10 percent (D-036).
+> STL, CSV and `.tpms` writers, app export UI, the spike report (P1-28), a
+> single-solid real gyroid specimen and Schwarz D remain later or open tasks.
 >
-> **Next up: benchmarks (P1-27), the spike report (P1-28), a single-solid real
-> gyroid specimen and Schwarz D unblock.**
+> **Next up: the spike report (P1-28), a single-solid real gyroid specimen and
+> Schwarz D unblock.**
 
 ---
 
@@ -115,7 +120,7 @@ checks.
 | --- | --- |
 | **OS** | Windows 10 or Windows 11, x64. Native Windows is the supported target; a desktop session is required. |
 | **CPU** | An x86_64 CPU. The geometry reference path is CPU-only; no minimum core count is published yet. The §24 budgets that mention 8 cores are measurement references, not cutoffs. |
-| **Memory** | No hard minimum published yet. The §24 performance budgets are provisional targets to be replaced with measured baselines (P1-27 and Phase 2); they are not system requirements. |
+| **Memory** | No hard minimum published yet. The §24 geometry-pipeline baselines are measured in [`docs/performance.md`](docs/performance.md); budgets for features not built yet, including memory, remain provisional. They are not system requirements. |
 | **Graphics** | **GPU optional.** The app creates wgpu with the DX12 and Vulkan backends, prefers a hardware adapter, and falls back to the Windows software adapter (WARP) with a banner when no hardware adapter is available. `--cpu-only` forces software rendering for one run; GPU compute is planned for Phase 2. |
 | **Display** | A minimum window of 1100 × 700 px; the dock layout is resizable. |
 | **Disk** | No published minimum; the ~60 MB installer size in §24 is a provisional budget, not a requirement. |
@@ -141,12 +146,17 @@ not required to build, run or test the project.
 ## Quick start
 
 ```powershell
-cargo run -p tpms-app      # desktop shell: window, menus, placeholder docks, status bar
+cargo run -p tpms-app      # desktop app: live raymarched preview, Parameters and Viewport panels
 cargo run -p tpms-cli -- --preset gyroid --step target/gyroid.step --report target/gyroid.json
                            # P1-25 physical L=10 mm cell: STEP + tpms-cli-report/1 (defaults c=0, t=0.5)
 cargo test -p tpms-cli     # P1-25 CLI units and end-to-end process tests
 cargo test -p tpms-brep    # P1-18 closed sheet-cell B-rep tests (gyroid, Schwarz P)
 cargo test -p tpms-step    # P1-19..P1-21 STEP writer: formatter, self-check, curved-solid snapshots
+cargo bench --locked -p tpms-trace --bench projection -- --noplot
+                           # P1-27 criterion benchmarks (also --bench tracing, and fitting in
+                           # tpms-fit / tpms-brep); numbers in docs/performance.md
+python tools/bench/baseline.py check --baseline docs/performance/baseline-windows-i7-10510u.json
+                           # compare a fresh run on the reference Windows host (10 percent policy)
 
 cargo xtask check          # fmt + clippy + tests: the everyday gate
 cargo xtask check --full   # also SPDX, cargo-deny and rustdoc
@@ -197,31 +207,35 @@ result.
 | Phase | Focus | State |
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
-| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-25 implemented and gated.** Next: preview, benchmarks, spike report and a single-solid real gyroid specimen |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-27 implemented and gated.** Next: spike report, a single-solid real gyroid specimen and Schwarz D unblock |
 | **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
-The **P1-25** milestone adds `tpms-cli`: one command takes a preset or formula,
-maps the periodic cell to physical millimetres (`L = 10 mm`, `c = 0`,
-`t = 0.5`), traces, splits, fits and validates the sheet cell, writes
-deterministic AP242/AP214 STEP and prints or reports `tpms-cli-report/1` with
-stage timings, fit error against `1e-3 * L`, topology and approximate
-field-offset thickness. On the local host the physical gyroid export is
-978,689 bytes within 0.0275 percent of the independent numerical volume and
-Schwarz P is 478,212 bytes within 0.0104 percent; the gyroid still exports
-three closed solid bodies, so guide §18.9 exit criterion 2 remains open, and
-Schwarz D exits 1 with the inherited P1-09 split error. The card and D-034
-decision are in [`docs/tasks/P1-25.md`](docs/tasks/P1-25.md) and
-[`docs/decisions/D-034-tpms-cli-and-physical-cell-export.md`](docs/decisions/D-034-tpms-cli-and-physical-cell-export.md);
+The **P1-27** milestone replaces the provisional §24 budgets for the geometry
+pipeline with measured baselines on the reference host (Windows 10, i7-10510U,
+rustc 1.100.1): 14 criterion benchmarks covering field evaluation and Newton
+projection, section tracing / layout / splitting / sampling, and curve, surface
+and full unit-cell fitting (`assemble_sheet` on the gyroid takes 1.790 s,
+matching the "a few seconds" initial goal). Numbers, hardware and method are in
+[`docs/performance.md`](docs/performance.md), the baseline JSON is
+`docs/performance/baseline-windows-i7-10510u.json`, and the nightly workflow
+compares against a stored baseline and opens an issue on a regression above
+10 percent (D-036). Demos of the current state: the desktop app renders the
+live raymarched preview (P1-26, D-035) and `tpms-cli` exports the physical
+gyroid and Schwarz P cells (P1-25, D-034); the gyroid still exports three
+closed solid bodies, so guide §18.9 exit criterion 2 remains open, and
+Schwarz D exits 1 with the inherited P1-09 split error. The card and decision
+are in [`docs/tasks/P1-27.md`](docs/tasks/P1-27.md) and
+[`docs/decisions/D-036-benchmarks-and-performance-baselines.md`](docs/decisions/D-036-benchmarks-and-performance-baselines.md);
 the full task ledger is [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ---
 
 ## Repository map
 
-`tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep`, the `tpms-step` writer and
-the `tpms-cli` command carry the Phase 1 code so far. The other crates are in
-the workspace as scaffolds for their phases.
+`tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep`, the `tpms-step` writer,
+the `tpms-cli` command and the `tpms-render` preview carry the Phase 1 code so
+far. The other crates are in the workspace as scaffolds for their phases.
 
 | Path | Purpose |
 | --- | --- |
@@ -234,8 +248,8 @@ the workspace as scaffolds for their phases.
 | `crates/tpms-proto` | Wire types shared by engine, backend and worker — scaffold |
 | `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations — scaffold |
 | `crates/tpms-engine` | Job DAG, cache and scheduler — scaffold |
-| `crates/tpms-render` | wgpu viewport — scaffold |
-| `crates/tpms-app` | Native desktop application shell and UI — window, menus, placeholder docks and status bar |
+| `crates/tpms-render` | wgpu raymarched implicit preview: `PreviewParams` uniform packing, WGSL raymarch shader, egui-wgpu paint callback |
+| `crates/tpms-app` | Native desktop application shell and UI — window, menus, dock layout, live Parameters/Viewport preview panels and status bar |
 | `crates/tpms-worker` | Remote compute worker — scaffold |
 | `xtask/` | Build automation and the gate |
 | `docs/` | mdBook documentation, task cards and decision records |

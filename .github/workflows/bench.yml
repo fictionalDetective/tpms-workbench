@@ -1,0 +1,128 @@
+name: bench
+
+on:
+  schedule:
+    # Nightly criterion benchmarks (P1-27 / guide 24 regression policy).
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check against the committed baseline, or collect a new baseline artifact"
+        type: choice
+        options:
+          - check
+          - collect
+        default: check
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: "0"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  bench:
+    name: bench
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          # Same pin as rust-toolchain.toml and ci.yml.
+          toolchain: "1.100.1"
+
+      - name: Cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ hashFiles('rust-toolchain.toml') }}
+          shared-key: bench
+
+      # The four P1-27 benchmark targets. criterion writes
+      # target/criterion/<group>/<benchmark>/new/estimates.json. Regression
+      # comparison is done by tools/bench/baseline.py against the stored
+      # baseline so the 10 percent policy lives in a tested, platform-neutral
+      # script instead of depending on criterion's own change output.
+      - name: Run criterion benchmarks
+        run: |
+          cargo bench --locked -p tpms-trace --bench projection -- --noplot
+          cargo bench --locked -p tpms-trace --bench tracing -- --noplot
+          cargo bench --locked -p tpms-fit --bench fitting -- --noplot
+          cargo bench --locked -p tpms-brep --bench fitting -- --noplot
+
+      # Until docs/performance/baseline-ubuntu-24.04.json is committed (or when
+      # mode=collect is chosen), a run only collects and uploads the baseline
+      # candidate. Once the baseline exists, scheduled runs compare against it.
+      - name: Collect baseline artifact
+        if: ${{ github.event.inputs.mode == 'collect' || hashFiles('docs/performance/baseline-ubuntu-24.04.json') == '' }}
+        run: |
+          python3 tools/bench/baseline.py collect \
+            --criterion-dir target/criterion \
+            --label "Ubuntu 24.04 x64, GitHub-hosted ubuntu-24.04 runner, rustc 1.100.1, release profile" \
+            --output docs/performance/baseline-ubuntu-24.04.json
+
+      - name: Upload baseline artifact
+        if: ${{ github.event.inputs.mode == 'collect' || hashFiles('docs/performance/baseline-ubuntu-24.04.json') == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-baseline-ubuntu-24.04
+          path: docs/performance/baseline-ubuntu-24.04.json
+
+      - name: Check against stored baseline
+        id: check
+        if: ${{ github.event.inputs.mode != 'collect' && hashFiles('docs/performance/baseline-ubuntu-24.04.json') != '' }}
+        run: |
+          set +e
+          python3 tools/bench/baseline.py check \
+            --criterion-dir target/criterion \
+            --baseline docs/performance/baseline-ubuntu-24.04.json \
+            > "$RUNNER_TEMP/bench-report.txt" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/bench-report.txt"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      # Guide 24: a drop of more than 10 percent against the stored baseline
+      # opens an issue automatically. Failures of the check script itself
+      # (status 2) also fail the job but do not open a regression issue.
+      - name: Open or update performance issue
+        if: ${{ steps.check.outputs.status == '1' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The nightly bench workflow measured a criterion regression of more than 10 percent against the stored baseline (or a stored benchmark is missing)."
+            echo
+            echo "Run: $RUN_URL"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/bench-report.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/bench-issue.md"
+          existing=$(gh issue list --state open \
+            --search "Performance regression: nightly criterion benchmarks in:title" \
+            --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$RUNNER_TEMP/bench-issue.md"
+          else
+            gh issue create \
+              --title "Performance regression: nightly criterion benchmarks" \
+              --body-file "$RUNNER_TEMP/bench-issue.md"
+          fi
+          exit 1
+
+      - name: Fail on check script error
+        if: ${{ steps.check.outputs.status != '' && steps.check.outputs.status != '0' && steps.check.outputs.status != '1' }}
+        run: |
+          echo "benchmark baseline check failed to run; see the report in the Check against stored baseline step"
+          exit 1
