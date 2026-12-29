@@ -6,6 +6,8 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+eframe.workspace = true
+pollster.workspace = true
 
 [lints]
 workspace = true

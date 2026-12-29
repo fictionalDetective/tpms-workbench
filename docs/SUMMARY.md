@@ -41,6 +41,7 @@
   - [D-032: Numerical volume check for real sheet cells](decisions/D-032-numerical-volume-check.md)
   - [D-033: Interop matrix baseline and gyroid multi-body finding](decisions/D-033-interop-matrix-baseline.md)
   - [D-034: `tpms-cli` pipeline, physical cell mapping and statistics report](decisions/D-034-tpms-cli-and-physical-cell-export.md)
+  - [D-035: Raymarched implicit preview via an egui-wgpu callback](decisions/D-035-raymarch-preview.md)
 - [Interop matrix](interop-matrix.md)
 
 # Task records
@@ -93,6 +94,7 @@
 - [P1-23 - Numerical volume check](tasks/P1-23.md)
 - [P1-24 - Commercial CAD import matrix](tasks/P1-24.md)
 - [P1-25 - `tpms-cli`: formula in, STEP and statistics report out](tasks/P1-25.md)
+- [P1-26 - Minimal wgpu window with raymarched implicit preview](tasks/P1-26.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers

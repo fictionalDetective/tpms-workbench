@@ -2899,6 +2899,7 @@ dependencies = [
  "ron",
  "serde",
  "serde_json",
+ "tpms-render",
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
@@ -2956,6 +2957,10 @@ version = "0.0.0"
 [[package]]
 name = "tpms-render"
 version = "0.0.0"
+dependencies = [
+ "eframe",
+ "pollster",
+]
 
 [[package]]
 name = "tpms-step"

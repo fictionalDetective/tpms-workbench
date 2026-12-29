@@ -52,12 +52,9 @@ impl Tab {
     pub const fn placeholder(self) -> &'static str {
         match self {
             Self::Parameters => {
-                "Preset, formula, level, thickness and cell size arrive with tpms-field (P1)."
+                "Preset, level, thickness and cell size for the live preview (P1-26)."
             }
-            Self::Viewport => {
-                "3D viewport placeholder. The wgpu renderer arrives in P1; adapter \
-                 selection in P0-16."
-            }
+            Self::Viewport => "Raymarched implicit preview of the periodic sheet (P1-26).",
             Self::Jobs => "No jobs. The job queue arrives with tpms-engine (P1).",
             Self::Log => "Log and console. File logging arrives in P0-18.",
         }
@@ -124,11 +121,15 @@ pub fn ensure(state: &mut DockState<Tab>, tab: Tab) -> bool {
     true
 }
 
-/// Renders tab contents. Phase 0 has placeholders only; P1 fills the viewport.
+/// Renders tab contents. Parameters and Viewport host the P1-26 live preview;
+/// Jobs and Log remain placeholders until their tasks land.
 #[derive(Debug)]
-pub struct DockTabs;
+pub struct DockTabs<'a> {
+    /// Shared preview state edited by Parameters and drawn by Viewport.
+    pub preview: &'a mut crate::preview::PreviewUi,
+}
 
-impl TabViewer for DockTabs {
+impl TabViewer for DockTabs<'_> {
     type Tab = Tab;
 
     fn id(&mut self, tab: &mut Self::Tab) -> egui::Id {
@@ -142,23 +143,23 @@ impl TabViewer for DockTabs {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, tab: &mut Self::Tab) {
-        ui.add_space(crate::theme::space::S);
-        let title = egui::RichText::new(tab.title()).size(match tab {
-            Tab::Viewport => crate::theme::text::TITLE,
-            _ => crate::theme::text::STRONG,
-        });
-        if matches!(tab, Tab::Viewport) {
-            ui.vertical_centered(|ui| {
-                ui.add_space(crate::theme::space::XL);
-                ui.label(title);
-                ui.add_space(crate::theme::space::M);
+        match tab {
+            Tab::Parameters => {
+                ui.add_space(crate::theme::space::S);
+                ui.label(egui::RichText::new(tab.title()).size(crate::theme::text::STRONG));
+                ui.add_space(crate::theme::space::S);
+                self.preview.parameters_ui(ui);
+            }
+            Tab::Viewport => {
+                self.preview.viewport_ui(ui);
+            }
+            Tab::Jobs | Tab::Log => {
+                ui.add_space(crate::theme::space::S);
+                ui.label(egui::RichText::new(tab.title()).size(crate::theme::text::STRONG));
+                ui.add_space(crate::theme::space::S);
                 ui.label(tab.placeholder());
-            });
-        } else {
-            ui.label(title);
-            ui.add_space(crate::theme::space::S);
-            ui.label(tab.placeholder());
-            ui.add_space(crate::theme::space::L);
+                ui.add_space(crate::theme::space::L);
+            }
         }
     }
 }

@@ -15,14 +15,16 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 
 </div>
 
-> **Project status - Phase 1 geometry spike, P1-25 `tpms-cli` complete.**
+> **Project status - Phase 1 geometry spike, P1-26 raymarched preview complete.**
 > The Rust geometry crates take a formula or preset through field evaluation,
 > periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
 > to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
-> remains blocked by the inherited P1-09 split limitation. The desktop shell
-> (`cargo run -p tpms-app`) opens today as a window with menus, placeholder docks
-> and a status bar; **no viewport geometry or app export UI/command is
-> implemented yet.** The **STEP writer** (P1-19/P1-20) has a deterministic Part 21
+> remains blocked by the inherited P1-09 split limitation. The desktop app
+> (`cargo run -p tpms-app`) renders a live raymarched preview of the implicit
+> sheet: Gyroid, Schwarz P, Schwarz D and Neovius presets, level `c` and
+> half-thickness `t` sliders, cell size, orbit/zoom camera and a step-count debug
+> view (P1-26, D-035). Parameter and camera changes rewrite a 64-byte uniform
+> buffer only; the shader and pipeline are built once. The **STEP writer** (P1-19/P1-20) has a deterministic Part 21
 > header with AP242/AP214 schema selection, single-counter entity numbering,
 > always-decimal real formatting, a built-in syntax/reference self-check and
 > `write_step`, which serializes a validated B-rep as product-structured
@@ -50,11 +52,12 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > The physical gyroid export is within 0.028 percent of the independent
 > numerical volume and Schwarz P within 0.011 percent; gyroid still exports
 > as three closed solids and Schwarz D exits 1 at the inherited split limit.
-> STL, CSV and `.tpms` writers, app export UI, a single-solid real gyroid
-> specimen and Schwarz D remain later or open tasks.
+> STL, CSV and `.tpms` writers, app export UI, benchmarks (P1-27), the spike
+> report (P1-28), a single-solid real gyroid specimen and Schwarz D remain later
+> or open tasks.
 >
-> **Next up: preview (P1-26), benchmarks (P1-27), the spike report (P1-28)
-> and a single-solid real gyroid specimen.**
+> **Next up: benchmarks (P1-27), the spike report (P1-28), a single-solid real
+> gyroid specimen and Schwarz D unblock.**
 
 ---
 

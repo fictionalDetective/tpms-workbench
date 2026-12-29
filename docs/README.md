@@ -194,31 +194,31 @@ result.
 | Phase | Focus | State |
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
-| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-25 implemented and gated.** Next: preview, benchmarks, spike report and a single-solid real gyroid specimen |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-26 implemented and gated.** Next: benchmarks, spike report, a single-solid real gyroid specimen and Schwarz D unblock |
 | **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
-The **P1-25** milestone adds `tpms-cli`: one command takes a preset or formula,
-maps the periodic cell to physical millimetres (`L = 10 mm`, `c = 0`,
-`t = 0.5`), traces, splits, fits and validates the sheet cell, writes
-deterministic AP242/AP214 STEP and prints or reports `tpms-cli-report/1` with
-stage timings, fit error against `1e-3 * L`, topology and approximate
-field-offset thickness. On the local host the physical gyroid export is
-978,689 bytes within 0.0275 percent of the independent numerical volume and
-Schwarz P is 478,212 bytes within 0.0104 percent; the gyroid still exports
-three closed solid bodies, so guide §18.9 exit criterion 2 remains open, and
-Schwarz D exits 1 with the inherited P1-09 split error. The card and D-034
-decision are in [`P1-25.md`](tasks/P1-25.md) and
-[`D-034-tpms-cli-and-physical-cell-export.md`](decisions/D-034-tpms-cli-and-physical-cell-export.md);
-the full task ledger is [`PROGRESS.md`](PROGRESS.md).
+The **P1-26** milestone adds the live raymarched preview in `tpms-render` and
+the app's Parameters and Viewport panels: the gyroid (and Schwarz P, Schwarz D,
+Neovius) sheet renders interactively, dragging the `Level c` slider from 0.000
+to 1.250 redraws it in the same window, and drag/scroll orbit and zoom the
+cell. Updates rewrite a 64-byte uniform only; the shader and pipeline are built
+once and validated on both the NVIDIA MX250 GPU and the WARP software adapter
+via `--smoke-test`. The gyroid still exports three closed solid bodies from
+`tpms-cli`, so guide §18.9 exit criterion 2 remains open, and Schwarz D exits 1
+with the inherited P1-09 split error. The card and D-035 decision are in
+[`P1-26.md`](tasks/P1-26.md) and
+[`D-035-raymarch-preview.md`](decisions/D-035-raymarch-preview.md); screenshots
+are in [`docs/preview/`](preview/); the full task ledger is
+[`PROGRESS.md`](PROGRESS.md).
 
 ---
 
 ## Repository map
 
-`tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep`, the `tpms-step` writer and
-the `tpms-cli` command carry the Phase 1 code so far. The other crates are in
-the workspace as scaffolds for their phases.
+`tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep`, the `tpms-step` writer, the
+`tpms-cli` command and the `tpms-render` preview carry the Phase 1 code so far.
+The other crates are in the workspace as scaffolds for their phases.
 
 | Path | Purpose |
 | --- | --- |
@@ -231,8 +231,8 @@ the workspace as scaffolds for their phases.
 | `crates/tpms-proto` | Wire types shared by engine, backend and worker — scaffold |
 | `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations — scaffold |
 | `crates/tpms-engine` | Job DAG, cache and scheduler — scaffold |
-| `crates/tpms-render` | wgpu viewport — scaffold |
-| `crates/tpms-app` | Native desktop application shell and UI — window, menus, placeholder docks and status bar |
+| `crates/tpms-render` | wgpu raymarched implicit preview: `PreviewParams` uniform packing, WGSL raymarch shader, egui-wgpu paint callback |
+| `crates/tpms-app` | Native desktop application shell and UI - window, menus, dock layout, live Parameters/Viewport preview panels and status bar |
 | `crates/tpms-worker` | Remote compute worker — scaffold |
 | `xtask/` | Build automation and the gate |
 | `docs/` | mdBook documentation, task cards and decision records |

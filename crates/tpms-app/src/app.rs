@@ -17,6 +17,7 @@ use egui_dock::DockState;
 use crate::adapter::{self, SoftwareReason};
 use crate::diagnostics;
 use crate::dock::{self, DOCK_KEY, DockTabs, Tab};
+use crate::preview;
 use crate::settings;
 use crate::theme;
 
@@ -119,6 +120,8 @@ pub struct Workbench {
     diagnostics_views: u64,
     /// Present only on a `--smoke-test` run (P0-22).
     smoke: Option<SmokeTest>,
+    /// Live raymarch preview state shared by the Parameters and Viewport tabs (P1-26).
+    preview: preview::PreviewUi,
 }
 
 impl Workbench {
@@ -160,7 +163,9 @@ impl Workbench {
         let renderer = startup.saved_renderer;
         let settings = startup.settings.clone();
         let smoke = startup.smoke_test.then(SmokeTest::default);
+        let preview = preview::PreviewUi::install(cc);
         Self {
+            preview,
             dock_state: dock::load(dock_text.as_deref()),
             theme,
             about_open: false,
@@ -353,11 +358,14 @@ impl Workbench {
     fn dock_area(&mut self, ui: &mut egui::Ui) {
         egui::CentralPanel::default().show(ui, |ui| {
             let style = egui_dock::Style::from_egui(ui.style().as_ref());
+            let mut tabs = DockTabs {
+                preview: &mut self.preview,
+            };
             egui_dock::DockArea::new(&mut self.dock_state)
                 .style(style)
                 .show_close_buttons(true)
                 .draggable_tabs(true)
-                .show_inside(ui, &mut DockTabs);
+                .show_inside(ui, &mut tabs);
         });
     }
 
@@ -369,7 +377,11 @@ impl Workbench {
             .collapsible(false)
             .show(&ctx, |ui| {
                 ui.add_space(theme::space::XXL);
-                ui.heading(APP_NAME);
+                ui.label(
+                    egui::RichText::new(APP_NAME)
+                        .size(theme::text::TITLE)
+                        .strong(),
+                );
                 ui.add_space(theme::space::S);
                 ui.label(format!("Version {}", env!("CARGO_PKG_VERSION")));
                 ui.label("Apache-2.0, no warranty.");
@@ -461,7 +473,7 @@ impl eframe::App for Workbench {
 
 /// Status bar text. Pure, so it can be tested without opening a window.
 fn status_line() -> String {
-    format!("{APP_NAME} - Phase 0 - ready")
+    format!("{APP_NAME} - Phase 1 preview - ready")
 }
 
 #[cfg(test)]
@@ -472,7 +484,7 @@ mod tests {
     fn status_line_names_the_app_and_the_phase() {
         let line = status_line();
         assert!(line.contains(APP_NAME), "{line}");
-        assert!(line.contains("Phase 0"), "{line}");
+        assert!(line.contains("Phase 1"), "{line}");
     }
 
     #[test]

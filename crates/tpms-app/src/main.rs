@@ -15,6 +15,7 @@ mod crash;
 mod diagnostics;
 mod dock;
 mod logging;
+mod preview;
 mod settings;
 mod theme;
 
