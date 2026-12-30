@@ -16,6 +16,7 @@ mod assemble;
 mod brep;
 mod planar;
 mod sheet;
+mod tessellate;
 mod validate;
 
 pub use assemble::assemble_skin;
@@ -24,6 +25,10 @@ pub use brep::{
     Vertex,
 };
 pub use sheet::assemble_sheet;
+pub use tessellate::{
+    DEFAULT_CHORDAL_TOLERANCE_MM, MAX_SEGMENTS_PER_EDGE, MIN_SEGMENTS_PER_EDGE, ShellMesh,
+    TessError, TessOptions, Tessellation, tessellate_brep,
+};
 pub use validate::{
     BrepError, BrepReport, BrepShellReport, EdgeEndpoint, SkinComponentReport, SkinReport,
     validate_brep, validate_skin_assembly,
