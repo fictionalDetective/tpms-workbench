@@ -1,6 +1,7 @@
 # D-004: Patch layout strategy — section curves, n-gon split, Coons–Newton patches
 
-- **Status:** accepted
+- **Status:** accepted (2026-12-19); finalised after the Phase 1 spike (2026-12-30,
+  P1-28)
 - **Date:** 2026-12-19
 - **Deciders:** project maintainer (delegated to the agent for this task; evidence in
   the report)
@@ -10,7 +11,8 @@
 - **Evidence:** [P1-00 layout experiment report](../reports/P1-00-layout-experiment.md),
   code in `experiments/p1-00-layout/`, transcript
   `experiments/p1-00-layout/out/verify.txt`, summary data
-  `experiments/p1-00-layout/out/results.json`
+  `experiments/p1-00-layout/out/results.json`; final
+  [P1-28 Phase 1 spike report](../reports/P1-28-phase-1-spike-report.md)
 
 > **Numbering.** The guide names this decision both **D-001** (§5 decision log and
 > §18.1 "decision gate D-001") and **ADR-004** (§18.8 P1-28, §18.9 exit criterion 6). In
@@ -113,6 +115,48 @@ as the contingency path if later presets or the capped sheet solid fail their ch
 | Trimmed heightfield patches (fallback a) | Not needed: the leading hypothesis produced disc faces, shared boundaries and fold-free quads on the gyroid cell; trimmed patches add trim curves and a more complex STEP writer |
 | Mesh-derived layout, exact projection (fallback b) | Not needed for the gyroid cell; kept as a contingency if another preset's cut-plane graph fails (P1-08/P1-10) |
 | Dense mesh export, B-splines later (fallback c) | Not needed and would abandon the exact-field B-rep goal for v0.1 |
+
+## Phase 1 outcome (P1-28 finalisation, 2026-12-30)
+
+The leading hypothesis was carried from the throwaway P1-00 prototype through
+the production Rust pipeline (P1-01..P1-27); the consolidated evidence is the
+[P1-28 Phase 1 spike report](../reports/P1-28-phase-1-spike-report.md).
+
+- **Confirmed for gyroid and Schwarz P.** The periodic cut-plane layout,
+  n-gon split, Coons–Newton sampling, fixed-boundary B-spline surface fit and
+  closed sheet-cell B-rep work end to end. The validated gyroid middle-surface
+  layout is one component (V 8 / E 24 / F 8, `chi = -8`, genus 5, 8 hexagons
+  to 48 quads); Schwarz P is one component (V 12 / E 24 / F 8, `chi = -4`,
+  genus 3, 48 quads). At the physical exit-criteria cell (`L = 10 mm`,
+  `c = 0`, `t = 0.5 mm`) the max estimated fit error is `0.009773441 mm` for
+  gyroid (`<= 0.01 mm`) and `0.002015784 mm` for Schwarz P; closed sheet cells
+  pass the independent 1 percent volume gate (`0.027517 %` gyroid, `0.010434 %`
+  Schwarz P), import into FreeCAD 26.3.0 and SOLIDWORKS 2021 SP5.1, and are
+  byte-deterministic per platform (P1-23..P1-25, D-032..D-034). No fallback
+  (a), (b) or (c) was needed for these cells.
+- **Gyroid single solid remains a topology finding, not a layout failure.**
+  The gyroid sheet cell is one main shell plus two corner pockets (3 closed
+  solids, 2 after a block cut) in both CAD systems. D-027 records the pocket
+  geometry; guide §18.9 exit criterion 2 stays open for the gyroid specimen
+  and is carried into Phase 2 as D-037 carry-over A. This does not change the
+  accepted layout strategy.
+- **Schwarz D triggered the layout revisit.** D-004 stays accepted for gyroid
+  and Schwarz P, but Schwarz D's large triangular faces fail the n-gon split
+  under the D-018 centre convention: `CentreProjection` (`Runaway`, Newton
+  step `3.0 > max_step = pi/2`) with defaults and `SheetJump` (step ratio
+  about 91, limit 4.0) with `max_step = 4.0`; `tpms-cli --preset schwarz-d`
+  exits 1 with no partial output (P1-09, P1-18, P1-25). A revised centre or
+  interior-curve convention, or fallback (b) (mesh-derived layout with exact
+  projection), needs a new decision record (or an amendment to D-018) in
+  Phase 2; D-037 records this as carry-over B.
+- **Fallback status.** Fallback (a) (trimmed heightfield patches) and fallback
+  (c) (dense mesh export) are not invoked; the 1.5x effort trigger has no
+  human developer-day ledger and calendar time is far below it (D-037).
+- **Revisit-trigger status after P1-28:** the Schwarz D split is the one open
+  revisit from the list below; the gyroid cap/pocket finding is a specimen
+  and topology question (D-027/D-033/D-037), not a patch-seam or CAD-importer
+  rejection; FreeCAD and SOLIDWORKS accept every emitted file with clean
+  diagnostics.
 
 ## Revisit if
 

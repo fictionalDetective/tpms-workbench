@@ -43,6 +43,8 @@
   - [D-034: `tpms-cli` pipeline, physical cell mapping and statistics report](decisions/D-034-tpms-cli-and-physical-cell-export.md)
   - [D-035: Raymarched implicit preview via an egui-wgpu callback](decisions/D-035-raymarch-preview.md)
   - [D-036: Criterion benchmarks, stored baselines and the nightly regression policy](decisions/D-036-benchmarks-and-performance-baselines.md)
+  - [D-037: Phase 1 outcome, exit-criteria status and Phase 2 scope](decisions/D-037-phase-1-outcome-and-phase-2-scope.md)
+  - [D-038: STEP schema choice — AP242 default with AP214 selectable](decisions/D-038-step-schema-ap242-default.md)
 - [Interop matrix](interop-matrix.md)
 - [Performance baselines](performance.md)
 
@@ -98,6 +100,7 @@
 - [P1-25 - `tpms-cli`: formula in, STEP and statistics report out](tasks/P1-25.md)
 - [P1-26 - Minimal wgpu window with raymarched implicit preview](tasks/P1-26.md)
 - [P1-27 - `criterion` benchmarks for projection, tracing and fitting](tasks/P1-27.md)
+- [P1-28 - Phase 1 spike report, ADR-004 finalisation and decision log updates](tasks/P1-28.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
 
 # Algorithm dossiers
@@ -123,6 +126,7 @@
 
 - [P1-00 - Layout experiment: section curves, n-gon split, Coons-Newton patches](reports/P1-00-layout-experiment.md)
 - [P1-11 - B-spline core feasibility spike](reports/P1-11-bspline-core-spike.md)
+- [P1-28 - Phase 1 geometry spike report](reports/P1-28-phase-1-spike-report.md)
 
 # Development guide
 

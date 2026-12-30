@@ -15,7 +15,7 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 
 </div>
 
-> **Project status - Phase 1 geometry spike, P1-27 performance baselines complete.**
+> **Project status - Phase 1 geometry spike closed with the P1-28 spike report; Phase 2 scope confirmed.**
 > The Rust geometry crates take a formula or preset through field evaluation,
 > periodic cut-plane layout, n-gon splitting, B-spline fitting and global refinement
 > to validated closed sheet-cell B-reps for **gyroid and Schwarz P**. **Schwarz D**
@@ -58,12 +58,23 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > in [`performance.md`](performance.md) and
 > `performance/baseline-windows-i7-10510u.json`, and a nightly workflow fails
 > and opens an issue when a mean wall time regresses by more than 10 percent
-> (D-036). STL, CSV and `.tpms` writers, app export UI, the spike report
-> (P1-28), a single-solid real gyroid specimen and Schwarz D remain later or
-> open tasks.
+> (D-036). P1-28 merges the
+> [Phase 1 spike report](reports/P1-28-phase-1-spike-report.md), finalises
+> [D-004](decisions/D-004-patch-layout.md) and records
+> [D-037](decisions/D-037-phase-1-outcome-and-phase-2-scope.md) (Phase 1
+> outcome and Phase 2 scope) and
+> [D-038](decisions/D-038-step-schema-ap242-default.md) (AP242 default, AP214
+> selectable from the interop matrix). Four of the six §18.9 exit criteria
+> are met (1, 3, 4 and 6); criterion 2 stays open for gyroid (three closed
+> solids) and criterion 5 stays open for Schwarz D (inherited P1-09 split
+> failure). D-037 confirms the guide §19 v0.1 scope with those two
+> carry-overs, P2-00 first and a fixed benchmark runner as an open action.
+> STL, CSV and `.tpms` writers, app export UI, true uniform thickness (P2-00),
+> a single-solid real gyroid specimen and Schwarz D remain Phase 2 or open
+> tasks.
 >
-> **Next up: the spike report (P1-28), a single-solid real gyroid specimen and
-> Schwarz D unblock.**
+> **Next up: P2-00 true-thickness spike, the app export UI with STL/CSV/`.tpms`,
+> and the two carry-overs (gyroid single solid, Schwarz D unblock).**
 
 ---
 
@@ -102,7 +113,7 @@ checks.
 
 | Format | Extension | What ships | Contract | Status |
 | --- | --- | --- | --- | --- |
-| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20), snapshots gated (P1-21), FreeCAD CI (P1-22), volume gate (P1-23), interop matrix (P1-24), CLI export (P1-25):** AP242/AP214 header, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0 locally and in CI; full-text snapshots, byte-determinism test, fail-closed validator that rejects an invalid solid, real gyroid/Schwarz P sheet cells within 1 percent of an independent numerical volume on both local FreeCAD 26.3.0 and CI, and `tpms-cli` for formula/preset -> physical `L = 10 mm` STEP plus deterministic JSON statistics report (gyroid still three closed solids); SOLIDWORKS 2021 SP5.1 + FreeCAD 26.3.0 import matrix with zero-gap Import Diagnostics, matching body counts and successful block cuts. No app export UI, STL, CSV or `.tpms` yet |
+| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20), snapshots gated (P1-21), FreeCAD CI (P1-22), volume gate (P1-23), interop matrix (P1-24), CLI export (P1-25), schema decision (P1-28/D-038):** AP242 default and AP214 selectable, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0 locally and in CI; full-text snapshots, byte-determinism test, fail-closed validator that rejects an invalid solid, real gyroid/Schwarz P sheet cells within 1 percent of an independent numerical volume on both local FreeCAD 26.3.0 and CI, and `tpms-cli` for formula/preset -> physical `L = 10 mm` STEP plus deterministic JSON statistics report (gyroid still three closed solids); SOLIDWORKS 2021 SP5.1 + FreeCAD 26.3.0 import matrix with zero-gap Import Diagnostics, matching body counts and successful block cuts. No app export UI, STL, CSV or `.tpms` yet |
 | **Binary STL** | `.stl` | Tessellation of the **validated B-rep** at a user-visible chordal tolerance, in millimetres. Multiple watertight shells are allowed. | The preview mesh is never silently exported as the engineering result; watertightness is checked per shell. | Phase 2: P2-06 |
 | **CSV** | `.csv` | Versioned, deterministic records: specimen parameters, per-cell/region metrics, target and achieved relative density, thickness statistics, fit error, validation results and export metadata. | Fixed column order and float formatting; schema changes require a version bump and a golden file. | Phase 2: P2-06 |
 | **Project archive** | `.tpms` | Versioned RON archive storing the modelling mode, families, distributions, regions, targets, tolerances and validation summary. | Explicit v1 version from the start, with migrations, autosave/recovery and a golden-file test per released version; Phase 3 extends it for plugins. | Phase 2: P2-06 |
@@ -208,10 +219,19 @@ result.
 | Phase | Focus | State |
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
-| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-27 implemented and gated.** Next: spike report, a single-solid real gyroid specimen and Schwarz D unblock |
-| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | Planned after the Phase 1 fitted cell and P2-00 |
+| **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-28 complete; [spike report](reports/P1-28-phase-1-spike-report.md) merged.** Exit criteria 1, 3, 4 and 6 met; criterion 2 (single-solid gyroid) and criterion 5 (Schwarz D) open as Phase 2 carry-overs (D-037) |
+| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | **Next.** Scope confirmed by D-037: P2-00 true-thickness gate first, then the workbench MVP; fixed benchmark runner and manual P0 items tracked |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
+The **P1-28** milestone merges the
+[Phase 1 geometry spike report](reports/P1-28-phase-1-spike-report.md) and
+closes the Phase 1 record honestly: the gyroid cell reaches
+`0.009773441 mm` estimated error against the `0.01 mm` limit, matches the
+independent numerical volume within `0.027517 %`, and exports byte-identically
+per platform through `tpms-cli`; Schwarz P passes the same checks. Gyroid
+still exports three closed solids (criterion 2 open) and Schwarz D fails the
+inherited P1-09 split (criterion 5 open); D-037 confirms the Phase 2 scope
+with those carry-overs, and D-038 records AP242 default / AP214 selectable.
 The **P1-27** milestone replaces the provisional §24 budgets for the geometry
 pipeline with measured baselines on the reference host (Windows 10, i7-10510U,
 rustc 1.100.1): 14 criterion benchmarks covering field evaluation and Newton
@@ -226,9 +246,12 @@ live raymarched preview (P1-26, D-035, screenshots in
 [`preview/`](preview/)) and `tpms-cli` exports the physical gyroid and
 Schwarz P cells (P1-25, D-034); the gyroid still exports three closed solid
 bodies, so guide §18.9 exit criterion 2 remains open, and Schwarz D exits 1
-with the inherited P1-09 split error. The card and decision are in
-[`P1-27.md`](tasks/P1-27.md) and
-[`D-036-benchmarks-and-performance-baselines.md`](decisions/D-036-benchmarks-and-performance-baselines.md);
+with the inherited P1-09 split error. The report, card and decisions are
+[`P1-28-phase-1-spike-report.md`](reports/P1-28-phase-1-spike-report.md),
+[`P1-28.md`](tasks/P1-28.md),
+[`D-004-patch-layout.md`](decisions/D-004-patch-layout.md),
+[`D-037-phase-1-outcome-and-phase-2-scope.md`](decisions/D-037-phase-1-outcome-and-phase-2-scope.md)
+and [`D-038-step-schema-ap242-default.md`](decisions/D-038-step-schema-ap242-default.md);
 the full task ledger is [`PROGRESS.md`](PROGRESS.md).
 
 ---

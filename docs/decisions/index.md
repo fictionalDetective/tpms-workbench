@@ -14,7 +14,7 @@ records were merged in this repository:
 | [D-001](D-001-rust-first.md) | §9.5 ADR-001 | Rust-first language policy |
 | [D-002](D-002-license-policy.md) | §9.5 ADR-002 | Licence and dependency policy |
 | [D-003](D-003-direct-field-tracing.md) | §9.5 ADR-003 | Direct-from-field tracing, never mesh-to-NURBS |
-| [D-004](D-004-patch-layout.md) | §5 D-001 / §18 ADR-004 | Patch layout strategy: section curves, n-gon split, Coons–Newton patches |
+| [D-004](D-004-patch-layout.md) | §5 D-001 / §18 ADR-004 | Patch layout strategy: section curves, n-gon split, Coons–Newton patches (accepted 2026-12-19; finalised after the Phase 1 spike 2026-12-30, Schwarz D split revisit open) |
 | [D-005](D-005-explicit-multiplication.md) | §5 D-004 / §18.3 D-004 | Formula source requires explicit `*` for multiplication |
 | [D-006](D-006-relative-density-target.md) | §5 D-011 / §19 | Relative density is a target input in every mode |
 | [D-007](D-007-modelling-environments.md) | §5 D-012 / §19 | Explicit Uniform, Gradient and Heterogeneous modelling environments |
@@ -47,6 +47,8 @@ records were merged in this repository:
 | [D-034](D-034-tpms-cli-and-physical-cell-export.md) | §17.5 / §18.2 / §18.8 P1-25 / §18.9 exit criteria 1, 4 and 5 | Zero-external-dependency `tpms-cli` for formula/preset in and deterministic physical-cell STEP plus `tpms-cli-report/1` statistics out; phase-to-millimetre substitution and tolerance scaling, approximate fitted-skin thickness, honest solid-body count, optional physical-cell FreeCAD volume check and CI coverage (accepted 2026-12-28) |
 | [D-035](D-035-raymarch-preview.md) | §22 / §18.8 P1-26 | Raymarched implicit preview in `tpms-render` as one egui-wgpu callback on locked `eframe`/`pollster`: 64-byte uniform-only parameter updates, cell-local phase coordinates, conservative gradient-bound steps, analytic normals, step-count debug view and four preset formulas (accepted 2026-12-29) |
 | [D-036](D-036-benchmarks-and-performance-baselines.md) | §24 / §18.8 P1-27 / §8 | Dev-only pinned `criterion` 0.8.2 benchmarks for projection, tracing and fitting; stored JSON baselines (`tpms-bench-baseline/1`) and `docs/performance.md`; nightly `ubuntu-24.04` workflow with a 10 percent mean-wall-time regression check that opens or updates an issue (accepted 2026-12-29) |
+| [D-037](D-037-phase-1-outcome-and-phase-2-scope.md) | §17 / §18.8 P1-28 / §18.9 / §19 / §24 | Phase 1 outcome: exit criteria 1, 3, 4 and 6 met; criterion 2 (single-solid gyroid) and criterion 5 (Schwarz D) open as Phase 2 carry-overs; guide §19 v0.1 scope confirmed with fixed-runner, P2-00-first and effort-trigger adjustments (accepted 2026-12-30) |
+| [D-038](D-038-step-schema-ap242-default.md) | §5 D-006 / §18.6 / §18.8 P1-20, P1-24, P1-28 | STEP schema choice from the interop matrix: AP242 remains the default and AP214 stays selectable (`StepOptions.schema`, CLI `--schema ap214`), since both behaved identically in SOLIDWORKS 2021 SP5.1 and FreeCAD 26.3.0 (accepted 2026-12-30) |
 
 Note on the directory: guide §5 puts decision records in `docs/decisions/D-NNN.md`, while
 §9.5 says "create `docs/adr/`". One location is kept - `docs/decisions/` - with §5's
