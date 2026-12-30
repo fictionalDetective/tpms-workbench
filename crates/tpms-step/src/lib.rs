@@ -13,21 +13,31 @@
 //!
 //! [`write_step`] checks `options.uncertainty` and runs
 //! `tpms_brep::validate_brep` before emitting geometry, preserves stored loop
-//! orientation and `Face::same_sense`, and self-checks its own output. It is
-//! a library entry point only: no export UI/command, STL/CSV/`.tpms` writer,
-//! commercial-CAD matrix or dense-volume gate is part of this crate yet.
+//! orientation and `Face::same_sense`, and self-checks its own output. The
+//! crate also holds the D-009/D-039 exchange writers: [`write_stl`] emits
+//! binary STL in millimetres from `tpms_brep::tessellate_brep` (watertight per
+//! shell, default chordal tolerance 0.01 mm) and [`write_csv`] emits
+//! deterministic versioned CSV records. Project archives live in
+//! `tpms-engine`; the preview mesh is never accepted by any writer here.
 
+mod csv;
 mod error;
 mod export;
 mod number;
 mod parser;
+mod stl;
 mod value;
 mod writer;
 
+pub use csv::{
+    CSV_HEADER, CSV_VERSION, CsvError, CsvOptions, CsvRecord, CsvSection, CsvValue,
+    format_csv_number, write_csv,
+};
 pub use error::StepError;
 pub use export::write_step;
 pub use number::format_real;
 pub use parser::{SelfCheckReport, self_check};
+pub use stl::{DEFAULT_STL_TOLERANCE_MM, STL_HEADER, StlError, StlOptions, StlOutput, write_stl};
 pub use value::{EntityId, StepValue};
 pub use writer::{
     DEFAULT_DESCRIPTION, DEFAULT_FILE_NAME, DEFAULT_TIMESTAMP, DEFAULT_UNCERTAINTY,

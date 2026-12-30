@@ -1,0 +1,11 @@
+version,section,scope,metric,value,unit,note
+1,Parameters,specimen,family,Gyroid,,
+1,Parameters,export,note,"say ""hi"", then leave",,quoted
+1,Parameters,project,mode,Uniform,,
+1,Metrics,"cell[0,0,0]",fit_max_error_mm,0.009773441,mm,
+1,Metrics,"cell[0,0,0]",density_target,0.350000000,,
+1,Metrics,"cell[0,0,0]",thickness_min_mm,0.974648819,mm,
+1,Metrics,"cell[0,0,0]",tiny,0.000000000,,
+1,Validation,"cell[0,0,0]",fit_within_limit,true,,fits within 1e-3 * L
+1,Validation,project,compound_valid,true,,
+1,Validation,"cell[0,0,0]",density_within_tolerance,false,,
