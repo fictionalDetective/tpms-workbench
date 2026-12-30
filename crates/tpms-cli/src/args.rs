@@ -6,6 +6,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 use tpms_field::Preset;
+use tpms_step::{CsvSection, DEFAULT_STL_TOLERANCE_MM};
 
 /// Default physical cell size `L` in millimetres.
 pub const DEFAULT_CELL_SIZE_MM: f64 = 10.0;
@@ -39,14 +40,18 @@ Output:
   --step <path>            STEP file to write (required)
   --report <path>          JSON statistics report to write (optional)
   --schema <ap242|ap214>   STEP application protocol [ap242]
+  --stl <path>             binary STL file to write (optional, millimetres)
+  --stl-tolerance <mm>     STL chordal tolerance [0.01]
+  --csv <path>             deterministic versioned CSV records to write (optional)
+  --csv-sections <list>    comma-separated csv sections: parameters,metrics,validation [all]
 
 Other:
   --help, -h               show this help and exit 0
   --version, -V            show the version and exit 0
 
 Exit codes:
-  0  STEP export completed (and report written when requested)
-  1  geometry, fit, validation, STEP or I/O failure
+  0  export completed (STEP and any requested STL, CSV or report)
+  1  geometry, fit, validation, STEP, STL, CSV or I/O failure
   2  invalid arguments or formula/parameter binding
 
 Examples:
@@ -62,7 +67,7 @@ pub const VERSION: &str = concat!("tpms-cli ", env!("CARGO_PKG_VERSION"));
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParseOutcome {
     /// Run the pipeline with validated options.
-    Run(Options),
+    Run(Box<Options>),
     /// Print help and exit successfully.
     Help,
     /// Print the version and exit successfully.
@@ -108,6 +113,14 @@ pub struct Options {
     pub step_path: PathBuf,
     /// Optional JSON report output path.
     pub report_path: Option<PathBuf>,
+    /// Optional binary STL output path.
+    pub stl_path: Option<PathBuf>,
+    /// STL chordal tolerance in millimetres.
+    pub stl_tolerance: f64,
+    /// Optional CSV output path.
+    pub csv_path: Option<PathBuf>,
+    /// CSV sections in canonical order.
+    pub csv_sections: Vec<CsvSection>,
 }
 
 /// Returns the lowercase CLI identifier of a preset.
@@ -137,6 +150,39 @@ fn parse_schema(value: &str) -> Result<SchemaChoice, String> {
             "invalid --schema value `{value}`; expected ap242 or ap214"
         )),
     }
+}
+
+fn parse_csv_sections(value: &str) -> Result<Vec<CsvSection>, String> {
+    if value.trim().is_empty() {
+        return Err(String::from(
+            "--csv-sections must name at least one of parameters, metrics or validation",
+        ));
+    }
+    let mut selected: Vec<CsvSection> = Vec::new();
+    for token in value.split(',') {
+        let section = match token.trim() {
+            "parameters" => CsvSection::Parameters,
+            "metrics" => CsvSection::Metrics,
+            "validation" => CsvSection::Validation,
+            other => {
+                return Err(format!(
+                    "invalid --csv-sections entry `{other}`; expected parameters, metrics or validation"
+                ));
+            }
+        };
+        if selected.contains(&section) {
+            return Err(format!(
+                "--csv-sections lists `{}` more than once",
+                section.as_str().to_lowercase()
+            ));
+        }
+        selected.push(section);
+    }
+    // Store in canonical emission order.
+    Ok(CsvSection::all()
+        .into_iter()
+        .filter(|section| selected.contains(section))
+        .collect())
 }
 
 fn parse_number(name: &str, value: &str) -> Result<f64, String> {
@@ -196,6 +242,10 @@ struct RawOptions {
     schema: Option<SchemaChoice>,
     step_path: Option<String>,
     report_path: Option<String>,
+    stl_path: Option<String>,
+    stl_tolerance: Option<f64>,
+    csv_path: Option<String>,
+    csv_sections: Option<Vec<CsvSection>>,
 }
 
 fn apply_option<I>(
@@ -262,6 +312,32 @@ where
                 return Err(String::from("--report path must not be empty"));
             }
             set_once(&mut raw.report_path, name, value)
+        }
+        "--stl" => {
+            let value = take_value(inline, args, name)?;
+            if value.is_empty() {
+                return Err(String::from("--stl path must not be empty"));
+            }
+            set_once(&mut raw.stl_path, name, value)
+        }
+        "--stl-tolerance" => {
+            let value = take_value(inline, args, name)?;
+            let tolerance = parse_number(name, &value)?;
+            if tolerance <= 0.0 {
+                return Err(format!("--stl-tolerance must be positive, got {tolerance}"));
+            }
+            set_once(&mut raw.stl_tolerance, name, tolerance)
+        }
+        "--csv" => {
+            let value = take_value(inline, args, name)?;
+            if value.is_empty() {
+                return Err(String::from("--csv path must not be empty"));
+            }
+            set_once(&mut raw.csv_path, name, value)
+        }
+        "--csv-sections" => {
+            let value = take_value(inline, args, name)?;
+            set_once(&mut raw.csv_sections, name, parse_csv_sections(&value)?)
         }
         other => Err(format!("unknown argument `{other}`")),
     }
@@ -342,8 +418,32 @@ impl RawOptions {
         };
         let step_path = PathBuf::from(step_path);
         let report_path = self.report_path.map(PathBuf::from);
-        if report_path.as_deref() == Some(step_path.as_path()) {
-            return Err(String::from("--step and --report must be different paths"));
+        let stl_path = self.stl_path.map(PathBuf::from);
+        let csv_path = self.csv_path.map(PathBuf::from);
+        if self.stl_tolerance.is_some() && stl_path.is_none() {
+            return Err(String::from("--stl-tolerance requires --stl"));
+        }
+        if self.csv_sections.is_some() && csv_path.is_none() {
+            return Err(String::from("--csv-sections requires --csv"));
+        }
+        let mut used: Vec<(&str, &PathBuf)> = vec![("--step", &step_path)];
+        if let Some(path) = report_path.as_ref() {
+            used.push(("--report", path));
+        }
+        if let Some(path) = stl_path.as_ref() {
+            used.push(("--stl", path));
+        }
+        if let Some(path) = csv_path.as_ref() {
+            used.push(("--csv", path));
+        }
+        for (index, (left_name, left_path)) in used.iter().enumerate() {
+            for (right_name, right_path) in used.iter().skip(index + 1) {
+                if left_path == right_path {
+                    return Err(format!(
+                        "{left_name} and {right_name} must be different paths"
+                    ));
+                }
+            }
         }
         Ok(Options {
             field,
@@ -355,6 +455,12 @@ impl RawOptions {
             schema: self.schema.unwrap_or(SchemaChoice::Ap242),
             step_path,
             report_path,
+            stl_path,
+            stl_tolerance: self.stl_tolerance.unwrap_or(DEFAULT_STL_TOLERANCE_MM),
+            csv_path,
+            csv_sections: self
+                .csv_sections
+                .unwrap_or_else(|| CsvSection::all().to_vec()),
         })
     }
 }
@@ -392,7 +498,8 @@ where
         }
         apply_option(&mut raw, &name, inline, &mut args)?;
     }
-    raw.finish().map(ParseOutcome::Run)
+    raw.finish()
+        .map(|options| ParseOutcome::Run(Box::new(options)))
 }
 
 #[cfg(test)]
@@ -412,7 +519,7 @@ mod tests {
 
     fn options(args: &[&str]) -> super::Options {
         match parse(args) {
-            Ok(ParseOutcome::Run(options)) => options,
+            Ok(ParseOutcome::Run(options)) => *options,
             other => panic!("expected run options, got {other:?}"),
         }
     }
@@ -566,6 +673,91 @@ mod tests {
     }
 
     #[test]
+    fn rejects_bad_exchange_arguments_and_paths() {
+        let cases: &[&[&str]] = &[
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--stl-tolerance",
+                "0.02",
+            ],
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--csv-sections",
+                "metrics",
+            ],
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--stl",
+                "out.stl",
+                "--stl-tolerance",
+                "0",
+            ],
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--stl",
+                "out.stl",
+                "--stl-tolerance",
+                "NaN",
+            ],
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--csv",
+                "out.csv",
+                "--csv-sections",
+                "parameters,bogus",
+            ],
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--csv",
+                "out.csv",
+                "--csv-sections",
+                "parameters,parameters",
+            ],
+            &[
+                "--preset",
+                "gyroid",
+                "--step",
+                "out.step",
+                "--csv",
+                "out.csv",
+                "--csv-sections",
+                " ",
+            ],
+            &["--preset", "gyroid", "--step", "out.step", "--stl", ""],
+            &["--preset", "gyroid", "--step", "out.step", "--csv", ""],
+            &["--preset", "gyroid", "--step", "same", "--stl", "same"],
+            &[
+                "--preset", "gyroid", "--step", "out.step", "--stl", "same", "--csv", "same",
+            ],
+            &[
+                "--preset", "gyroid", "--step", "out.step", "--stl", "out.stl", "--report",
+                "out.stl",
+            ],
+        ];
+        for case in cases {
+            assert!(parse(case).is_err(), "expected rejection for {case:?}");
+        }
+    }
+
+    #[test]
     fn defaults_scale_with_cell_size_and_allow_inline_values() {
         let parsed = options(&["--preset=schwarz-p", "--cell-size=25", "--step=out.step"]);
         assert!(matches!(
@@ -574,5 +766,40 @@ mod tests {
         ));
         assert_eq!(parsed.cell_size, 25.0);
         assert!((parsed.fit_tolerance - 0.025).abs() <= 1e-15);
+        assert_eq!(parsed.stl_path, None);
+        assert_eq!(parsed.stl_tolerance, 0.01);
+        assert_eq!(parsed.csv_path, None);
+        assert_eq!(
+            parsed.csv_sections,
+            vec![
+                super::CsvSection::Parameters,
+                super::CsvSection::Metrics,
+                super::CsvSection::Validation
+            ]
+        );
+    }
+
+    #[test]
+    fn parses_stl_and_csv_outputs_and_canonical_sections() {
+        let parsed = options(&[
+            "--preset",
+            "schwarz-p",
+            "--step",
+            "out.step",
+            "--stl",
+            "out.stl",
+            "--stl-tolerance=0.02",
+            "--csv",
+            "out.csv",
+            "--csv-sections",
+            "validation,parameters",
+        ]);
+        assert_eq!(parsed.stl_path, Some(PathBuf::from("out.stl")));
+        assert_eq!(parsed.stl_tolerance, 0.02);
+        assert_eq!(parsed.csv_path, Some(PathBuf::from("out.csv")));
+        assert_eq!(
+            parsed.csv_sections,
+            vec![super::CsvSection::Parameters, super::CsvSection::Validation]
+        );
     }
 }

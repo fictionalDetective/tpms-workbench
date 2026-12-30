@@ -417,6 +417,145 @@ fn gyroid_formula_exit_criteria_cell_exports_and_reports() {
 }
 
 #[test]
+fn schwarz_p_exports_stl_and_csv_and_is_deterministic() {
+    let dir = TempDir::new("schwarz-p-exchange");
+    let step_path = dir.file("cell.step");
+    let stl_path = dir.file("cell.stl");
+    let csv_path = dir.file("cell.csv");
+    let report_path = dir.file("cell.json");
+    let args = [
+        "--preset",
+        "schwarz-p",
+        "--step",
+        &step_path,
+        "--stl",
+        &stl_path,
+        "--stl-tolerance",
+        "0.02",
+        "--csv",
+        &csv_path,
+        "--csv-sections",
+        "validation,parameters",
+        "--report",
+        &report_path,
+    ];
+    let output = run_cli(&args);
+    assert_exit(&output, 0);
+    let stdout = stdout_text(&output);
+    assert!(stdout.contains("export STL: bytes="));
+    assert!(stdout.contains("tolerance=0.020000 mm"));
+    assert!(stdout.contains("export CSV: bytes="));
+    assert!(stdout.contains("sections=Parameters,Validation"));
+    assert!(stdout.contains("wrote STL:"));
+    assert!(stdout.contains("wrote CSV:"));
+    let report = fs::read_to_string(&report_path).expect("read report");
+    let step = fs::read_to_string(&step_path).expect("read STEP");
+    let stl = fs::read(&stl_path).expect("read STL");
+    let csv = fs::read_to_string(&csv_path).expect("read CSV");
+    assert_eq!(json_field(&report, "step_sha256").len(), 64);
+    let recorded_bytes: usize = json_field(&report, "bytes")
+        .parse()
+        .expect("STL bytes in report");
+    assert_eq!(recorded_bytes, stl.len());
+    assert_eq!(json_field(&report, "chordal_tolerance_mm"), "0.02");
+    let max_deviation: f64 = json_field(&report, "max_sampled_deviation_mm")
+        .parse()
+        .expect("sampled deviation");
+    assert!(max_deviation <= 0.02, "{max_deviation}");
+    let triangle_count: usize = json_field(&report, "triangle_count")
+        .parse()
+        .expect("triangle count");
+    assert_eq!(stl.len(), 84 + 50 * triangle_count);
+    assert_eq!(
+        &stl[.."TPMS Workbench binary STL (mm)".len()],
+        b"TPMS Workbench binary STL (mm)"
+    );
+    let recorded_stl_bytes: [u8; 4] = stl
+        .get(80..84)
+        .expect("STL triangle count")
+        .try_into()
+        .expect("four bytes");
+    assert_eq!(
+        usize::try_from(u32::from_le_bytes(recorded_stl_bytes)).expect("count fits usize"),
+        triangle_count
+    );
+    // CSV: header, only Parameters then Validation, LF endings, finite values.
+    assert!(csv.starts_with("version,section,scope,metric,value,unit,note\n"));
+    assert!(csv.ends_with('\n'));
+    assert!(!csv.contains('\r'));
+    assert!(csv.contains("1,Parameters,specimen,thickness_mode,NominalFieldOffset,,"));
+    assert!(csv.contains("1,Parameters,export,stl_tolerance_mm,0.020000000,mm,"));
+    assert!(!csv.contains(",Metrics,"));
+    assert!(
+        csv.contains("1,Validation,\"cell[0,0,0]\",watertight,true,,every shell mesh"),
+        "{csv}"
+    );
+    assert!(csv.contains("1,Validation,\"cell[0,0,0]\",chordal_tolerance_met,true,,sampled"));
+    let lines: Vec<&str> = csv.lines().skip(1).collect();
+    assert!(lines.iter().all(|line| line.starts_with("1,",)));
+    let first_validation = lines
+        .iter()
+        .position(|line| line.contains(",Validation,"))
+        .expect("validation row");
+    let last_parameter = lines
+        .iter()
+        .rposition(|line| line.contains(",Parameters,"))
+        .expect("parameter row");
+    assert!(last_parameter < first_validation);
+    assert!(report.contains("\"csv\": {"));
+    assert!(report.contains("\"sections\": [\"Parameters\", \"Validation\"]"));
+    assert!(report.contains("\"stl\": {"));
+    assert!(step.contains("ISO-10303-21;"));
+
+    assert_exchange_repeat_and_listing(&dir, &stl, &csv);
+}
+
+fn assert_exchange_repeat_and_listing(dir: &TempDir, stl: &[u8], csv: &str) {
+    // A second run in a fresh directory produces identical STL and CSV bytes.
+    let second = TempDir::new("schwarz-p-exchange-2");
+    let step2 = second.file("cell.step");
+    let stl2 = second.file("cell.stl");
+    let csv2 = second.file("cell.csv");
+    let output2 = run_cli(&[
+        "--preset",
+        "schwarz-p",
+        "--step",
+        &step2,
+        "--stl",
+        &stl2,
+        "--stl-tolerance",
+        "0.02",
+        "--csv",
+        &csv2,
+        "--csv-sections",
+        "validation,parameters",
+    ]);
+    assert_exit(&output2, 0);
+    assert_eq!(fs::read(&stl2).expect("second STL"), stl);
+    assert_eq!(fs::read_to_string(&csv2).expect("second CSV"), csv);
+    let mut names = fs::read_dir(dir.path())
+        .expect("list outputs")
+        .map(|entry| {
+            entry
+                .expect("directory entry")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .collect::<Vec<_>>();
+    names.sort();
+    assert_eq!(
+        names,
+        vec![
+            String::from("cell.csv"),
+            String::from("cell.json"),
+            String::from("cell.step"),
+            String::from("cell.stl"),
+        ]
+    );
+}
+
+#[test]
 fn schwarz_p_preset_exports_single_solid_ap242() {
     let run = schwarz_p_baseline();
     assert!(run.stdout.contains("export complete (preset schwarz-p)"));

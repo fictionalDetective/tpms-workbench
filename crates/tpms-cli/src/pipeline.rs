@@ -6,10 +6,13 @@ use std::f64::consts::TAU;
 use std::fmt;
 use std::time::Instant;
 
-use tpms_brep::{BrepError, FaceGeometry, SheetAssembly, assemble_sheet, validate_brep};
+use tpms_brep::{Brep, BrepError, FaceGeometry, SheetAssembly, assemble_sheet, validate_brep};
 use tpms_field::{EvalError, Field, ScalarEvaluator};
 use tpms_fit::{FitOpts, SplineError, eval_surface};
-use tpms_step::{StepOptions, StepSchema, write_step};
+use tpms_step::{
+    CsvOptions, CsvRecord, CsvSection, StepOptions, StepSchema, StlOptions, StlOutput, write_csv,
+    write_step, write_stl,
+};
 use tpms_trace::{
     Cell, LayoutError, LayoutOpts, ProjectOpts, SplitError, SplitLayout, SplitOpts, SurfaceSpec,
     build_layout, split_layout,
@@ -154,6 +157,58 @@ pub struct Timings {
     pub total: f64,
 }
 
+/// Tessellation statistics shared by the STL writer, CSV records and report.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StlStats {
+    /// Number of triangles written.
+    pub triangle_count: usize,
+    /// Number of watertight shell meshes.
+    pub shell_count: usize,
+    /// Common edge subdivision count.
+    pub segments_per_edge: usize,
+    /// Sampled chordal deviation accepted by the tessellator, in millimetres.
+    pub max_sampled_deviation_mm: f64,
+    /// Requested chordal tolerance, in millimetres.
+    pub chordal_tolerance_mm: f64,
+    /// Signed volume enclosed by the outward shell meshes, in mm^3.
+    pub signed_volume_mm3: f64,
+}
+
+impl StlStats {
+    fn from_output(output: &StlOutput) -> Self {
+        Self {
+            triangle_count: output.triangle_count,
+            shell_count: output.shell_count,
+            segments_per_edge: output.segments_per_edge,
+            max_sampled_deviation_mm: output.max_sampled_deviation_mm,
+            chordal_tolerance_mm: output.chordal_tolerance_mm,
+            signed_volume_mm3: output.signed_volume_mm3,
+        }
+    }
+}
+
+/// Binary STL bytes and statistics for a requested STL export.
+#[derive(Debug)]
+pub struct StlArtifact {
+    /// Complete binary STL file bytes.
+    pub bytes: Vec<u8>,
+    /// Lowercase SHA-256 of `bytes`.
+    pub sha256: String,
+    /// Tessellation statistics behind `bytes`.
+    pub stats: StlStats,
+}
+
+/// Deterministic CSV text for a requested CSV export.
+#[derive(Debug)]
+pub struct CsvArtifact {
+    /// Complete CSV text.
+    pub text: String,
+    /// Lowercase SHA-256 of `text`.
+    pub sha256: String,
+    /// Emitted sections in canonical order.
+    pub sections: Vec<CsvSection>,
+}
+
 /// Complete successful export statistics and STEP text.
 #[derive(Debug)]
 pub struct ExportOutcome {
@@ -181,6 +236,10 @@ pub struct ExportOutcome {
     pub step_text: String,
     /// Lowercase SHA-256 of `step_text`.
     pub step_sha256: String,
+    /// Binary STL output when `--stl` was requested.
+    pub stl: Option<StlArtifact>,
+    /// CSV output when `--csv` was requested.
+    pub csv: Option<CsvArtifact>,
     /// Stage timings.
     pub timings: Timings,
 }
@@ -208,6 +267,10 @@ pub enum ExportError {
     Validation(BrepError),
     /// STEP writing or self-check failed.
     Step(tpms_step::StepError),
+    /// STL tessellation or writing failed.
+    Stl(tpms_step::StlError),
+    /// CSV record formatting failed.
+    Csv(tpms_step::CsvError),
     /// Thickness sampling failed.
     Thickness(ThicknessError),
 }
@@ -224,6 +287,8 @@ impl fmt::Display for ExportError {
             Self::Sheet(source) => write!(formatter, "assemble sheet cell: {source}"),
             Self::Validation(source) => write!(formatter, "validate B-rep: {source}"),
             Self::Step(source) => write!(formatter, "write STEP: {source}"),
+            Self::Stl(source) => write!(formatter, "write STL: {source}"),
+            Self::Csv(source) => write!(formatter, "write CSV: {source}"),
             Self::Thickness(source) => write!(formatter, "measure thickness: {source}"),
         }
     }
@@ -236,6 +301,8 @@ impl std::error::Error for ExportError {
             Self::Split { source, .. } => Some(source),
             Self::Sheet(source) | Self::Validation(source) => Some(source),
             Self::Step(source) => Some(source),
+            Self::Stl(source) => Some(source),
+            Self::Csv(source) => Some(source),
             Self::Thickness(source) => Some(source),
         }
     }
@@ -567,6 +634,334 @@ fn fit_stats(sheet: &SheetAssembly, options: &Options) -> FitStats {
     }
 }
 
+fn schema_label(schema: StepSchema) -> &'static str {
+    match schema {
+        StepSchema::Ap242 => "ap242",
+        StepSchema::Ap214 => "ap214",
+    }
+}
+
+#[expect(
+    clippy::cast_precision_loss,
+    reason = "CSV/report counts are far below the 2^53 exact integer limit of f64"
+)]
+fn count(value: usize) -> f64 {
+    value as f64
+}
+
+fn csv_parameter_records(outcome: &ExportOutcome, stl_stats: Option<&StlStats>) -> Vec<CsvRecord> {
+    let specimen_scope = "specimen";
+    let export_scope = "export";
+    let mut records = Vec::new();
+    records.push(CsvRecord::text(
+        CsvSection::Parameters,
+        "project",
+        "mode",
+        "Uniform",
+        "",
+        "single uniform cell",
+    ));
+    records.push(CsvRecord::text(
+        CsvSection::Parameters,
+        specimen_scope,
+        "source",
+        outcome.source.kind,
+        "",
+        "",
+    ));
+    if let Some(preset) = outcome.source.preset {
+        records.push(CsvRecord::text(
+            CsvSection::Parameters,
+            specimen_scope,
+            "preset",
+            preset,
+            "",
+            "",
+        ));
+    }
+    records.push(CsvRecord::text(
+        CsvSection::Parameters,
+        specimen_scope,
+        "formula",
+        &outcome.source.formula,
+        "",
+        "phase coordinates",
+    ));
+    records.push(CsvRecord::number(
+        CsvSection::Parameters,
+        specimen_scope,
+        "cell_size_mm",
+        outcome.cell_size,
+        "mm",
+        "",
+    ));
+    records.push(CsvRecord::number(
+        CsvSection::Parameters,
+        specimen_scope,
+        "level",
+        outcome.level,
+        "",
+        "sheet centre level f = c",
+    ));
+    let target_mm = outcome.thickness * outcome.phase_scale;
+    records.push(CsvRecord::number(
+        CsvSection::Parameters,
+        specimen_scope,
+        "thickness_target_mm",
+        target_mm,
+        "mm",
+        "nominal field-offset half-thickness mapped to millimetres",
+    ));
+    records.push(CsvRecord::text(
+        CsvSection::Parameters,
+        specimen_scope,
+        "thickness_mode",
+        "NominalFieldOffset",
+        "",
+        "not true uniform thickness",
+    ));
+    records.push(CsvRecord::number(
+        CsvSection::Parameters,
+        specimen_scope,
+        "fit_tolerance_mm",
+        outcome.fit.tolerance_mm,
+        "mm",
+        "",
+    ));
+    records.push(CsvRecord::text(
+        CsvSection::Parameters,
+        export_scope,
+        "step_schema",
+        schema_label(outcome.schema),
+        "",
+        "",
+    ));
+    if let Some(stats) = stl_stats {
+        records.push(CsvRecord::number(
+            CsvSection::Parameters,
+            export_scope,
+            "stl_tolerance_mm",
+            stats.chordal_tolerance_mm,
+            "mm",
+            "chordal tolerance",
+        ));
+    }
+    records.extend(csv_formula_parameter_records(outcome));
+    records
+}
+
+fn csv_formula_parameter_records(outcome: &ExportOutcome) -> Vec<CsvRecord> {
+    outcome
+        .source
+        .parameters
+        .iter()
+        .map(|(name, value)| {
+            CsvRecord::number(
+                CsvSection::Parameters,
+                "parameters",
+                name,
+                *value,
+                "",
+                "formula parameter",
+            )
+        })
+        .collect()
+}
+
+fn csv_metric_records(outcome: &ExportOutcome, stl_stats: Option<&StlStats>) -> Vec<CsvRecord> {
+    let cell_scope = "cell[0,0,0]";
+    let mut records = Vec::new();
+    for (metric, value, note) in [
+        ("vertices", outcome.topology.vertices, "B-rep vertices"),
+        ("edges", outcome.topology.edges, "B-rep edges"),
+        ("faces", outcome.topology.faces, "B-rep faces"),
+        ("shells", outcome.topology.shells, "closed B-rep shells"),
+        ("solid_bodies", outcome.topology.solid_bodies, ""),
+    ] {
+        records.push(CsvRecord::number(
+            CsvSection::Metrics,
+            cell_scope,
+            metric,
+            count(value),
+            "",
+            note,
+        ));
+    }
+    records.push(CsvRecord::number(
+        CsvSection::Metrics,
+        cell_scope,
+        "fit_max_error_mm",
+        outcome.fit.max_error_mm,
+        "mm",
+        "maximum estimated fitted-surface error",
+    ));
+    records.push(CsvRecord::number(
+        CsvSection::Metrics,
+        cell_scope,
+        "fit_error_limit_mm",
+        outcome.fit.error_limit_mm,
+        "mm",
+        ERROR_LIMIT_FORMULA,
+    ));
+    for (metric, value) in [
+        ("thickness_min_mm", outcome.thickness_stats.min_mm),
+        ("thickness_mean_mm", outcome.thickness_stats.mean_mm),
+        ("thickness_max_mm", outcome.thickness_stats.max_mm),
+    ] {
+        records.push(CsvRecord::number(
+            CsvSection::Metrics,
+            cell_scope,
+            metric,
+            value,
+            "mm",
+            THICKNESS_DEFINITION,
+        ));
+    }
+    if let Some(stats) = stl_stats {
+        records.push(CsvRecord::number(
+            CsvSection::Metrics,
+            cell_scope,
+            "mesh_signed_volume_mm3",
+            stats.signed_volume_mm3,
+            "mm^3",
+            "outward-oriented tessellation",
+        ));
+        let cell_volume = outcome.cell_size * outcome.cell_size * outcome.cell_size;
+        let density = if cell_volume > 0.0 {
+            stats.signed_volume_mm3 / cell_volume
+        } else {
+            f64::NAN
+        };
+        records.push(CsvRecord::number(
+            CsvSection::Metrics,
+            cell_scope,
+            "density_achieved",
+            density,
+            "",
+            "mesh signed volume / L^3",
+        ));
+        for (metric, value) in [
+            ("stl_triangles", count(stats.triangle_count)),
+            ("stl_shells", count(stats.shell_count)),
+            ("stl_segments_per_edge", count(stats.segments_per_edge)),
+            (
+                "stl_max_sampled_deviation_mm",
+                stats.max_sampled_deviation_mm,
+            ),
+        ] {
+            let unit = if metric.ends_with("_mm") { "mm" } else { "" };
+            records.push(CsvRecord::number(
+                CsvSection::Metrics,
+                cell_scope,
+                metric,
+                value,
+                unit,
+                "",
+            ));
+        }
+    }
+    records
+}
+
+fn csv_validation_records(outcome: &ExportOutcome, stl_stats: Option<&StlStats>) -> Vec<CsvRecord> {
+    let cell_scope = "cell[0,0,0]";
+    let mut records = vec![
+        CsvRecord::boolean(
+            CsvSection::Validation,
+            cell_scope,
+            "compound_valid",
+            true,
+            "validate_brep passed",
+        ),
+        CsvRecord::boolean(
+            CsvSection::Validation,
+            cell_scope,
+            "fit_within_limit",
+            outcome.fit.error_limit_met,
+            ERROR_LIMIT_FORMULA,
+        ),
+        CsvRecord::boolean(
+            CsvSection::Validation,
+            cell_scope,
+            "thickness_positive",
+            outcome.thickness_stats.min_mm > 0.0 && outcome.thickness_stats.valid_samples > 0,
+            THICKNESS_DEFINITION,
+        ),
+    ];
+    if let Some(stats) = stl_stats {
+        records.push(CsvRecord::boolean(
+            CsvSection::Validation,
+            cell_scope,
+            "watertight",
+            true,
+            "every shell mesh has paired half-edges",
+        ));
+        records.push(CsvRecord::boolean(
+            CsvSection::Validation,
+            cell_scope,
+            "chordal_tolerance_met",
+            stats.max_sampled_deviation_mm <= stats.chordal_tolerance_mm,
+            "sampled deviation <= requested tolerance",
+        ));
+    }
+    records
+}
+
+fn csv_records(outcome: &ExportOutcome, stl_stats: Option<&StlStats>) -> Vec<CsvRecord> {
+    let mut records = csv_parameter_records(outcome, stl_stats);
+    records.extend(csv_metric_records(outcome, stl_stats));
+    records.extend(csv_validation_records(outcome, stl_stats));
+    records
+}
+fn build_stl_outputs(
+    brep: &Brep,
+    options: &Options,
+) -> Result<(Option<StlArtifact>, Option<StlStats>), CliError> {
+    if options.stl_path.is_none() && options.csv_path.is_none() {
+        return Ok((None, None));
+    }
+    let stl_options = StlOptions {
+        chordal_tolerance_mm: options.stl_tolerance,
+    };
+    let output = write_stl(brep, &stl_options)
+        .map_err(|source| CliError::Failure(ExportError::Stl(source).to_string()))?;
+    let stats = StlStats::from_output(&output);
+    let artifact = if options.stl_path.is_some() {
+        let sha256 = sha256_hex(&output.bytes);
+        Some(StlArtifact {
+            bytes: output.bytes,
+            sha256,
+            stats: stats.clone(),
+        })
+    } else {
+        None
+    };
+    Ok((artifact, Some(stats)))
+}
+
+fn attach_csv(
+    outcome: &mut ExportOutcome,
+    options: &Options,
+    stl_stats: Option<&StlStats>,
+) -> Result<(), CliError> {
+    if options.csv_path.is_none() {
+        return Ok(());
+    }
+    let records = csv_records(outcome, stl_stats);
+    let csv_options = CsvOptions {
+        sections: options.csv_sections.clone(),
+    };
+    let text = write_csv(&records, &csv_options)
+        .map_err(|source| CliError::Failure(ExportError::Csv(source).to_string()))?;
+    let sha256 = sha256_hex(text.as_bytes());
+    outcome.csv = Some(CsvArtifact {
+        text,
+        sha256,
+        sections: options.csv_sections.clone(),
+    });
+    Ok(())
+}
+
 /// Runs the complete physical-cell pipeline and returns STEP text and stats.
 pub fn run_export(options: &Options) -> Result<ExportOutcome, CliError> {
     let total_start = Instant::now();
@@ -629,6 +1024,9 @@ pub fn run_export(options: &Options) -> Result<ExportOutcome, CliError> {
     let step = export_step(&sheet.brep, options)?;
     let fit = fit_stats(&sheet, options);
     let topology = topology_from_report(&brep_report, sheet.cap_faces, sheet.box_edge_segments);
+
+    let (stl, stl_stats) = build_stl_outputs(&sheet.brep, options)?;
+
     let timings = Timings {
         field: field_ms,
         trace: trace_ms,
@@ -639,7 +1037,7 @@ pub fn run_export(options: &Options) -> Result<ExportOutcome, CliError> {
         step: step.elapsed_ms,
         total: elapsed_ms(total_start),
     };
-    Ok(ExportOutcome {
+    let mut outcome = ExportOutcome {
         source,
         cell_size: options.cell_size,
         phase_scale: scale,
@@ -652,8 +1050,14 @@ pub fn run_export(options: &Options) -> Result<ExportOutcome, CliError> {
         uncertainty_mm: step.uncertainty_mm,
         step_text: step.text,
         step_sha256: step.sha256,
+        stl,
+        csv: None,
         timings,
-    })
+    };
+
+    attach_csv(&mut outcome, options, stl_stats.as_ref())?;
+    outcome.timings.total = elapsed_ms(total_start);
+    Ok(outcome)
 }
 
 #[cfg(test)]

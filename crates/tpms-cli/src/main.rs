@@ -38,45 +38,26 @@ fn remove_if_present(path: &Path) {
     drop(fs::remove_file(path));
 }
 
-fn write_report_and_step(
-    step_path: &Path,
-    report_path: Option<&Path>,
-    step_bytes: &[u8],
-    report_bytes: Option<&[u8]>,
-) -> Result<(), CliError> {
-    let step_temp = temp_sibling(step_path, "step-tmp");
-    fs::write(&step_temp, step_bytes)
-        .map_err(|source| io_failure("write temporary STEP for", step_path, &source))?;
-    let Some(report_path) = report_path else {
-        if let Err(source) = fs::rename(&step_temp, step_path) {
-            remove_if_present(&step_temp);
-            return Err(io_failure("write STEP to", step_path, &source));
+fn write_outputs(outputs: &[(&Path, &[u8])]) -> Result<(), CliError> {
+    let mut temps: Vec<(&Path, PathBuf)> = Vec::with_capacity(outputs.len());
+    for (index, (path, bytes)) in outputs.iter().enumerate() {
+        let temp = temp_sibling(path, &format!("out{index}-tmp"));
+        if let Err(source) = fs::write(&temp, bytes) {
+            remove_if_present(&temp);
+            for (_, written) in &temps {
+                remove_if_present(written);
+            }
+            return Err(io_failure("write temporary output for", path, &source));
         }
-        return Ok(());
-    };
-    let Some(report_bytes) = report_bytes else {
-        remove_if_present(&step_temp);
-        return Err(CliError::Failure(String::from(
-            "internal error: report path requested without report bytes",
-        )));
-    };
-    let report_temp = temp_sibling(report_path, "report-tmp");
-    if let Err(source) = fs::write(&report_temp, report_bytes) {
-        remove_if_present(&step_temp);
-        return Err(io_failure(
-            "write temporary report for",
-            report_path,
-            &source,
-        ));
+        temps.push((path, temp));
     }
-    if let Err(source) = fs::rename(&step_temp, step_path) {
-        remove_if_present(&step_temp);
-        remove_if_present(&report_temp);
-        return Err(io_failure("write STEP to", step_path, &source));
-    }
-    if let Err(source) = fs::rename(&report_temp, report_path) {
-        remove_if_present(&report_temp);
-        return Err(io_failure("write report to", report_path, &source));
+    for (index, (path, temp)) in temps.iter().enumerate() {
+        if let Err(source) = fs::rename(temp, path) {
+            for (_, remaining) in temps.iter().skip(index) {
+                remove_if_present(remaining);
+            }
+            return Err(io_failure("write output to", path, &source));
+        }
     }
     Ok(())
 }
@@ -87,15 +68,27 @@ fn run_command(options: &Options) -> Result<(), CliError> {
         Some(_) => Some(render_report(&outcome).map_err(CliError::Failure)?),
         None => None,
     };
-    write_report_and_step(
-        &options.step_path,
-        options.report_path.as_deref(),
-        outcome.step_text.as_bytes(),
-        report_text.as_deref().map(str::as_bytes),
-    )?;
+    let mut outputs: Vec<(&Path, &[u8])> = Vec::new();
+    outputs.push((&options.step_path, outcome.step_text.as_bytes()));
+    if let (Some(path), Some(stl)) = (options.stl_path.as_ref(), outcome.stl.as_ref()) {
+        outputs.push((path, &stl.bytes));
+    }
+    if let (Some(path), Some(csv)) = (options.csv_path.as_ref(), outcome.csv.as_ref()) {
+        outputs.push((path, csv.text.as_bytes()));
+    }
+    if let (Some(path), Some(text)) = (options.report_path.as_ref(), report_text.as_deref()) {
+        outputs.push((path, text.as_bytes()));
+    }
+    write_outputs(&outputs)?;
     print!(
         "{}",
-        render_summary(&outcome, &options.step_path, options.report_path.as_deref())
+        render_summary(
+            &outcome,
+            &options.step_path,
+            options.report_path.as_deref(),
+            options.stl_path.as_deref(),
+            options.csv_path.as_deref(),
+        )
     );
     Ok(())
 }

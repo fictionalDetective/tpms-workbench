@@ -303,12 +303,91 @@ fn write_thickness(out: &mut String, outcome: &ExportOutcome) -> Result<(), Stri
     Ok(())
 }
 
+fn push_string_array(out: &mut String, indent: usize, key: &str, values: &[&str], comma: bool) {
+    push_indent(out, indent);
+    out.push_str(&json_string(key));
+    out.push_str(": [");
+    for (index, value) in values.iter().enumerate() {
+        if index > 0 {
+            out.push_str(", ");
+        }
+        out.push_str(&json_string(value));
+    }
+    out.push(']');
+    if comma {
+        out.push(',');
+    }
+    out.push('\n');
+}
+
 fn write_export(out: &mut String, outcome: &ExportOutcome) -> Result<(), String> {
     out.push_str("  \"export\": {\n");
     push_string(out, 4, "step_schema", schema_id(outcome.schema), true);
     push_usize(out, 4, "step_bytes", outcome.step_text.len(), true);
     push_string(out, 4, "step_sha256", &outcome.step_sha256, true);
-    push_f64(out, 4, "uncertainty_mm", outcome.uncertainty_mm, false)?;
+    let has_stl = outcome.stl.is_some();
+    let has_csv = outcome.csv.is_some();
+    push_f64(
+        out,
+        4,
+        "uncertainty_mm",
+        outcome.uncertainty_mm,
+        has_stl || has_csv,
+    )?;
+    if let Some(stl) = &outcome.stl {
+        out.push_str("    \"stl\": {\n");
+        push_usize(out, 6, "bytes", stl.bytes.len(), true);
+        push_string(out, 6, "sha256", &stl.sha256, true);
+        push_usize(out, 6, "triangle_count", stl.stats.triangle_count, true);
+        push_usize(out, 6, "shell_count", stl.stats.shell_count, true);
+        push_usize(
+            out,
+            6,
+            "segments_per_edge",
+            stl.stats.segments_per_edge,
+            true,
+        );
+        push_f64(
+            out,
+            6,
+            "chordal_tolerance_mm",
+            stl.stats.chordal_tolerance_mm,
+            true,
+        )?;
+        push_f64(
+            out,
+            6,
+            "max_sampled_deviation_mm",
+            stl.stats.max_sampled_deviation_mm,
+            true,
+        )?;
+        push_f64(
+            out,
+            6,
+            "signed_volume_mm3",
+            stl.stats.signed_volume_mm3,
+            false,
+        )?;
+        push_indent(out, 4);
+        out.push('}');
+        if has_csv {
+            out.push(',');
+        }
+        out.push('\n');
+    }
+    if let Some(csv) = &outcome.csv {
+        let sections: Vec<&str> = csv
+            .sections
+            .iter()
+            .map(|section| section.as_str())
+            .collect();
+        out.push_str("    \"csv\": {\n");
+        push_usize(out, 6, "bytes", csv.text.len(), true);
+        push_string(out, 6, "sha256", &csv.sha256, true);
+        push_string_array(out, 6, "sections", &sections, false);
+        push_indent(out, 4);
+        out.push_str("}\n");
+    }
     out.push_str("  },\n");
     Ok(())
 }
@@ -345,11 +424,46 @@ pub fn render_report(outcome: &ExportOutcome) -> Result<String, String> {
     Ok(out)
 }
 
+fn append_exchange_summary(out: &mut String, outcome: &ExportOutcome) {
+    if let Some(stl) = &outcome.stl {
+        let _ = writeln!(
+            out,
+            "  export STL: bytes={} triangles={} shells={} segments_per_edge={} \
+             tolerance={:.6} mm max_sampled_deviation={:.9} mm volume={:.9} mm^3 sha256={}",
+            stl.bytes.len(),
+            stl.stats.triangle_count,
+            stl.stats.shell_count,
+            stl.stats.segments_per_edge,
+            stl.stats.chordal_tolerance_mm,
+            stl.stats.max_sampled_deviation_mm,
+            stl.stats.signed_volume_mm3,
+            stl.sha256
+        );
+    }
+    if let Some(csv) = &outcome.csv {
+        let sections = csv
+            .sections
+            .iter()
+            .map(|section| section.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
+        let _ = writeln!(
+            out,
+            "  export CSV: bytes={} sections={} sha256={}",
+            csv.text.len(),
+            sections,
+            csv.sha256
+        );
+    }
+}
+
 /// Renders the human-readable summary printed on a completed export.
 pub fn render_summary(
     outcome: &ExportOutcome,
     step_path: &Path,
     report_path: Option<&Path>,
+    stl_path: Option<&Path>,
+    csv_path: Option<&Path>,
 ) -> String {
     let mut out = String::new();
     let source_label = match outcome.source.preset {
@@ -419,6 +533,7 @@ pub fn render_summary(
         outcome.step_text.len(),
         outcome.step_sha256
     );
+    append_exchange_summary(&mut out, outcome);
     let _ = writeln!(
         out,
         "  timings_ms: field={:.3} trace={:.3} split={:.3} fit={:.3} thickness={:.3} \
@@ -433,6 +548,12 @@ pub fn render_summary(
         outcome.timings.total
     );
     let _ = writeln!(out, "  wrote STEP: {}", step_path.display());
+    if let Some(stl_path) = stl_path {
+        let _ = writeln!(out, "  wrote STL: {}", stl_path.display());
+    }
+    if let Some(csv_path) = csv_path {
+        let _ = writeln!(out, "  wrote CSV: {}", csv_path.display());
+    }
     if let Some(report_path) = report_path {
         let _ = writeln!(out, "  wrote report: {}", report_path.display());
     }
