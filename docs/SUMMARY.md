@@ -44,7 +44,8 @@
   - [D-035: Raymarched implicit preview via an egui-wgpu callback](decisions/D-035-raymarch-preview.md)
   - [D-036: Criterion benchmarks, stored baselines and the nightly regression policy](decisions/D-036-benchmarks-and-performance-baselines.md)
   - [D-037: Phase 1 outcome, exit-criteria status and Phase 2 scope](decisions/D-037-phase-1-outcome-and-phase-2-scope.md)
-  - [D-038: STEP schema choice — AP242 default with AP214 selectable](decisions/D-038-step-schema-ap242-default.md)
+  - [D-038: STEP schema choice - AP242 default with AP214 selectable](decisions/D-038-step-schema-ap242-default.md)
+  - [D-039: Export exchange layer - tessellation, STL/CSV writers, `.tpms` v1 and engine pipeline](decisions/D-039-export-exchange-layer.md)
 - [Interop matrix](interop-matrix.md)
 - [Performance baselines](performance.md)
 
@@ -102,6 +103,9 @@
 - [P1-27 - `criterion` benchmarks for projection, tracing and fitting](tasks/P1-27.md)
 - [P1-28 - Phase 1 spike report, ADR-004 finalisation and decision log updates](tasks/P1-28.md)
 - [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
+- [P2-01 - B-rep tessellation, binary STL and versioned CSV writers](tasks/P2-01-tessellation-stl-csv-writers.md)
+- [P2-02 - `.tpms` v1 project format and shared engine export pipeline](tasks/P2-02-project-format-and-pipeline.md)
+- [P2-03 - Application export dialog and project session](tasks/P2-03-app-export-and-project-ui.md)
 
 # Algorithm dossiers
 
