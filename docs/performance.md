@@ -149,6 +149,38 @@ mixed with the Windows reference series: compare Windows runs against
 `baseline-ubuntu-24.04.json`. Median and 95 percent confidence bounds are in
 each JSON file.
 
+**Observed runner-class spread.** Three hosted runs of the same benchmarks on
+effectively the same code (`06e83f1` for the first two; `175ff2e` after them
+changes docs only) landed on different VMs and disagreed far more than the
+10 percent threshold:
+
+- run `52431497802` (2026-12-29 02:14 UTC, `mode = collect`, the committed
+  baseline): `assemble_sheet_gyroid_t0.5` mean 1.515 s,
+  `eval_gyroid_64pts` 5.74 µs.
+- run `52454472362` (2026-12-29 05:11 UTC, first scheduled run): criterion
+  console times were 25-31 percent faster than the baseline across all 14
+  benchmarks (`assemble_sheet` 1.050 s, `eval` 4.26 µs, `split_layout`
+  10.63 ms vs 14.68 ms).
+- run `52652556891` (2026-12-30 01:12 UTC, `mode = check`, head `175ff2e`):
+  means were 20-61 percent slower than the baseline on all 14 benchmarks
+  (`assemble_sheet` 1.990 s, `eval` 6.89 µs, `grad` +61.3%,
+  `refine_patch_edges` +54.6%). The check exited 1, opened issue #3 with the
+  full report and failed the job, verifying the check, issue and failure
+  path end to end; the issue was then triaged and closed as runner variance
+  because no benchmark code changed.
+
+That is the quantified cost of GitHub-hosted runners not being a fixed
+machine: the 10 percent threshold is a nightly smoke alarm for large
+regressions, not a precise budget, and VM assignment alone moves
+`assemble_sheet` from 1.050 s to 1.990 s across the three runs (about a
+factor of two). The committed baseline is one sample of the runner class. A
+VM slower than the baseline can open a regression issue with no code change;
+triage such an issue by checking that the code is unchanged, re-running or
+refreshing the baseline with `mode = collect` (and recording the refresh
+here), and closing it as runner variance. A dedicated fixed or self-hosted
+benchmark runner is an open action for P1-28 / Phase 2; the Windows
+reference host baseline is the fixed-host comparison available locally.
+
 ## Guide §24 budget status
 
 P1-27 replaces the provisional note for what exists now. Rows whose feature
@@ -193,11 +225,15 @@ does not exist yet stay provisional and are not claimed as measured.
   deliberate baseline refresh or a runner-image change), and the stored file
   is updated only by committing that artifact after review.
 - **Fixed-machine caveat** - a GitHub-hosted `ubuntu-24.04` runner is a runner
-  class, not one physically fixed machine: different VM instances can have
-  different CPU models, which adds noise between nights. The stored Ubuntu
-  baseline records that label and the 10 percent threshold gives headroom;
-  the committed Windows baseline covers the fixed reference host locally. For
-  strict fixed-machine enforcement, point the same workflow and
+  class, not one physically fixed machine: three hosted runs of effectively
+  the same code spread from 25-31 percent faster to 20-61 percent slower than
+  the stored baseline (see the Ubuntu runner baseline section), far beyond the
+  10 percent threshold, and the one hosted `mode = check` dispatch so far
+  produced exactly such a runner-variance issue (#3, closed after triage).
+  The committed Ubuntu baseline is one runner-class sample; treat a nightly
+  regression issue as a smoke alarm that may be runner variance until
+  triaged. The committed Windows baseline covers the fixed reference host
+  locally. For strict fixed-machine enforcement, point the same workflow and
   `tools/bench/baseline.py` at a self-hosted runner or the reference host.
 - **Not in per-commit CI** - the `ci` gate lints and compiles the bench
   targets (`clippy --all-targets`) but does not run them, so ordinary pushes

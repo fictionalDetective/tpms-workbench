@@ -59,11 +59,24 @@ jobs:
           cargo bench --locked -p tpms-fit --bench fitting -- --noplot
           cargo bench --locked -p tpms-brep --bench fitting -- --noplot
 
-      # Until docs/performance/baseline-ubuntu-24.04.json is committed (or when
-      # mode=collect is chosen), a run only collects and uploads the baseline
-      # candidate. Once the baseline exists, scheduled runs compare against it.
+      # Decide collect vs check from the baseline's presence before any step
+      # writes it. (Checking hashFiles again after Collect would see the file
+      # that step just created and skip the upload while checking against the
+      # run's own fresh collection.)
+      - name: Check for committed Ubuntu baseline
+        id: baseline
+        run: |
+          if [ -f docs/performance/baseline-ubuntu-24.04.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # With no committed baseline, or when mode=collect is chosen, a run only
+      # collects and uploads the baseline candidate. Once the baseline exists,
+      # scheduled and mode=check runs compare against it instead.
       - name: Collect baseline artifact
-        if: ${{ github.event.inputs.mode == 'collect' || hashFiles('docs/performance/baseline-ubuntu-24.04.json') == '' }}
+        if: ${{ github.event.inputs.mode == 'collect' || steps.baseline.outputs.exists != 'true' }}
         run: |
           python3 tools/bench/baseline.py collect \
             --criterion-dir target/criterion \
@@ -71,7 +84,7 @@ jobs:
             --output docs/performance/baseline-ubuntu-24.04.json
 
       - name: Upload baseline artifact
-        if: ${{ github.event.inputs.mode == 'collect' || hashFiles('docs/performance/baseline-ubuntu-24.04.json') == '' }}
+        if: ${{ github.event.inputs.mode == 'collect' || steps.baseline.outputs.exists != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: bench-baseline-ubuntu-24.04
@@ -79,7 +92,7 @@ jobs:
 
       - name: Check against stored baseline
         id: check
-        if: ${{ github.event.inputs.mode != 'collect' && hashFiles('docs/performance/baseline-ubuntu-24.04.json') != '' }}
+        if: ${{ github.event.inputs.mode != 'collect' && steps.baseline.outputs.exists == 'true' }}
         run: |
           set +e
           python3 tools/bench/baseline.py check \

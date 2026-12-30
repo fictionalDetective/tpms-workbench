@@ -109,13 +109,23 @@ In practice:
   compare against it; the artifact path remains as the refresh mechanism.
 - **Honest scope of "fixed machine"** - a GitHub-hosted `ubuntu-24.04` runner
   is a runner class, not one physically fixed machine: the VM may land on
-  different CPU models between nights, which adds measurement noise. The
-  stored Ubuntu baseline is recorded with that label, the 10 percent
-  threshold gives headroom, and the same workflow and script can be pointed
-  at a self-hosted fixed runner or run locally against the Windows reference
-  baseline when a true fixed-machine comparison is needed. The Windows
-  baseline is stored so local `baseline.py check` runs work today without
-  hosted CI.
+  different CPU models between runs. Three hosted runs of effectively the
+  same code spread from 25-31 percent faster to 20-61 percent slower than the
+  stored baseline across all 14 benchmarks: collect run `52431497802`
+  (2026-12-29 02:14 UTC, the baseline), scheduled run `52454472362` (05:11
+  UTC, `assemble_sheet` console time 1.050 s vs the baseline mean 1.515 s),
+  and check dispatch `52652556891` (2026-12-30 01:12 UTC, head `175ff2e`
+  with docs-only changes, `assemble_sheet` mean 1.990 s, all benchmarks
+  +20.1 to +61.3 percent). The last run therefore verified the check,
+  automatic issue creation (issue #3) and job-failure path end to end, but
+  the issue was a runner-variance false positive and was closed after
+  triage because no benchmark code changed. The threshold is a nightly
+  smoke alarm; a regression issue must be triaged as possible runner
+  variance (confirm no code change, re-run or refresh with `mode = collect`)
+  before it is treated as a code regression. A dedicated fixed or
+  self-hosted benchmark runner is an open infrastructure action for P1-28 /
+  Phase 2; the same workflow and script can be pointed at one, and the
+  Windows reference baseline covers fixed-host local runs today.
 
 Not part of this decision: budgets for features that do not exist yet (GPU
 tier 0/1 timings and timestamps, slider latency, cancellation, density
@@ -146,6 +156,24 @@ them.
   `mode = collect` refreshes the candidate artifact on demand. The Windows
   reference baseline stays the fixed-host comparison for local runs, and the
   two baselines are never compared with each other.
+- The first scheduled run before the baseline was committed (run
+  `52454472362`, 2026-12-29 05:11 UTC, head `06e83f1`) exposed a condition
+  order bug in the pre-baseline fallback: the collect step wrote
+  `baseline-ubuntu-24.04.json`, the upload step's `hashFiles` test then saw
+  the new file and skipped the upload, and the check step compared the run
+  against its own fresh collection. Its console times were also 25-31 percent
+  faster than the baseline collected three hours earlier. The workflow now
+  records baseline presence in a `Check for committed Ubuntu baseline` step
+  before any write and gates collect/upload/check on that output, so the
+  no-baseline fallback uploads its artifact and does not check, and a
+  committed baseline is checked, never overwritten by a scheduled run.
+- The single hosted `mode = check` dispatch (`52652556891`) exercised the
+  failure path end to end: `baseline.py check` exited 1, the workflow opened
+  issue #3 titled `Performance regression: nightly criterion benchmarks`
+  with the full report and run link, and the job failed. Every benchmark was
+  20-61 percent slower than the stored baseline only because the VM was
+  slower; the issue was closed as runner variance, and the fixed-runner
+  action is carried into the P1-28 spike report.
 - Future benchmark groups (for example preview or export) add targets the
   same way: a `[[bench]]` target, a stored baseline produced by the same
   script, and a row in `docs/performance.md`.
