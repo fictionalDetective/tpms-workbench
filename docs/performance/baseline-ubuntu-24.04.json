@@ -1,0 +1,91 @@
+{
+  "benchmarks": {
+    "fitting/estimate_patch_error_bump_81x81": {
+      "mean_ci_lower_ns": 3175087.502453125,
+      "mean_ci_upper_ns": 3194342.65146875,
+      "mean_ns": 3184687.223125,
+      "median_ns": 3190693.1875
+    },
+    "fitting/fit_curve_gyroid_x0_curve": {
+      "mean_ci_lower_ns": 56874.46381760943,
+      "mean_ci_upper_ns": 56993.82967976315,
+      "mean_ns": 56924.898489433486,
+      "median_ns": 56862.61323207444
+    },
+    "fitting/fit_patch_bump_21x21_4x4": {
+      "mean_ci_lower_ns": 58048.43278744358,
+      "mean_ci_upper_ns": 58120.31573765548,
+      "mean_ns": 58077.331387810744,
+      "median_ns": 58060.70568094136
+    },
+    "fitting/fit_patch_refined_bump_21x21": {
+      "mean_ci_lower_ns": 6405127.4505,
+      "mean_ci_upper_ns": 6415258.24659375,
+      "mean_ns": 6410026.455,
+      "median_ns": 6405885.5
+    },
+    "fitting/refine_patch_edges_bump_4x4": {
+      "mean_ci_lower_ns": 894.4489275122082,
+      "mean_ci_upper_ns": 898.2988847282176,
+      "mean_ns": 896.198448143521,
+      "median_ns": 894.0362615464657
+    },
+    "fitting_unit_cell/assemble_sheet_gyroid_t0.5": {
+      "mean_ci_lower_ns": 1498221058.1,
+      "mean_ci_upper_ns": 1530747517.625,
+      "mean_ns": 1514616603.2,
+      "median_ns": 1516053753.0
+    },
+    "projection/project_gyroid_level0.5_tol1e-10": {
+      "mean_ci_lower_ns": 167667.26970791715,
+      "mean_ci_upper_ns": 168219.5224846586,
+      "mean_ns": 167916.32256324467,
+      "median_ns": 167518.69257003878
+    },
+    "projection/project_schwarz_p_level0.5_tol1e-10": {
+      "mean_ci_lower_ns": 106994.74656909189,
+      "mean_ci_upper_ns": 107319.84115132011,
+      "mean_ns": 107129.81421589205,
+      "median_ns": 106931.97910135842
+    },
+    "projection_field/eval_gyroid_64pts": {
+      "mean_ci_lower_ns": 5713.747656550367,
+      "mean_ci_upper_ns": 5758.931091696128,
+      "mean_ns": 5735.158057947596,
+      "median_ns": 5724.121585941984
+    },
+    "projection_field/grad_gyroid_64pts": {
+      "mean_ci_lower_ns": 37263.512896664564,
+      "mean_ci_upper_ns": 37389.919120338265,
+      "mean_ns": 37311.94793034144,
+      "median_ns": 37257.45966019258
+    },
+    "tracing/build_layout_gyroid": {
+      "mean_ci_lower_ns": 3796236.7345,
+      "mean_ci_upper_ns": 3803734.380517859,
+      "mean_ns": 3799815.565,
+      "median_ns": 3797010.5357142854
+    },
+    "tracing/sample_patch_gyroid_quad_17x17": {
+      "mean_ci_lower_ns": 654093.8709695516,
+      "mean_ci_upper_ns": 656843.676808739,
+      "mean_ns": 655337.1430304302,
+      "median_ns": 654090.7148809524
+    },
+    "tracing/split_layout_gyroid": {
+      "mean_ci_lower_ns": 14660612.06275,
+      "mean_ci_upper_ns": 14692195.1364375,
+      "mean_ns": 14675935.13,
+      "median_ns": 14668457.25
+    },
+    "tracing/trace_section_gyroid_x0": {
+      "mean_ci_lower_ns": 740226.8864690585,
+      "mean_ci_upper_ns": 742963.8030904834,
+      "mean_ns": 741396.0327753382,
+      "median_ns": 740325.709049959
+    }
+  },
+  "label": "Ubuntu 24.04 x64, GitHub-hosted ubuntu-24.04 runner, rustc 1.100.1, release profile",
+  "schema": "tpms-bench-baseline/1",
+  "unit": "nanoseconds"
+}

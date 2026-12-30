@@ -100,10 +100,13 @@ In practice:
   `docs/performance/baseline-ubuntu-24.04.json`. On a regression (exit 1) it
   opens a new issue titled
   `Performance regression: nightly criterion benchmarks`, or comments on the
-  existing open one, and fails the job. If that baseline file is not yet
-  committed, or when dispatched with `mode = collect`, the run instead
-  collects and uploads the candidate baseline as an artifact so the stored
-  file is always produced by the same workflow.
+  existing open one, and fails the job. When dispatched with
+  `mode = collect`, the run instead collects and uploads the candidate
+  baseline as an artifact so the stored file is always produced by the same
+  workflow. The Ubuntu baseline was collected this way on 2026-12-29 (run
+  `52431497802`, `mode = collect`): its 14 means are committed in
+  `docs/performance/baseline-ubuntu-24.04.json`, so scheduled runs now
+  compare against it; the artifact path remains as the refresh mechanism.
 - **Honest scope of "fixed machine"** - a GitHub-hosted `ubuntu-24.04` runner
   is a runner class, not one physically fixed machine: the VM may land on
   different CPU models between nights, which adds measurement noise. The
@@ -137,9 +140,12 @@ them.
   4-core/8-thread laptop CPU; reruns drift a few percent. It should be
   refreshed deliberately with `baseline.py collect` when the reference host
   or toolchain changes, and the change recorded in `docs/performance.md`.
-- Until `docs/performance/baseline-ubuntu-24.04.json` is committed, the
-  nightly workflow uploads a baseline candidate artifact instead of
-  comparing. Once committed, every nightly run checks against it.
+- `docs/performance/baseline-ubuntu-24.04.json` holds the Ubuntu runner-class
+  baseline collected from the workflow's first `mode = collect` dispatch
+  (run `52431497802`, 2026-12-29); every nightly run checks against it, and
+  `mode = collect` refreshes the candidate artifact on demand. The Windows
+  reference baseline stays the fixed-host comparison for local runs, and the
+  two baselines are never compared with each other.
 - Future benchmark groups (for example preview or export) add targets the
   same way: a `[[bench]]` target, a stored baseline produced by the same
   script, and a row in `docs/performance.md`.

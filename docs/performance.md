@@ -113,6 +113,42 @@ tolerance in field units (`0.01 / (10 / 2*pi) = 0.00628`) than the 1e-2
 benchmark above. Those end-to-end timings are machine-specific and are
 recorded in [P1-25](tasks/P1-25.md).
 
+## Ubuntu runner baseline
+
+The nightly regression check compares against a second stored baseline,
+`docs/performance/baseline-ubuntu-24.04.json`, produced by the `bench`
+workflow itself: `workflow_dispatch` with `mode = collect`, run
+`52431497802` on 2026-12-29 (bench job 3m21s) on a GitHub-hosted
+`ubuntu-24.04` x86_64 runner, Rust 1.100.1, release profile, criterion
+default sampling (the full-cell bench 10 samples). Its label is
+`Ubuntu 24.04 x64, GitHub-hosted ubuntu-24.04 runner, rustc 1.100.1, release
+profile`. Means from that run:
+
+| Benchmark | Mean |
+| --- | ---: |
+| `projection_field/eval_gyroid_64pts` | 5.7 µs |
+| `projection_field/grad_gyroid_64pts` | 37.3 µs |
+| `projection/project_gyroid_level0.5_tol1e-10` | 167.9 µs |
+| `projection/project_schwarz_p_level0.5_tol1e-10` | 107.1 µs |
+| `tracing/trace_section_gyroid_x0` | 741.4 µs |
+| `tracing/build_layout_gyroid` | 3.80 ms |
+| `tracing/split_layout_gyroid` | 14.68 ms |
+| `tracing/sample_patch_gyroid_quad_17x17` | 655.3 µs |
+| `fitting/fit_curve_gyroid_x0_curve` | 56.9 µs |
+| `fitting/fit_patch_bump_21x21_4x4` | 58.1 µs |
+| `fitting/fit_patch_refined_bump_21x21` | 6.41 ms |
+| `fitting/estimate_patch_error_bump_81x81` | 3.18 ms |
+| `fitting/refine_patch_edges_bump_4x4` | 896 ns |
+| `fitting_unit_cell/assemble_sheet_gyroid_t0.5` | 1.515 s |
+
+The Ubuntu numbers are lower than the Windows reference host because the
+runner CPU is different (and is not guaranteed to be the same model between
+nights). They are the comparison baseline for nightly CI only and must not be
+mixed with the Windows reference series: compare Windows runs against
+`baseline-windows-i7-10510u.json` and Ubuntu runs against
+`baseline-ubuntu-24.04.json`. Median and 95 percent confidence bounds are in
+each JSON file.
+
 ## Guide §24 budget status
 
 P1-27 replaces the provisional note for what exists now. Rows whose feature
@@ -150,12 +186,12 @@ does not exist yet stay provisional and are not claimed as measured.
   docs/performance/baseline-ubuntu-24.04.json`. On exit 1 it opens a new issue
   titled `Performance regression: nightly criterion benchmarks` (or comments
   on the existing open one) with the report and run link, then fails the job.
-- **Ubuntu baseline** - pending the first `bench` workflow dispatch
-  (`mode = collect`); the resulting
-  `docs/performance/baseline-ubuntu-24.04.json` is committed in the P1-27
-  delivery follow-up. Until the file is present the workflow collects and
-  uploads the candidate baseline artifact instead of comparing;
-  `mode = collect` does the same on demand.
+- **Ubuntu baseline** - `docs/performance/baseline-ubuntu-24.04.json` stores
+  the 14 means from the first `mode = collect` dispatch (run `52431497802`,
+  2026-12-29). Nightly runs check the fresh run against it; `mode = collect`
+  still produces a candidate artifact on demand (for example after a
+  deliberate baseline refresh or a runner-image change), and the stored file
+  is updated only by committing that artifact after review.
 - **Fixed-machine caveat** - a GitHub-hosted `ubuntu-24.04` runner is a runner
   class, not one physically fixed machine: different VM instances can have
   different CPU models, which adds noise between nights. The stored Ubuntu
