@@ -230,70 +230,30 @@ fn assert_schwarz_p_exchange(bundle: &ExportBundle) {
             CsvSectionSetting::Validation,
         ]
     );
+    assert_schwarz_p_csv(&first.csv_text);
+}
+
+fn assert_schwarz_p_csv(csv_text: &str) {
     assert_csv_sections(
-        &first.csv_text,
+        csv_text,
         &[
             CsvSection::Parameters,
             CsvSection::Metrics,
             CsvSection::Validation,
         ],
     );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Parameters,project,mode,Uniform,,single uniform cell\n")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Parameters,specimen,preset,schwarz-p,,")
-    );
-    assert!(first.csv_text.contains("1,Parameters,specimen,formula,"));
-    assert!(
-        first
-            .csv_text
-            .contains("1,Parameters,specimen,thickness_target_mm,1.000000000,mm,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Parameters,specimen,thickness_mode,NominalFieldOffset,,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Parameters,export,stl_tolerance_mm,0.020000000,mm,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Parameters,export,step_schema,ap242,,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Metrics,\"cell[0,0,0]\",vertices,136.000000000,,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Metrics,\"cell[0,0,0]\",stl_triangles,13056.000000000,,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Validation,\"cell[0,0,0]\",compound_valid,true,,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Validation,\"cell[0,0,0]\",watertight,true,,")
-    );
-    assert!(
-        first
-            .csv_text
-            .contains("1,Validation,\"cell[0,0,0]\",chordal_tolerance_met,true,,")
-    );
+    assert!(csv_text.contains("1,Parameters,project,mode,Uniform,,single uniform cell\n"));
+    assert!(csv_text.contains("1,Parameters,specimen,preset,schwarz-p,,"));
+    assert!(csv_text.contains("1,Parameters,specimen,formula,"));
+    assert!(csv_text.contains("1,Parameters,specimen,thickness_target_mm,1.000000000,mm,"));
+    assert!(csv_text.contains("1,Parameters,specimen,thickness_mode,NominalFieldOffset,,"));
+    assert!(csv_text.contains("1,Parameters,export,stl_tolerance_mm,0.020000000,mm,"));
+    assert!(csv_text.contains("1,Parameters,export,step_schema,ap242,,"));
+    assert!(csv_text.contains("1,Metrics,\"cell[0,0,0]\",vertices,136.000000000,,"));
+    assert!(csv_text.contains("1,Metrics,\"cell[0,0,0]\",stl_triangles,13056.000000000,,"));
+    assert!(csv_text.contains("1,Validation,\"cell[0,0,0]\",compound_valid,true,,"));
+    assert!(csv_text.contains("1,Validation,\"cell[0,0,0]\",watertight,true,,"));
+    assert!(csv_text.contains("1,Validation,\"cell[0,0,0]\",chordal_tolerance_met,true,,"));
 }
 
 #[test]
@@ -549,7 +509,7 @@ fn invalid_numeric_parameters_name_the_field() {
     let cases: Vec<(&str, Mutator)> = vec![
         ("size_mm", |project| project.specimen.size_mm[1] = 12.0),
         ("size_mm", |project| {
-            project.specimen.size_mm = [0.0, 0.0, 0.0]
+            project.specimen.size_mm = [0.0, 0.0, 0.0];
         }),
         ("size_mm", |project| {
             project.specimen.size_mm = [f64::NAN, f64::NAN, f64::NAN];
