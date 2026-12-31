@@ -1,0 +1,51 @@
+(
+    version: 1,
+    mode: Gradient,
+    specimen: (
+        shape: Box,
+        size_mm: (50.0, 50.0, 50.0),
+        cells: (5, 5, 5),
+        family: Gyroid,
+        level: 0.0,
+        thickness: (
+            target_mm: 0.3,
+            tolerance_mm: 0.02,
+            mode: TrueUniform,
+        ),
+        density: Some((
+            relative: 0.3,
+            tolerance: 0.01,
+        )),
+        fit: (
+            tolerance_rel: 0.001,
+            degree: 3,
+        ),
+    ),
+    maps: [
+        (
+            parameter: TargetDensity,
+            distribution: Linear(
+                start: 0.25,
+                end: 0.35,
+            ),
+            per_region: false,
+        ),
+    ],
+    regions: [],
+    export: (
+        step_schema: AP242,
+        stl_tolerance_mm: 0.01,
+        csv_sections: [
+            Parameters,
+            Metrics,
+            Validation,
+        ],
+    ),
+    last_report: Some((
+        fit_max_error_rel: 0.0004,
+        thickness_ok: true,
+        density_ok: true,
+        compound_valid: true,
+    )),
+    backend: Auto,
+)

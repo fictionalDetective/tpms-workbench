@@ -6,10 +6,12 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-
-[dev-dependencies]
+ron.workspace = true
+serde.workspace = true
+tpms-brep = { version = "0.0.0", path = "../tpms-brep" }
 tpms-field = { version = "0.0.0", path = "../tpms-field" }
 tpms-fit = { version = "0.0.0", path = "../tpms-fit" }
+tpms-step = { version = "0.0.0", path = "../tpms-step" }
 tpms-trace = { version = "0.0.0", path = "../tpms-trace" }
 
 [lints]
