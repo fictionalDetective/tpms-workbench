@@ -69,12 +69,22 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > solids) and criterion 5 stays open for Schwarz D (inherited P1-09 split
 > failure). D-037 confirms the guide §19 v0.1 scope with those two
 > carry-overs, P2-00 first and a fixed benchmark runner as an open action.
-> STL, CSV and `.tpms` writers, app export UI, true uniform thickness (P2-00),
-> a single-solid real gyroid specimen and Schwarz D remain Phase 2 or open
-> tasks.
+> P2-01..P2-03 add the D-039 export exchange layer: a chordal tessellator in
+> `tpms-brep` (watertight shells, sampled deviation), binary STL and versioned
+> CSV writers in `tpms-step` with a golden CSV fixture, `tpms-cli --stl/--csv`
+> written atomically with STEP, the `.tpms` v1 RON project format in
+> `tpms-engine` (migrations, golden fixture, unknown-field preservation,
+> read-only newer files), the shared physical-cell export pipeline (STEP
+> AP242/AP214, STL, CSV and one report; uniform Gyroid and Schwarz P cells
+> only), and an app project session (Parameters panel editing the project
+> specimen and driving the preview, File New/Open/Save/Save As/Export/recent/
+> Quit, an export dialog on a worker thread with atomic output, autosave
+> recovery and post-export summary). True uniform thickness (P2-00), a
+> single-solid real gyroid specimen, Schwarz D and the remaining workbench MVP
+> tasks stay open; true uniform export is disabled and labelled pending P2-00.
 >
-> **Next up: P2-00 true-thickness spike, the app export UI with STL/CSV/`.tpms`,
-> and the two carry-overs (gyroid single solid, Schwarz D unblock).**
+> **Next up: P2-00 true-thickness spike and the two carry-overs (gyroid single
+> solid, Schwarz D unblock).**
 
 ---
 
@@ -98,25 +108,27 @@ documentation with its tests, limits and evidence.
 
 v0.1 commits to **four deterministic, validated exports**, specified in
 [D-008](decisions/D-008-multi-body-assembly.md) and
-[D-009](decisions/D-009-export-and-project.md). **STEP is reachable
-end-to-end through `tpms-cli`; there is still no app export UI and STL, CSV
-and `.tpms` writers follow later**: P1-19/P1-20 landed the library STEP writer
-(header, numbering, real formatting, self-check, entity graph, product
-structure and millimetre/radian/uncertainty context), validated a synthetic
-curved solid in FreeCAD 26.3.0, P1-21 added full-text `insta` snapshots and a
-determinism gate, P1-22 added a headless FreeCAD 26.3 CI validation job,
-P1-23 added an independent numerical volume gate for real gyroid and Schwarz P
-sheet cells, P1-24 records the commercial-CAD interop matrix for those files in
-SOLIDWORKS 2021 SP5.1 and FreeCAD 26.3.0, and P1-25 adds the `tpms-cli`
-formula/preset -> physical STEP plus statistics report command and its CI
-checks.
+[D-009](decisions/D-009-export-and-project.md). **All four are reachable
+end-to-end: STEP, STL and CSV through `tpms-cli` and the library, and STEP,
+STL, CSV and `.tpms` through the app export dialog (D-039, P2-01..P2-03)**:
+P1-19/P1-20 landed the library STEP writer (header, numbering, real
+formatting, self-check, entity graph, product structure and
+millimetre/radian/uncertainty context), P1-21 added full-text `insta`
+snapshots and a determinism gate, P1-22 added a headless FreeCAD 26.3 CI
+validation job, P1-23 added an independent numerical volume gate for real
+gyroid and Schwarz P sheet cells, P1-24 records the commercial-CAD interop
+matrix in SOLIDWORKS 2021 SP5.1 and FreeCAD 26.3.0, P1-25 added the
+`tpms-cli` formula/preset -> physical STEP plus statistics report command,
+and D-039/P2-01..P2-03 add the chordal tessellator, STL and CSV writers, the
+`.tpms` v1 project format and the shared engine pipeline used by the CLI and
+the app.
 
 | Format | Extension | What ships | Contract | Status |
 | --- | --- | --- | --- | --- |
-| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20), snapshots gated (P1-21), FreeCAD CI (P1-22), volume gate (P1-23), interop matrix (P1-24), CLI export (P1-25), schema decision (P1-28/D-038):** AP242 default and AP214 selectable, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0 locally and in CI; full-text snapshots, byte-determinism test, fail-closed validator that rejects an invalid solid, real gyroid/Schwarz P sheet cells within 1 percent of an independent numerical volume on both local FreeCAD 26.3.0 and CI, and `tpms-cli` for formula/preset -> physical `L = 10 mm` STEP plus deterministic JSON statistics report (gyroid still three closed solids); SOLIDWORKS 2021 SP5.1 + FreeCAD 26.3.0 import matrix with zero-gap Import Diagnostics, matching body counts and successful block cuts. No app export UI, STL, CSV or `.tpms` yet |
-| **Binary STL** | `.stl` | Tessellation of the **validated B-rep** at a user-visible chordal tolerance, in millimetres. Multiple watertight shells are allowed. | The preview mesh is never silently exported as the engineering result; watertightness is checked per shell. | Phase 2: P2-06 |
-| **CSV** | `.csv` | Versioned, deterministic records: specimen parameters, per-cell/region metrics, target and achieved relative density, thickness statistics, fit error, validation results and export metadata. | Fixed column order and float formatting; schema changes require a version bump and a golden file. | Phase 2: P2-06 |
-| **Project archive** | `.tpms` | Versioned RON archive storing the modelling mode, families, distributions, regions, targets, tolerances and validation summary. | Explicit v1 version from the start, with migrations, autosave/recovery and a golden-file test per released version; Phase 3 extends it for plugins. | Phase 2: P2-06 |
+| **STEP AP242** | `.step` | Exact B-spline B-rep: a solid for uniform specimens, or a validated multi-body compound/assembly for gradient and heterogeneous specimens, with interface caps retained. | Deterministic writer; no intermediate mesh and no Boolean union required for v0.1 compounds. | **Library writer landed (P1-19/P1-20), snapshots gated (P1-21), FreeCAD CI (P1-22), volume gate (P1-23), interop matrix (P1-24), CLI export (P1-25), schema decision (P1-28/D-038):** AP242 default and AP214 selectable, entity graph, product structure, units/uncertainty context and `write_step`; synthetic curved solid validated in FreeCAD 26.3.0 locally and in CI; full-text snapshots, byte-determinism test, fail-closed validator that rejects an invalid solid, real gyroid/Schwarz P sheet cells within 1 percent of an independent numerical volume on both local FreeCAD 26.3.0 and CI, and `tpms-cli` for formula/preset -> physical `L = 10 mm` STEP plus deterministic JSON statistics report (gyroid still three closed solids); SOLIDWORKS 2021 SP5.1 + FreeCAD 26.3.0 import matrix with zero-gap Import Diagnostics, matching body counts and successful block cuts. P2-01..P2-03 add the app export dialog, STL/CSV writers and the `.tpms` v1 project session on the shared engine pipeline (uniform Gyroid/Schwarz P single cell, nominal field offset; AP242 default, AP214 selectable). |
+| **Binary STL** | `.stl` | Tessellation of the **validated B-rep** at a user-visible chordal tolerance, in millimetres. Multiple watertight shells are allowed. | The preview mesh is never silently exported as the engineering result; watertightness is checked per shell. | **Landed (P2-01, D-039):** `tpms-brep::tessellate_brep`, `tpms-step::write_stl` (binary, mm, deterministic header), `tpms-cli --stl/--stl-tolerance`, engine pipeline and app export dialog (0.001-0.5 mm tolerance). |
+| **CSV** | `.csv` | Versioned, deterministic records: specimen parameters, per-cell/region metrics, target and achieved relative density, thickness statistics, fit error, validation results and export metadata. | Fixed column order and float formatting; schema changes require a version bump and a golden file. | **Landed (P2-01, D-039):** `tpms-step::write_csv` with committed golden `tests/golden/exports_v1.csv`, `tpms-cli --csv/--csv-sections`, engine pipeline and app export dialog with section checkboxes. |
+| **Project archive** | `.tpms` | Versioned RON archive storing the modelling mode, families, distributions, regions, targets, tolerances and validation summary. | Explicit v1 version from the start, with migrations, autosave/recovery and a golden-file test per released version; Phase 3 extends it for plugins. | **Landed (P2-02/P2-03, D-039):** `.tpms` RON v1 in `tpms-engine` (migrations registry, unknown-field preservation, newer files open read-only, golden `project_v1.tpms`, atomic file writes), app project session with autosave recovery file, recent list and read-only handling; no release cuts the version yet. |
 
 > **Not on the menu:** 3MF appears only in the guide's untriggered dense-mesh
 > contingency (fallback (c), §18.1 / D-004); it is not a v0.1 output commitment.
@@ -158,12 +170,15 @@ not required to build, run or test the project.
 ## Quick start
 
 ```powershell
-cargo run -p tpms-app      # desktop app: live raymarched preview, Parameters and Viewport panels
+cargo run -p tpms-app      # desktop app: live preview, project session, export dialog (P2-03)
 cargo run -p tpms-cli -- --preset gyroid --step target/gyroid.step --report target/gyroid.json
                            # P1-25 physical L=10 mm cell: STEP + tpms-cli-report/1 (defaults c=0, t=0.5)
-cargo test -p tpms-cli     # P1-25 CLI units and end-to-end process tests
-cargo test -p tpms-brep    # P1-18 closed sheet-cell B-rep tests (gyroid, Schwarz P)
-cargo test -p tpms-step    # P1-19..P1-21 STEP writer: formatter, self-check, curved-solid snapshots
+cargo run -p tpms-cli -- --preset schwarz-p --step target/cell.step --stl target/cell.stl --csv target/cell.csv --report target/cell.json
+                           # P2-01: STEP + binary STL + versioned CSV from the same validated B-rep
+cargo test -p tpms-cli     # CLI units and end-to-end process tests (P1-25, P2-01)
+cargo test -p tpms-brep    # closed sheet-cell B-rep and tessellation tests (P1-18, P2-01)
+cargo test -p tpms-step    # STEP writer, STL and CSV writers and golden CSV (P1-19..P1-21, P2-01)
+cargo test -p tpms-engine  # `.tpms` v1 project format and export pipeline tests (P2-02)
 cargo bench --locked -p tpms-trace --bench projection -- --noplot
                            # P1-27 criterion benchmarks (also --bench tracing, and fitting in
                            # tpms-fit / tpms-brep); numbers in performance.md
@@ -203,14 +218,16 @@ formula or preset
  canonical skin assembly + planar caps ──► validated closed sheet-cell B-rep
         │
         ▼
- STEP AP242 via tpms-cli  ·  [planned] binary STL  ·  versioned CSV  ·  .tpms archive
+ STEP AP242/AP214 · binary STL · versioned CSV · .tpms archive
 ```
 
-The B-rep path never routes through a triangle mesh. STL is the only planned
-meshed artefact, and it is tessellated from an already validated B-rep. The
-deterministic CPU path uses scalar non-fused `f64` with fixed reduction order;
-fast preview tiers sit alongside it and never become the exported engineering
-result.
+The B-rep path never routes through a triangle mesh. STL is the only meshed
+artefact, tessellated from an already validated B-rep by `tpms-brep` at a
+user-visible chordal tolerance. `tpms-cli` and the app's worker export dialog
+share the same pipeline and write outputs atomically; the raymarched preview
+mesh is never exported. The deterministic CPU path uses scalar non-fused
+`f64` with fixed reduction order; fast preview tiers sit alongside it and
+never become the exported engineering result.
 
 ---
 
@@ -220,8 +237,30 @@ result.
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
 | **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-28 complete; [spike report](reports/P1-28-phase-1-spike-report.md) merged.** Exit criteria 1, 3, 4 and 6 met; criterion 2 (single-solid gyroid) and criterion 5 (Schwarz D) open as Phase 2 carry-overs (D-037) |
-| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | **Next.** Scope confirmed by D-037: P2-00 true-thickness gate first, then the workbench MVP; fixed benchmark runner and manual P0 items tracked |
+| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | **In progress.** D-039 export work shipped: P2-01 tessellation/STL/CSV and CLI flags, P2-02 `.tpms` v1 and engine pipeline, P2-03 app project session and export dialog. P2-00 true-thickness spike, the gyroid single-solid and Schwarz D carry-overs, the fixed benchmark runner, remaining MVP tasks and manual P0 items are open |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
+
+The **P2-01..P2-03** milestone lands the D-039 export exchange layer.
+`tpms-brep` tessellates validated B-reps into watertight per-shell meshes at
+a sampled chordal tolerance; `tpms-step` writes binary STL (`84 + 50 n` bytes,
+millimetres) and versioned CSV records (`version = 1`, golden fixture
+`crates/tpms-step/tests/golden/exports_v1.csv`); `tpms-cli` gains `--stl` and
+`--csv`, writing them atomically with STEP from the same validated B-rep
+(Schwarz P with `--stl-tolerance 0.02`: STL `652,884` bytes, 13,056 triangles,
+one watertight shell, max sampled deviation `0.014030920 mm`). `tpms-engine`
+owns the `.tpms` RON v1 project format (migration registry, unknown-field
+preservation, newer files read-only, golden `project_v1.tpms`, atomic writes)
+and the shared physical-cell pipeline that returns STEP AP242/AP214, STL, CSV
+and one measured report; it refuses non-uniform/multi-cell/unsupported
+requests, `TrueUniform` (pending P2-00) and Schwarz D/Neovius with typed
+errors. The app adds a project session (New/Open/Save/Save As/Export, recent
+projects, autosave recovery, read-only newer files), a Parameters panel that
+edits the project specimen and drives the raymarched preview, and an export
+dialog on a worker thread with atomic output and a post-export summary; the
+raymarched preview is labelled preview-only and never exported. The physical
+export still supports one uniform Gyroid or Schwarz P cell with nominal
+field-offset thickness; true uniform thickness remains pending P2-00 and the
+gyroid three-solid / Schwarz D findings remain open carry-overs.
 
 The **P1-28** milestone merges the
 [Phase 1 geometry spike report](reports/P1-28-phase-1-spike-report.md) and
@@ -258,23 +297,24 @@ the full task ledger is [`PROGRESS.md`](PROGRESS.md).
 
 ## Repository map
 
-`tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep`, the `tpms-step` writer, the
-`tpms-cli` command and the `tpms-render` preview carry the Phase 1 code so far.
-The other crates are in the workspace as scaffolds for their phases.
+`tpms-field`, `tpms-trace`, `tpms-fit`, `tpms-brep`, `tpms-step`, `tpms-cli`,
+`tpms-engine`, the `tpms-render` preview and the `tpms-app` desktop shell carry
+the code so far. The other crates are in the workspace as scaffolds for their
+phases.
 
 | Path | Purpose |
 | --- | --- |
 | `crates/tpms-field` | Field AST, parser, presets, evaluation, symbolic gradients and printer |
 | `crates/tpms-trace` | Newton projection, section tracing, periodic layout, n-gon splitting, patch sampling and layout validation |
 | `crates/tpms-fit` | B-spline core, curve and surface fitting, dense error estimation and bounded refinement |
-| `crates/tpms-brep` | B-rep entities, canonical skin assembly, planar caps, closed sheet assembly and validation |
-| `crates/tpms-step` | STEP AP242/AP214 writer: Part 21 core, real formatting, complex/typed self-check, `write_step` for validated B-reps, full-text `insta` snapshots and dev-only FreeCAD fixture generators for the synthetic solid and real sheets |
-| `crates/tpms-cli` | `tpms-cli` command: formula/preset -> physical-cell trace/split/fit/B-rep/STEP plus deterministic `tpms-cli-report/1` statistics |
-| `crates/tpms-proto` | Wire types shared by engine, backend and worker — scaffold |
-| `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations — scaffold |
-| `crates/tpms-engine` | Job DAG, cache and scheduler — scaffold |
+| `crates/tpms-brep` | B-rep entities, canonical skin assembly, planar caps, closed sheet assembly, validation and chordal tessellation into watertight shell meshes (P2-01) |
+| `crates/tpms-step` | STEP AP242/AP214 writer (Part 21 core, real formatting, self-check, `write_step`, `insta` snapshots, FreeCAD fixture generators) plus binary STL and versioned CSV writers with a golden CSV fixture (P2-01) |
+| `crates/tpms-cli` | `tpms-cli` command: formula/preset -> physical-cell trace/split/fit/B-rep/STEP (plus optional atomic STL and CSV) and deterministic `tpms-cli-report/1` statistics |
+| `crates/tpms-proto` | Wire types shared by engine, backend and worker - scaffold |
+| `crates/tpms-backend` | `ComputeBackend` trait with CPU and GPU implementations - scaffold |
+| `crates/tpms-engine` | `.tpms` RON v1 project format (migrations, unknown fields, newer-version read-only, golden fixture, atomic writes) and shared physical-cell export pipeline (P2-02) |
 | `crates/tpms-render` | wgpu raymarched implicit preview: `PreviewParams` uniform packing, WGSL raymarch shader, egui-wgpu paint callback |
-| `crates/tpms-app` | Native desktop application shell and UI - window, menus, dock layout, live Parameters/Viewport preview panels and status bar |
+| `crates/tpms-app` | Native desktop app: window, menus, dock layout, live Parameters/Viewport preview, project session, export dialog on a worker thread and recovery (P2-03) |
 | `crates/tpms-worker` | Remote compute worker — scaffold |
 | `xtask/` | Build automation and the gate |
 | `docs/` | mdBook documentation, task cards and decision records |
