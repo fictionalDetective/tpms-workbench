@@ -6,8 +6,8 @@ Depends on: P1-25, P2-01, P2-00 (for the true-thickness mode only)
 Decisions: [D-039](../decisions/D-039-export-exchange-layer.md) (accepted
 2026-12-30), [D-009](../decisions/D-009-export-and-project.md), D-034
 **Status: complete (2026-12-31; local gate and docs pass; hosted CI
-`52913692331`, docs `52913692017` and live-site byte comparison pass; evidence
-row in `docs/PROGRESS.md`)**
+`52915165893`, docs `52915165865` and live-site byte comparison pass; evidence
+rows in `docs/PROGRESS.md`)**
 
 ## Goal
 
@@ -157,9 +157,15 @@ remain the Phase 1 carry-overs, reported rather than hidden.
   test 475 tests run: 475 passed (4 slow), 0 skipped; spdx 113 files; deny;
   doc. `gate: PASS (6 stages)`.
 - `cargo xtask docs`: **PASS**, 171 HTML pages.
-- Hosted CI run `52913692331` on `0614ed3`: success in 335 s (`freecad` 80 s;
-  `gate` 331 s, 6 stages). Docs run `52913692017`: success in 32 s (build 8 s,
-  deploy 11 s). Live pages HTTP 200 and byte-identical to fresh `docs/book`.
+- Hosted CI run `52913692331` on implementation commit `0614ed3`: success in
+  335 s (`freecad` 80 s; `gate` 331 s, 6 stages). Docs run `52913692017`:
+  success in 32 s (build 8 s, deploy 11 s). On card/PROGRESS commit `e6858d2`
+  CI run `52915165893` succeeded in 246 s (`freecad` 72 s; `gate` 243 s,
+  6 stages) and Docs run `52915165865` succeeded in 39 s (build 9 s, deploy
+  12 s). Live pages returned HTTP 200 and matched fresh `docs/book`
+  byte-for-byte for `/`, the three P2 task pages, D-039, the decision index,
+  `/PROGRESS.html`, `/tasks/P1-28.html` and `/searchindex-89a17465.js` (sizes
+  and hashes listed on the P2-01 card and in `docs/PROGRESS.md`).
 - No `unsafe`, no production `unwrap`/`expect`/panicking indexing, no lint
   silencing, no new external dependency; `docs/guide/*`,
   `rust-toolchain.toml` and `tol.rs` untouched.
@@ -168,7 +174,8 @@ remain the Phase 1 carry-overs, reported rather than hidden.
 
 - Implementation commit `0264f2d` (`feat(engine): add .tpms v1 project format
   and physical-cell export pipeline (D-039)`), signed off and pushed to `main`
-  with the P2-01 commits; card/PROGRESS evidence follow-up records the reruns
-  triggered by this card.
+  with the P2-01 commits; card/PROGRESS commit `e6858d2` adds this card's
+  acceptance table and the ledger rows, and this evidence follow-up commit's
+  reruns are recorded in the hand-off.
 - D-039 (`24ba120`) precedes the code; no schema or tolerance changed after
   acceptance.

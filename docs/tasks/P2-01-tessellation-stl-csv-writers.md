@@ -6,8 +6,8 @@ Depends on: P1-17, P1-18, P1-19/P1-20, P1-25
 Decisions: [D-039](../decisions/D-039-export-exchange-layer.md) (accepted
 2026-12-30), [D-009](../decisions/D-009-export-and-project.md)
 **Status: complete (2026-12-31; local gate and docs pass; hosted CI
-`52913692331`, docs `52913692017` and live-site byte comparison pass; evidence
-row in `docs/PROGRESS.md`)**
+`52915165893`, docs `52915165865` and live-site byte comparison pass; evidence
+rows in `docs/PROGRESS.md`)**
 
 ## Goal
 
@@ -147,14 +147,23 @@ exited 0 and wrote:
   test 475 tests run: 475 passed (4 slow), 0 skipped; spdx 113 files; deny;
   doc. `gate: PASS (6 stages)`.
 - `cargo xtask docs`: **PASS**, 171 HTML pages.
-- Hosted CI run `52913692331` on `0614ed3`: success in 335 s (`freecad` 80 s;
-  `gate` 331 s, 6 stages). Docs run `52913692017`: success in 32 s (build 8 s,
-  deploy 11 s). Live pages HTTP 200 and byte-identical to fresh `docs/book`
-  for `/`, `/tasks/P2-01-tessellation-stl-csv-writers.html`,
-  `/tasks/P2-02-project-format-and-pipeline.html`,
-  `/tasks/P2-03-app-export-and-project-ui.html`,
-  `/decisions/D-039-export-exchange-layer.html`, `/decisions/index.html`,
-  `/PROGRESS.html`, `/tasks/P1-28.html` and `/searchindex-2d9c72b9.js`.
+- Hosted CI run `52913692331` on implementation commit `0614ed3`: success in
+  335 s (`freecad` 80 s; `gate` 331 s, 6 stages). Docs run `52913692017`:
+  success in 32 s (build 8 s, deploy 11 s). On the card/PROGRESS commit
+  `e6858d2` CI run `52915165893` succeeded in 246 s (`freecad` 72 s; `gate`
+  243 s, 6 stages) and Docs run `52915165865` succeeded in 39 s (build 9 s,
+  deploy 12 s). Live pages returned HTTP 200 and matched fresh `docs/book`
+  byte-for-byte: `/` (52,988 bytes, `d00cc9e4389819e5...`),
+  `/tasks/P2-01-tessellation-stl-csv-writers.html` (38,172,
+  `71f8cc9ac1235c1f...`), `/tasks/P2-02-project-format-and-pipeline.html`
+  (39,784, `89c7f3bf8eb9523b...`), `/tasks/P2-03-app-export-and-project-ui.html`
+  (42,945, `df94c9f06e744690...`),
+  `/decisions/D-039-export-exchange-layer.html` (37,034,
+  `9d3505907f43fa96...`), `/decisions/index.html` (36,972,
+  `7d7048193d6bb037...`), `/PROGRESS.html` (170,351,
+  `661ba0bbed7206f3...`), `/tasks/P1-28.html` (42,014,
+  `4734b67c83cbbe8c...`) and `/searchindex-89a17465.js` (8,085,222,
+  `89a1746547c53dbf...`).
 - No new external dependency, no `unsafe`, no production
   `unwrap`/`expect`/panicking indexing, no lint silencing; `tpms-cli` stays
   zero-external-dependency (architecture test passes; 13 crates unchanged).
@@ -163,6 +172,9 @@ exited 0 and wrote:
 
 - Implementation commits: `6f4fd87` (tessellator), `c5f2217` (STL/CSV
   writers), `2b19873` (CLI flags), `0614ed3` (test clippy cleanup), all signed
-  off and pushed to `main`.
-- Local gate and docs numbers are listed under Checks above; the evidence
-  follow-up commit records the reruns triggered by this card.
+  off and pushed to `main`. Card/PROGRESS commit `e6858d2`
+  (`docs(export): record P2-01..P2-03 implementation and local evidence`) adds
+  the implementation sections, acceptance tables and ledger rows.
+- The `e6858d2` CI/docs runs, durations and live-site hashes are listed under
+  Checks above; this evidence follow-up commit's own reruns are recorded in
+  the hand-off.

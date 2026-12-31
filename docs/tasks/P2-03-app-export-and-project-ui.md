@@ -6,8 +6,8 @@ Depends on: P2-02, P1-26
 Decisions: [D-039](../decisions/D-039-export-exchange-layer.md) (accepted
 2026-12-30), [D-035](../decisions/D-035-raymarch-preview.md)
 **Status: complete (2026-12-31; local gate, docs and `--smoke-test` pass;
-hosted CI `52913692331`, docs `52913692017` and live-site byte comparison pass;
-evidence row in `docs/PROGRESS.md`)**
+hosted CI `52915165893`, docs `52915165865` and live-site byte comparison pass;
+evidence rows in `docs/PROGRESS.md`)**
 
 ## Goal
 
@@ -185,14 +185,17 @@ silencing, no new external dependency (`tpms-app` adds only the allow-listed
   test 475 tests run: 475 passed (4 slow), 0 skipped; spdx 113 files; deny;
   doc. `gate: PASS (6 stages)`.
 - `cargo xtask docs`: **PASS**, 171 HTML pages.
-- Hosted CI run `52913692331` on `0614ed3`: success in 335 s (`freecad` 80 s;
-  `gate` 331 s, 6 stages). Docs run `52913692017`: success in 32 s (build 8 s,
-  deploy 11 s). Live pages HTTP 200 and byte-identical to fresh `docs/book`
-  for `/`, `/tasks/P2-01-tessellation-stl-csv-writers.html`,
-  `/tasks/P2-02-project-format-and-pipeline.html`,
-  `/tasks/P2-03-app-export-and-project-ui.html`,
-  `/decisions/D-039-export-exchange-layer.html`, `/decisions/index.html`,
-  `/PROGRESS.html`, `/tasks/P1-28.html` and `/searchindex-2d9c72b9.js`.
+- Hosted CI run `52913692331` on implementation commit `0614ed3`: success in
+  335 s (`freecad` 80 s; `gate` 331 s, 6 stages). Docs run `52913692017`:
+  success in 32 s (build 8 s, deploy 11 s). On card/PROGRESS commit `e6858d2`
+  CI run `52915165893` succeeded in 246 s (`freecad` 72 s; `gate` 243 s,
+  6 stages) and Docs run `52915165865` succeeded in 39 s (build 9 s, deploy
+  12 s). Live pages returned HTTP 200 and matched fresh `docs/book`
+  byte-for-byte for `/` (52,988 bytes, `d00cc9e4389819e5...`), the three P2
+  task pages, D-039, the decision index, `/PROGRESS.html` (170,351,
+  `661ba0bbed7206f3...`), `/tasks/P1-28.html` and `/searchindex-89a17465.js`
+  (8,085,222, `89a1746547c53dbf...`); full sizes/hashes are on the P2-01 card
+  and in `docs/PROGRESS.md`.
 - No `unsafe`, no production `unwrap`/`expect`/panicking indexing, no lint
   silencing, no new external dependency; `docs/guide/*`,
   `rust-toolchain.toml` and `tol.rs` untouched.
@@ -213,5 +216,6 @@ silencing, no new external dependency (`tpms-app` adds only the allow-listed
 
 - Implementation commit `e4ec36e` (`feat(app): add project session, export
   dialog and recovery UI (D-039)`), signed off and pushed to `main`;
-  `0614ed3` carries the engine test clippy cleanup. Card/PROGRESS evidence
-  follow-up records the reruns triggered by this card.
+  `0614ed3` carries the engine test clippy cleanup. Card/PROGRESS commit
+  `e6858d2` adds this card's acceptance table and the ledger rows; this
+  evidence follow-up commit's reruns are recorded in the hand-off.
