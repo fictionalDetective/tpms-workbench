@@ -24,3 +24,4 @@ pub use project::{
     Region, RegionGrid, Specimen, ThicknessMode, ThicknessSpec, load_project, load_project_file,
     load_project_with_registry, save_project, save_project_file,
 };
+pub use tpms_field::Preset;

@@ -14,6 +14,7 @@ mod app;
 mod crash;
 mod diagnostics;
 mod dock;
+mod export_ui;
 mod logging;
 mod preview;
 mod settings;

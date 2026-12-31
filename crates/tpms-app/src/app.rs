@@ -8,7 +8,9 @@
 //! window under Help. There is still nothing to compute: every dock panel is a
 //! placeholder that names the task which will give it content.
 
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 use eframe::egui;
 use eframe::wgpu::AdapterInfo;
@@ -17,6 +19,7 @@ use egui_dock::DockState;
 use crate::adapter::{self, SoftwareReason};
 use crate::diagnostics;
 use crate::dock::{self, DOCK_KEY, DockTabs, Tab};
+use crate::export_ui::{self, ExportUi, OpenOutcome, PathPrompt, PathPromptKind, ProjectSession};
 use crate::preview;
 use crate::settings;
 use crate::theme;
@@ -122,6 +125,20 @@ pub struct Workbench {
     smoke: Option<SmokeTest>,
     /// Live raymarch preview state shared by the Parameters and Viewport tabs (P1-26).
     preview: preview::PreviewUi,
+    /// Current project session: `.tpms` project, path, dirty and read-only state (P2-03).
+    session: ProjectSession,
+    /// Export dialog state and worker channel (P2-03).
+    export: ExportUi,
+    /// Autosave timer for the recovery file (P2-03).
+    autosave: export_ui::Autosave,
+    /// Recovery offer shown at launch when a recovery file exists (P2-03).
+    recovery_offer: Option<export_ui::RecoveryOffer>,
+    /// Recent-project entries persisted in the settings file (P2-03).
+    recents: Vec<settings::RecentEntry>,
+    /// Pending Open/Save As path prompt (P2-03, no native file dialog crate).
+    path_prompt: Option<PathPrompt>,
+    /// One-line notice shown for project-session errors (P2-03).
+    notice: Option<String>,
 }
 
 impl Workbench {
@@ -163,9 +180,27 @@ impl Workbench {
         let renderer = startup.saved_renderer;
         let settings = startup.settings.clone();
         let smoke = startup.smoke_test.then(SmokeTest::default);
-        let preview = preview::PreviewUi::install(cc);
+        let mut preview = preview::PreviewUi::install(cc);
+        let session = ProjectSession::new();
+        export_ui::sync_preview(&session.project.specimen, &mut preview.params);
+        let recents = settings.settings.recent_projects.clone();
+        let recovery_offer = export_ui::read_recovery();
+        if let Some(offer) = &recovery_offer {
+            tracing::info!(
+                target: "app.project",
+                "recovery file found: {}",
+                offer.label
+            );
+        }
         Self {
             preview,
+            session,
+            export: ExportUi::new(),
+            autosave: export_ui::Autosave::new(),
+            recovery_offer,
+            recents,
+            path_prompt: None,
+            notice: None,
             dock_state: dock::load(dock_text.as_deref()),
             theme,
             about_open: false,
@@ -178,6 +213,108 @@ impl Workbench {
             diagnostics_views: 0,
             smoke,
             settings,
+        }
+    }
+
+    /// Push the current project specimen into the live preview parameters.
+    fn sync_preview(&mut self) {
+        export_ui::sync_preview(&self.session.project.specimen, &mut self.preview.params);
+    }
+
+    /// File > New: discard the current session for a fresh default project.
+    fn new_project(&mut self) {
+        self.session = ProjectSession::new();
+        self.sync_preview();
+        self.autosave.reset();
+        self.export.close();
+        export_ui::remove_recovery();
+        tracing::info!(target: "app.project", "new project");
+    }
+
+    /// File > Save: save to the current path, or report that Save As is needed.
+    fn save_current(&mut self) {
+        match self.session.save() {
+            Ok(path) => {
+                tracing::info!(target: "app.project", "saved project to {}", path.display());
+                self.after_save(&path);
+            }
+            Err(message) => self.notice = Some(message),
+        }
+    }
+
+    /// Shared post-save bookkeeping: clear recovery and refresh the recent list.
+    fn after_save(&mut self, path: &Path) {
+        self.autosave.reset();
+        export_ui::remove_recovery();
+        let saved_unix = export_ui::modified_unix(path);
+        let entry = export_ui::recent_entry(&self.session, path, saved_unix);
+        export_ui::remember_recent(&mut self.recents, entry);
+    }
+
+    /// Open a project from the recent list; failures keep the current project.
+    fn open_recent_path(&mut self, path: &Path) {
+        match self.session.open(path) {
+            Ok(OpenOutcome::Editable) => {
+                self.sync_preview();
+                self.autosave.reset();
+                export_ui::remove_recovery();
+                tracing::info!(target: "app.project", "opened project {}", path.display());
+            }
+            Ok(OpenOutcome::ReadOnly(summary)) => {
+                self.notice = Some(summary);
+                tracing::warn!(
+                    target: "app.project",
+                    "opened newer-version project read-only: {}",
+                    path.display()
+                );
+            }
+            Err(message) => {
+                tracing::warn!(target: "app.project", "could not open project: {message}");
+                self.notice = Some(message);
+            }
+        }
+    }
+
+    /// Poll the export worker and fold its outcome into the session.
+    fn poll_export(&mut self) {
+        let Some(outcome) = self.export.poll() else {
+            return;
+        };
+        match outcome {
+            Ok(success) => {
+                self.session.project.last_report = Some(success.last_report.clone());
+                self.session.note_edit();
+                self.autosave.reset();
+                tracing::info!(
+                    target: "app.export",
+                    "export wrote {} file(s) and {} archive in {:.1} ms",
+                    success.written.len(),
+                    if success.archive.is_some() { "1" } else { "0" },
+                    success.report.elapsed_ms
+                );
+            }
+            Err(message) => {
+                tracing::warn!(target: "app.export", "export failed: {message}");
+            }
+        }
+    }
+
+    /// Write the recovery file when the project is dirty and the timer is due.
+    fn autosave_tick(&mut self) {
+        if !self.autosave.due(
+            Instant::now(),
+            self.session.dirty,
+            self.session.is_read_only(),
+        ) {
+            return;
+        }
+        match export_ui::write_recovery(&self.session.project, self.session.path.as_deref()) {
+            Ok(path) => tracing::info!(
+                target: "app.project",
+                "autosaved recovery file to {}",
+                path.display()
+            ),
+            Err(message) => tracing::warn!(target: "app.project", "autosave failed: {message}"),
         }
     }
 
@@ -216,14 +353,69 @@ impl Workbench {
         .map(|reason| (reason, info))
     }
 
+    /// File menu: New, Open, Save, Save As, Export, recent projects and Quit (P2-03).
+    fn file_menu(&mut self, ui: &mut egui::Ui) {
+        ui.menu_button("File", |ui| {
+            let busy = self.export.is_running();
+            if ui.add_enabled(!busy, egui::Button::new("New")).clicked() {
+                self.new_project();
+                ui.close();
+            }
+            if ui
+                .add_enabled(!busy, egui::Button::new("Open..."))
+                .clicked()
+            {
+                self.path_prompt = Some(PathPrompt::open());
+                ui.close();
+            }
+            let read_only = self.session.is_read_only();
+            let has_path = self.session.path.is_some();
+            if ui
+                .add_enabled(!busy && !read_only && has_path, egui::Button::new("Save"))
+                .clicked()
+            {
+                self.save_current();
+                ui.close();
+            }
+            if ui
+                .add_enabled(!busy && !read_only, egui::Button::new("Save As..."))
+                .clicked()
+            {
+                self.path_prompt = Some(PathPrompt::save_as(&self.session));
+                ui.close();
+            }
+            ui.separator();
+            if ui.button("Export...").clicked() {
+                self.export.open(&self.session);
+                ui.close();
+            }
+            if !self.recents.is_empty() && !busy {
+                let entries = self.recents.clone();
+                let mut chosen: Option<String> = None;
+                ui.menu_button("Recent projects", |ui| {
+                    for entry in &entries {
+                        if ui.button(export_ui::recent_label(entry)).clicked() {
+                            chosen = Some(entry.path.clone());
+                            ui.close();
+                        }
+                    }
+                });
+                if let Some(path) = chosen {
+                    self.open_recent_path(Path::new(&path));
+                    ui.close();
+                }
+            }
+            ui.separator();
+            if ui.button("Quit").clicked() {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        });
+    }
+
     fn menu_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("menu_bar").show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.menu_button("File", |ui| {
-                    if ui.button("Quit").clicked() {
-                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
-                    }
-                });
+                self.file_menu(ui);
 
                 ui.menu_button("View", |ui| {
                     for tab in Tab::ALL {
@@ -342,11 +534,14 @@ impl Workbench {
             });
     }
 
-    fn status_bar(ui: &mut egui::Ui) {
+    fn status_bar(&self, ui: &mut egui::Ui) {
+        let project = self.session.status_text();
         egui::Panel::bottom("status_bar").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.add_space(theme::space::M);
                 ui.label(status_line());
+                ui.separator();
+                ui.label(project);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.add_space(theme::space::M);
                     ui.small(format!("v{}", env!("CARGO_PKG_VERSION")));
@@ -360,6 +555,7 @@ impl Workbench {
             let style = egui_dock::Style::from_egui(ui.style().as_ref());
             let mut tabs = DockTabs {
                 preview: &mut self.preview,
+                session: &mut self.session,
             };
             egui_dock::DockArea::new(&mut self.dock_state)
                 .style(style)
@@ -433,17 +629,191 @@ impl Workbench {
             self.diagnostics_copied = false;
         }
     }
+
+    /// Open/Save As path entry window (no native file dialog crate).
+    fn path_prompt_window(&mut self, ctx: &egui::Context) {
+        let Some(mut prompt) = self.path_prompt.take() else {
+            return;
+        };
+        let mut window_open = true;
+        let mut submit = false;
+        let mut cancelled = false;
+        let title = match prompt.kind {
+            PathPromptKind::Open => "Open project",
+            PathPromptKind::SaveAs => "Save project as",
+        };
+        egui::Window::new(title)
+            .open(&mut window_open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(480.0)
+            .show(ctx, |ui| {
+                ui.label("Project file path (.tpms):");
+                let edit = ui.add(
+                    egui::TextEdit::singleline(&mut prompt.path)
+                        .desired_width(f32::INFINITY)
+                        .hint_text("C:\\Projects\\lattice.tpms"),
+                );
+                if edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
+                    submit = true;
+                }
+                if let Some(error) = &prompt.error {
+                    ui.colored_label(theme::active_palette(ui.ctx()).danger, error);
+                }
+                ui.horizontal(|ui| {
+                    let action = match prompt.kind {
+                        PathPromptKind::Open => "Open",
+                        PathPromptKind::SaveAs => "Save",
+                    };
+                    if ui.button(action).clicked() {
+                        submit = true;
+                    }
+                    if ui.button("Cancel").clicked() {
+                        cancelled = true;
+                    }
+                });
+            });
+        if !window_open || cancelled {
+            return;
+        }
+        if !submit {
+            self.path_prompt = Some(prompt);
+            return;
+        }
+        let path = PathBuf::from(prompt.path.trim());
+        match prompt.kind {
+            PathPromptKind::Open => {
+                if path.as_os_str().is_empty() {
+                    prompt.error = Some(String::from("Enter a project file path before opening."));
+                    self.path_prompt = Some(prompt);
+                    return;
+                }
+                match self.session.open(&path) {
+                    Ok(OpenOutcome::Editable) => {
+                        self.sync_preview();
+                        self.autosave.reset();
+                        export_ui::remove_recovery();
+                        tracing::info!(
+                            target: "app.project",
+                            "opened project {}",
+                            path.display()
+                        );
+                    }
+                    Ok(OpenOutcome::ReadOnly(summary)) => {
+                        tracing::warn!(
+                            target: "app.project",
+                            "opened newer-version project read-only: {}",
+                            path.display()
+                        );
+                        self.notice = Some(summary);
+                    }
+                    Err(message) => {
+                        prompt.error = Some(message);
+                        self.path_prompt = Some(prompt);
+                    }
+                }
+            }
+            PathPromptKind::SaveAs => match self.session.save_as(&path) {
+                Ok(saved) => {
+                    tracing::info!(target: "app.project", "saved project to {}", saved.display());
+                    self.after_save(&saved);
+                }
+                Err(message) => {
+                    prompt.error = Some(message);
+                    self.path_prompt = Some(prompt);
+                }
+            },
+        }
+    }
+
+    /// One-line notice window for project-session errors and read-only messages.
+    fn notice_window(&mut self, ctx: &egui::Context) {
+        let Some(message) = self.notice.clone() else {
+            return;
+        };
+        let mut open = true;
+        egui::Window::new("TPMS Workbench")
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                ui.label(message);
+                ui.add_space(theme::space::S);
+                if ui.button("OK").clicked() {
+                    self.notice = None;
+                }
+            });
+        if !open {
+            self.notice = None;
+        }
+    }
+
+    /// Launch recovery offer: recover the autosaved project or discard the file.
+    fn recovery_window(&mut self, ctx: &egui::Context) {
+        let Some(offer) = self.recovery_offer.take() else {
+            return;
+        };
+        let mut keep_open = true;
+        let mut recover = false;
+        let mut discard = false;
+        egui::Window::new("Recover unsaved project")
+            .open(&mut keep_open)
+            .collapsible(false)
+            .resizable(false)
+            .default_width(460.0)
+            .show(ctx, |ui| {
+                ui.label("An autosaved recovery file exists from a previous session:");
+                ui.label(
+                    egui::RichText::new(&offer.label)
+                        .strong()
+                        .color(theme::active_palette(ui.ctx()).warning),
+                );
+                ui.label("Recover it into the editor, or discard the recovery file.");
+                ui.horizontal(|ui| {
+                    if ui.button("Recover").clicked() {
+                        recover = true;
+                    }
+                    if ui.button("Discard").clicked() {
+                        discard = true;
+                    }
+                });
+            });
+        if recover {
+            self.session
+                .load(offer.project.clone(), offer.source_path.clone(), true);
+            self.sync_preview();
+            self.autosave.reset();
+            export_ui::remove_recovery();
+            tracing::info!(target: "app.project", "recovered {}", offer.label);
+        } else if discard {
+            export_ui::remove_recovery();
+            tracing::info!(target: "app.project", "discarded recovery {}", offer.label);
+        } else if keep_open {
+            self.recovery_offer = Some(offer);
+        }
+    }
 }
 
 impl eframe::App for Workbench {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        self.poll_export();
         self.menu_bar(ui);
         self.software_banner(ui);
-        Self::status_bar(ui);
+        self.status_bar(ui);
         self.dock_area(ui);
         self.about_window(ui);
         self.diagnostics_window(ui);
-        self.smoke_frame(ui.ctx());
+        self.export.window(&ctx, &mut self.session);
+        self.path_prompt_window(&ctx);
+        self.recovery_window(&ctx);
+        self.notice_window(&ctx);
+        if self.export.is_running() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
+        self.autosave_tick();
+        self.smoke_frame(&ctx);
     }
 
     fn save(&mut self, _storage: &mut dyn eframe::Storage) {
@@ -460,6 +830,7 @@ impl eframe::App for Workbench {
             theme: self.theme.token().to_owned(),
             renderer: self.renderer.token().to_owned(),
             dock: dock::save(&self.dock_state),
+            recent_projects: self.recents.clone(),
         };
         if let Err(err) = settings::save(path, &next) {
             tracing::error!(

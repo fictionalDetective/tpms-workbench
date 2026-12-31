@@ -9,7 +9,7 @@
 //! compiled and is never rebuilt.
 
 use eframe::egui;
-use tpms_render::{PreviewCamera, PreviewParams, PreviewPreset};
+use tpms_render::{PreviewCamera, PreviewParams};
 
 use crate::theme;
 
@@ -86,51 +86,6 @@ impl PreviewUi {
     /// Reset the orbit camera to the default three-quarter view.
     pub(crate) fn reset_camera(&mut self) {
         self.params.camera.reset();
-    }
-
-    /// Draw the Parameters panel content.
-    pub(crate) fn parameters_ui(&mut self, ui: &mut egui::Ui) {
-        ui.label(egui::RichText::new("Surface").strong());
-        ui.horizontal_wrapped(|ui| {
-            for preset in PreviewPreset::ALL {
-                ui.selectable_value(&mut self.params.preset, preset, preset.name());
-            }
-        });
-        ui.add_space(theme::space::S);
-
-        ui.label(egui::RichText::new("Sheet").strong());
-        ui.spacing_mut().slider_width = (ui.available_width() - 76.0).max(80.0);
-        ui.label("Level c");
-        ui.add(egui::Slider::new(&mut self.params.level, -1.5..=1.8).fixed_decimals(3));
-        ui.add_space(theme::space::XS);
-        ui.label("Half-thickness t (field units)");
-        ui.add(egui::Slider::new(&mut self.params.thickness_offset, 0.02..=0.9).fixed_decimals(3));
-        ui.add_space(theme::space::XS);
-        ui.horizontal(|ui| {
-            ui.label("Cell size L");
-            ui.add(
-                egui::DragValue::new(&mut self.params.cell_size_mm)
-                    .speed(0.1)
-                    .range(1.0..=200.0)
-                    .suffix(" mm"),
-            );
-        });
-        ui.checkbox(&mut self.params.debug_steps, "Colour by step count");
-        if ui.button("Reset camera").clicked() {
-            self.reset_camera();
-        }
-
-        ui.add_space(theme::space::M);
-        ui.separator();
-        ui.add_space(theme::space::S);
-        ui.label(
-            egui::RichText::new(
-                "Live preview: changes rewrite the uniform buffer and redraw immediately. \
-                 Drag the viewport to orbit, scroll to zoom, double-click to reset.",
-            )
-            .size(theme::text::CAPTION)
-            .color(theme::active_palette(ui.ctx()).text_secondary),
-        );
     }
 
     /// Draw the raymarched viewport and its heads-up display.
@@ -228,6 +183,7 @@ impl PreviewUi {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tpms_render::PreviewPreset;
 
     #[test]
     fn default_preview_is_the_gyroid_with_a_visible_sheet() {

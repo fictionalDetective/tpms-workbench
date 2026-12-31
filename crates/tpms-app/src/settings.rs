@@ -21,6 +21,22 @@ pub const FILE_NAME: &str = "settings.json";
 /// Format version written to every file and the newest version this build understands.
 pub const SETTINGS_VERSION: u32 = 1;
 
+/// One entry of the recent-projects list (guide section 29.8).
+///
+/// Additive and defaulted so settings files written before P2-03 still load.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RecentEntry {
+    /// Path of the `.tpms` project.
+    pub path: String,
+    /// Modelling mode label at the time it was saved.
+    pub mode: String,
+    /// Short specimen summary at the time it was saved.
+    pub specimen: String,
+    /// File modification time in seconds since the Unix epoch.
+    pub saved_unix: u64,
+}
+
 /// The persisted preferences.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -33,6 +49,8 @@ pub struct Settings {
     pub renderer: String,
     /// Dock layout JSON from `dock::save`, if one has been saved.
     pub dock: Option<String>,
+    /// Recently saved or opened project files, newest first (P2-03).
+    pub recent_projects: Vec<RecentEntry>,
 }
 
 impl Default for Settings {
@@ -42,6 +60,7 @@ impl Default for Settings {
             theme: "system".to_owned(),
             renderer: "auto".to_owned(),
             dock: None,
+            recent_projects: Vec::new(),
         }
     }
 }
@@ -221,6 +240,23 @@ mod tests {
         assert_eq!(defaults.theme, "system");
         assert_eq!(defaults.renderer, "auto");
         assert_eq!(defaults.dock, None);
+        assert_eq!(defaults.recent_projects, Vec::new());
+    }
+
+    #[test]
+    fn older_files_without_recent_projects_gain_an_empty_list() {
+        let loaded = Loaded::from_text(
+            Some(temp_path("older")),
+            "{\"version\":1,\"theme\":\"dark\",\"renderer\":\"auto\",\"dock\":null}",
+        );
+        assert_eq!(loaded.state, State::Loaded);
+        assert_eq!(loaded.settings.recent_projects, Vec::new());
+        let text = "{\"version\":1,\"recent_projects\":[{\"path\":\"C:\\\\a.tpms\"}]}";
+        let partial = Loaded::from_text(Some(temp_path("partial-recent")), text);
+        assert_eq!(partial.state, State::Loaded);
+        assert_eq!(partial.settings.recent_projects.len(), 1);
+        assert_eq!(partial.settings.recent_projects[0].path, "C:\\a.tpms");
+        assert_eq!(partial.settings.recent_projects[0].mode, "");
     }
 
     #[test]
@@ -232,6 +268,12 @@ mod tests {
             theme: "dark".to_owned(),
             renderer: "software".to_owned(),
             dock: Some("{\"main_surface\":{}}".to_owned()),
+            recent_projects: vec![RecentEntry {
+                path: "C:\\Projects\\lattice.tpms".to_owned(),
+                mode: "Uniform".to_owned(),
+                specimen: "Gyroid".to_owned(),
+                saved_unix: 1_767_225_600,
+            }],
         };
         save(&path, &saved).expect("save");
         let loaded = Loaded::from_path(Some(path.clone()));

@@ -121,12 +121,14 @@ pub fn ensure(state: &mut DockState<Tab>, tab: Tab) -> bool {
     true
 }
 
-/// Renders tab contents. Parameters and Viewport host the P1-26 live preview;
-/// Jobs and Log remain placeholders until their tasks land.
+/// Renders tab contents. Parameters edits the project specimen and drives the live
+/// preview, Viewport draws it; Jobs and Log remain placeholders until their tasks land.
 #[derive(Debug)]
 pub struct DockTabs<'a> {
     /// Shared preview state edited by Parameters and drawn by Viewport.
     pub preview: &'a mut crate::preview::PreviewUi,
+    /// Current project session edited by the Parameters panel (P2-03).
+    pub session: &'a mut crate::export_ui::ProjectSession,
 }
 
 impl TabViewer for DockTabs<'_> {
@@ -148,7 +150,7 @@ impl TabViewer for DockTabs<'_> {
                 ui.add_space(crate::theme::space::S);
                 ui.label(egui::RichText::new(tab.title()).size(crate::theme::text::STRONG));
                 ui.add_space(crate::theme::space::S);
-                self.preview.parameters_ui(ui);
+                crate::export_ui::parameters_ui(self.session, self.preview, ui);
             }
             Tab::Viewport => {
                 self.preview.viewport_ui(ui);

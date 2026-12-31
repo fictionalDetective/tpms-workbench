@@ -3136,6 +3136,7 @@ dependencies = [
  "ron",
  "serde",
  "serde_json",
+ "tpms-engine",
  "tpms-render",
  "tracing",
  "tracing-appender",
