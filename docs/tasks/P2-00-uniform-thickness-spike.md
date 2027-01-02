@@ -2,7 +2,11 @@
 
 Guide: §18.3 (field-offset baseline) · §19 (v0.1 scope) · §20 (contracts) ·
 §24 (budgets) · §29 (thickness controls) · Role GEO · 5-10 developer-days (time-boxed) ·
-Depends on P1-15, P1-23 · Status: **planned**
+Depends on P1-15, P1-23 · Status: **complete (2026-01-02)** - all pre-recorded
+criteria pass on the constant and linear cases; candidate 3 hybrid chosen; no
+fallback selected. Evidence:
+[P2-00 thickness experiment report](../reports/P2-00-thickness-experiment.md),
+`experiments/p2-00-thickness/verify/verify.txt` (29/29 checks), D-011 addendum.
 
 ## Goal
 

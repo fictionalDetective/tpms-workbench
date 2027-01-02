@@ -196,7 +196,7 @@ does not exist yet stay provisional and are not claimed as measured.
 | UI thread blocked by any computation; never more than 100 ms | Provisional; not measured. |
 | Cancellation of a running job; under 100 ms | Provisional; no job engine yet (Phase 2). |
 | Density calibration per specimen (CPU, 8 cores); under 2 s uniform, 10 s gradient/heterogeneous | Provisional; not implemented (Phase 2). |
-| Offset-shell construction and fit per cell; a few seconds, P2-00 records the baseline | Provisional for true-thickness offset shells (P2-00); the constant-offset sheet fit is the measured unit-cell row above. |
+| Offset-shell construction and fit per cell; a few seconds, P2-00 records the baseline | **Measured baseline (P2-00, 2026-01-02): about 30 s per cell single-threaded** on the reference host (Windows i7-10510U, release, standalone prototype, gyroid `L = 10 mm`, 192 skin patches on two offset surfaces): const total `29,949 ms` (sampling + fit `28,241 ms`), linear total `31,350 ms` (sampling + fit + continuation/refit `29,697 ms`); STEP ~`90 ms`, STL ~`30 ms`, thickness measurement + CSV ~`590 ms`. This **overruns the "a few seconds" initial goal**; the overrun is recorded with a revised estimate and a performance work item in [P2-04](tasks/P2-04-true-thickness-shell.md). The constant-offset sheet fit (no true-thickness shell) remains the measured unit-cell row above. |
 | STL tessellation and write (1M triangles); under 2 s | Provisional; STL writer not implemented. |
 | CSV export and `.tpms` project save; under 100 ms | Provisional; CSV and `.tpms` writers not implemented. |
 | Startup to interactive window; under 2 s on an SSD | Provisional; not measured. |

@@ -29,22 +29,25 @@ application, as recorded in the Phase 0 and Phase 1 decisions.
 
 ## v0.1 release scope
 
-Task IDs in the table are provisional planning placeholders until the Phase 2 task table
-is written from this matrix after P2-00.
+P2-00 is complete. Phase 2 task IDs P2-00..P2-03 (spike, tessellation/STL/CSV,
+`.tpms`/pipeline, app export UI) and P2-04 (true-thickness offset-shell
+productionisation, written from the P2-00 result) are real cards in [`docs/tasks`](tasks/);
+the remaining task IDs in the table are provisional planning placeholders until the
+rest of the Phase 2 task table is written from this matrix.
 
 | ID | Capability | v0.1 requirement | Guide | Planned tasks |
 | --- | --- | --- | --- | --- |
-| P-01 | Uniform mode | One family, constant cell size, target thickness and target density; cell-instanced B-rep | §19, §29 | P2-01, P2-02, P2-05 |
-| P-02 | Gradient mode | Distribution functions over target thickness, level and target density per cell/region | §19, §29 | P2-03, P2-05 |
+| P-01 | Uniform mode | One family, constant cell size, target thickness and target density; cell-instanced B-rep | §19, §29 | P2-01, P2-02, P2-04 |
+| P-02 | Gradient mode | Distribution functions over target thickness, level and target density per cell/region | §19, §29 | P2-03, P2-04 |
 | P-03 | Heterogeneous mode | Region grid with per-region family and parameters; validated multi-body STEP compound | §19, §29 | P2-04 |
 | P-04 | Specimen configuration | Shape, size, family, cell counts/distribution, thickness, density, fit tolerance | §29 | P2-01 |
 | P-05 | Interactive preview | Live, mesh and fitted tiers before CAD generation | §19, §22 | existing Phase 1/2 work |
-| P-06 | Inspect and validate | Density target/achieved, thickness min/mean/max, fit error, topology checklist, model properties | §25, §29 | P2-02, P2-05, P2-07 |
+| P-06 | Inspect and validate | Density target/achieved, thickness min/mean/max, fit error, topology checklist, model properties | §25, §29 | P2-02, P2-04, P2-07 |
 | P-07 | STEP export | Valid B-rep solid or compound; deterministic writer | §18, §20 | P1-19...P1-25, P2-04 |
 | P-08 | STL export | Watertight binary STL tessellated from validated B-rep at a stated tolerance | §29 | P2-06 |
 | P-09 | CSV export | Versioned metrics, validation, parameter and thickness records | §29, §41 | P2-06 |
 | P-10 | Project archive | `.tpms` v1 save/load with migrations, autosave and recovery | §19, §41 | P2-06 |
-| P-11 | True uniform thickness | Physical thickness within tolerance in all modes, including `t(x)` | §19, §29 | P2-00, P2-05 |
+| P-11 | True uniform thickness | Physical thickness within tolerance in all modes, including `t(x)` | §19, §29 | P2-00 (passed), P2-04 |
 | P-12 | Target relative density | Calibrated thickness/level per cell/region, achieved value reported | §19, §24 | P2-02 |
 
 ### Must, should, later
@@ -71,17 +74,37 @@ single fused solids for heterogeneous specimens.
 
 ## Thickness gate (P2-00)
 
-True uniform thickness is the highest-risk v0.1 item. It is gated by a 5-10 day
-experiment with criteria written before the run:
+True uniform thickness is the highest-risk v0.1 item. It was gated by a 5-10 day
+experiment with criteria written before the run, and **P2-00 passed all criteria on
+2026-01-02** ([report](reports/P2-00-thickness-experiment.md),
+[D-011](decisions/D-011-true-thickness.md)):
 
-- target thickness and tolerance on a gyroid cell, plus a linear `t(x)` case;
-- compare a normalised-distance shell with normal-projected offset sampling and
-  B-spline fitting;
-- accept only if measured thickness error is within tolerance, there are no
-  self-intersections, the shell is closed and consistently oriented, STEP imports into
-  FreeCAD as valid, and STL is watertight;
-- fallback if it fails: nominal field-offset thickness with explicit UI labelling, or
-  STL-only true thickness with STEP nominal. The fallback is recorded, not hidden.
+- gyroid cell `L = 10 mm`, constant `t = 0.30 mm` and linear
+  `t(x) = 0.20 + 0.02 x mm`, tolerance `max(0.02 mm, 2 % of target)`: max absolute
+  wall error `0.002765 mm` (const) and `0.004400 mm` (linear), 0 failures;
+- no self-intersection: sampled curvature limit `R_min = 1.837765 mm`, feasible
+  symmetric thickness `t < 3.675531 mm`, tested range `0.2..0.4 mm`;
+- closed manifold shells (main shell plus two gyroid corner pockets, D-027), STEP
+  valid in FreeCAD 26.3.0 with `check(True)` clean and no healing, STL watertight,
+  STEP/STL volume within 1 % of the independent 300^3 midpoint integral, repeated
+  runs byte-identical;
+- **chosen construction:** candidate 3 hybrid - field-seeded normal-projected offset
+  sampling with fixed-boundary, fixed-knot B-spline refit; the normalised-distance
+  field stays for preview, the curvature feasibility guard and thickness measurement;
+- **cost:** the measured construction + fit baseline is about 30 s per cell
+  single-threaded, an overrun of the §24 "few seconds" initial goal recorded with a
+  revised estimate in the production task
+  [P2-04](tasks/P2-04-true-thickness-shell.md) (12-16 developer-days; revised Phase 2
+  estimate 145-165 developer-days while it is open);
+- **the fallback is not selected.** Nominal field-offset thickness with explicit UI
+  labelling and STL-only true thickness with nominal STEP remain recorded
+  contingencies if a later family or arbitrary `t(x, y, z)` case fails the same
+  criteria; a fallback is never silent. Until P2-04 lands, the production pipeline
+  still refuses `TrueUniform` and labels it as pending that task.
+
+The spike proves geometric validity and thickness accuracy on one gyroid cell with
+constant and linear-in-`x` targets; it is not a manufacturability claim and does not
+prove arbitrary `t(x, y, z)` or other families (those are P2-04 acceptance items).
 
 ## Acceptance gates
 

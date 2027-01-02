@@ -102,10 +102,11 @@
 - [P1-26 - Minimal wgpu window with raymarched implicit preview](tasks/P1-26.md)
 - [P1-27 - `criterion` benchmarks for projection, tracing and fitting](tasks/P1-27.md)
 - [P1-28 - Phase 1 spike report, ADR-004 finalisation and decision log updates](tasks/P1-28.md)
-- [P2-00 - Uniform-thickness feasibility spike (planned)](tasks/P2-00-uniform-thickness-spike.md)
+- [P2-00 - Uniform-thickness feasibility spike](tasks/P2-00-uniform-thickness-spike.md)
 - [P2-01 - B-rep tessellation, binary STL and versioned CSV writers](tasks/P2-01-tessellation-stl-csv-writers.md)
 - [P2-02 - `.tpms` v1 project format and shared engine export pipeline](tasks/P2-02-project-format-and-pipeline.md)
 - [P2-03 - Application export dialog and project session](tasks/P2-03-app-export-and-project-ui.md)
+- [P2-04 - True-thickness offset-shell productionisation (candidate 3 hybrid)](tasks/P2-04-true-thickness-shell.md)
 
 # Algorithm dossiers
 
@@ -131,6 +132,7 @@
 - [P1-00 - Layout experiment: section curves, n-gon split, Coons-Newton patches](reports/P1-00-layout-experiment.md)
 - [P1-11 - B-spline core feasibility spike](reports/P1-11-bspline-core-spike.md)
 - [P1-28 - Phase 1 geometry spike report](reports/P1-28-phase-1-spike-report.md)
+- [P2-00 - True-thickness shell experiment report](reports/P2-00-thickness-experiment.md)
 
 # Development guide
 

@@ -1,0 +1,247 @@
+P2-00 true-thickness spike verification
+seeded inputs (seeds.json tpms-p2-00-seeds/1): gyroid L=10 mm, fit tol 0.01 mm, t const 0.3 mm / linear 0.2+0.02x mm, thickness tol max(0.02 mm, 2%), STL tol 0.03 mm, 300^3 midpoint grid, curvature seed 20270101
+
+== build ==
+$ cargo build --release --manifest-path experiments/p2-00-thickness/Cargo.toml
+[stderr] Compiling p2-00-thickness v0.0.0 (D:\TPMS\tpms-workbench\experiments\p2-00-thickness)
+[stderr]     Finished `release` profile [optimized] target(s) in 5.73s
+[exit 0]
+
+== prototype run A ==
+$ D:\TPMS\tpms-workbench\experiments\p2-00-thickness\target\release\p2-00-thickness.exe --case all --out experiments/p2-00-thickness/out/verify-a
+P2-00 true-thickness spike prototype (candidate 3 hybrid; --direct = candidate 1 direct continuation)
+inputs: family=gyroid cell_mm=10 fit_tolerance_mm=0.01 const_t_mm=0.3 linear_t_mm=0.2..0.4 tolerance=max(0.02mm, 2% of target)
+CASE const
+  layout: faces=32 edges=96 vertices=48 quads=192
+  brep: skin_faces=192 cap_faces=30 box_edge_segments=36 shells=3 vertices=292 edges=516 faces=222 euler=-2 genus=4
+  shell_details: shell0[v=276,e=492,f=210,chi=-6,g=4] shell1[v=8,e=12,f=6,chi=2,g=0] shell2[v=8,e=12,f=6,chi=2,g=0]
+  fit: degree=3 control_points=8 max_error_mm=0.002232140 tolerance_mm=0.010000 skin_residual_mm=0.002028254
+  thickness: samples=9408 min_mm=0.297234655 mean_mm=0.298911025 max_mm=0.300964519 max_abs_error_mm=0.002765345 rms_error_mm=0.001183823 max_error_over_tolerance=0.138267 within_tolerance=9408 failures=0 min_shell_gradient=0.238147678
+  step: bytes=1562855 sha256=bc8c1e6bb8d97fd71fa4c0e3218ac1ac59ace6d55561e2e08e59a27c4c7472c0
+  stl: bytes=1331484 sha256=13caf8cd930af62f05dd99990a3e41b26d4adeaedf1e9ffe185da92be935a401 triangles=26628 shells=3 segments_per_edge=8 chordal_tolerance_mm=0.030000 max_sampled_deviation_mm=0.017369062 signed_volume_mm3=92.732896068 volume_mm3=92.732896068 relative_density=0.092732896
+  timings_ms: field=1 trace_split=992 assemble=28241 step=91 stl=29 measure=590 total=29949
+CASE linear
+  layout: faces=32 edges=96 vertices=48 quads=192
+  brep: skin_faces=192 cap_faces=30 box_edge_segments=36 shells=3 vertices=292 edges=516 faces=222 euler=-2 genus=4
+  shell_details: shell0[v=276,e=492,f=210,chi=-6,g=4] shell1[v=8,e=12,f=6,chi=2,g=0] shell2[v=8,e=12,f=6,chi=2,g=0]
+  fit: degree=3 control_points=8 max_error_mm=0.002232140 tolerance_mm=0.010000 skin_residual_mm=0.005597803
+  thickness: samples=9408 min_mm=0.198930272 mean_mm=0.298922847 max_mm=0.398936146 max_abs_error_mm=0.004399780 rms_error_mm=0.001486561 max_error_over_tolerance=0.219989 within_tolerance=9408 failures=0 min_shell_gradient=0.161128870
+  step: bytes=1559971 sha256=2dc2fff3bf32d067811652530c56603b5813d943bdda5f403b6524c393fb5476
+  stl: bytes=1331484 sha256=5835cdd691129182476fa675a9ac9d98b21d55a0c84cdc9d505635022b8a66c1 triangles=26628 shells=3 segments_per_edge=8 chordal_tolerance_mm=0.030000 max_sampled_deviation_mm=0.023514845 signed_volume_mm3=92.690685847 volume_mm3=92.690685847 relative_density=0.092690686
+  timings_ms: field=1 trace_split=931 assemble=29697 step=93 stl=30 measure=594 total=31350
+[exit 0]
+
+== prototype run B (determinism) ==
+$ D:\TPMS\tpms-workbench\experiments\p2-00-thickness\target\release\p2-00-thickness.exe --case all --out experiments/p2-00-thickness/out/verify-b
+P2-00 true-thickness spike prototype (candidate 3 hybrid; --direct = candidate 1 direct continuation)
+inputs: family=gyroid cell_mm=10 fit_tolerance_mm=0.01 const_t_mm=0.3 linear_t_mm=0.2..0.4 tolerance=max(0.02mm, 2% of target)
+CASE const
+  layout: faces=32 edges=96 vertices=48 quads=192
+  brep: skin_faces=192 cap_faces=30 box_edge_segments=36 shells=3 vertices=292 edges=516 faces=222 euler=-2 genus=4
+  shell_details: shell0[v=276,e=492,f=210,chi=-6,g=4] shell1[v=8,e=12,f=6,chi=2,g=0] shell2[v=8,e=12,f=6,chi=2,g=0]
+  fit: degree=3 control_points=8 max_error_mm=0.002232140 tolerance_mm=0.010000 skin_residual_mm=0.002028254
+  thickness: samples=9408 min_mm=0.297234655 mean_mm=0.298911025 max_mm=0.300964519 max_abs_error_mm=0.002765345 rms_error_mm=0.001183823 max_error_over_tolerance=0.138267 within_tolerance=9408 failures=0 min_shell_gradient=0.238147678
+  step: bytes=1562855 sha256=bc8c1e6bb8d97fd71fa4c0e3218ac1ac59ace6d55561e2e08e59a27c4c7472c0
+  stl: bytes=1331484 sha256=13caf8cd930af62f05dd99990a3e41b26d4adeaedf1e9ffe185da92be935a401 triangles=26628 shells=3 segments_per_edge=8 chordal_tolerance_mm=0.030000 max_sampled_deviation_mm=0.017369062 signed_volume_mm3=92.732896068 volume_mm3=92.732896068 relative_density=0.092732896
+  timings_ms: field=1 trace_split=964 assemble=28126 step=98 stl=30 measure=579 total=29804
+CASE linear
+  layout: faces=32 edges=96 vertices=48 quads=192
+  brep: skin_faces=192 cap_faces=30 box_edge_segments=36 shells=3 vertices=292 edges=516 faces=222 euler=-2 genus=4
+  shell_details: shell0[v=276,e=492,f=210,chi=-6,g=4] shell1[v=8,e=12,f=6,chi=2,g=0] shell2[v=8,e=12,f=6,chi=2,g=0]
+  fit: degree=3 control_points=8 max_error_mm=0.002232140 tolerance_mm=0.010000 skin_residual_mm=0.005597803
+  thickness: samples=9408 min_mm=0.198930272 mean_mm=0.298922847 max_mm=0.398936146 max_abs_error_mm=0.004399780 rms_error_mm=0.001486561 max_error_over_tolerance=0.219989 within_tolerance=9408 failures=0 min_shell_gradient=0.161128870
+  step: bytes=1559971 sha256=2dc2fff3bf32d067811652530c56603b5813d943bdda5f403b6524c393fb5476
+  stl: bytes=1331484 sha256=5835cdd691129182476fa675a9ac9d98b21d55a0c84cdc9d505635022b8a66c1 triangles=26628 shells=3 segments_per_edge=8 chordal_tolerance_mm=0.030000 max_sampled_deviation_mm=0.023514845 signed_volume_mm3=92.690685847 volume_mm3=92.690685847 relative_density=0.092690686
+  timings_ms: field=1 trace_split=915 assemble=29705 step=95 stl=33 measure=607 total=31370
+[exit 0]
+
+== prototype run direct (candidate 1 linear) ==
+$ D:\TPMS\tpms-workbench\experiments\p2-00-thickness\target\release\p2-00-thickness.exe --case linear --out experiments/p2-00-thickness/out/verify-direct --direct
+P2-00 true-thickness spike prototype (candidate 3 hybrid; --direct = candidate 1 direct continuation)
+inputs: family=gyroid cell_mm=10 fit_tolerance_mm=0.01 const_t_mm=0.3 linear_t_mm=0.2..0.4 tolerance=max(0.02mm, 2% of target)
+CASE linear
+  layout: faces=32 edges=96 vertices=48 quads=192
+  brep: skin_faces=192 cap_faces=30 box_edge_segments=36 shells=3 vertices=292 edges=516 faces=222 euler=-2 genus=4
+  shell_details: shell0[v=276,e=492,f=210,chi=-6,g=4] shell1[v=8,e=12,f=6,chi=2,g=0] shell2[v=8,e=12,f=6,chi=2,g=0]
+  fit: degree=3 control_points=8 max_error_mm=0.002232140 tolerance_mm=0.010000 skin_residual_mm=0.010027439
+  thickness: samples=9408 min_mm=0.198798891 mean_mm=0.299075868 max_mm=0.399731979 max_abs_error_mm=0.006688427 rms_error_mm=0.001581466 max_error_over_tolerance=0.334421 within_tolerance=9408 failures=0 min_shell_gradient=0.162164477
+  step: bytes=1558547 sha256=8595420ff15d1cdaffa4c69300ff965a063aa7a501dd226175e418e58931be5e
+  stl: bytes=1331484 sha256=30544bd8bc7dcbca6258bd5bc8754ed97af8d6ccd3b125379cf30f98cfc037a3 triangles=26628 shells=3 segments_per_edge=8 chordal_tolerance_mm=0.030000 max_sampled_deviation_mm=0.018028048 signed_volume_mm3=92.712016723 volume_mm3=92.712016723 relative_density=0.092712017
+  timings_ms: field=1 trace_split=954 assemble=28885 step=103 stl=33 measure=604 total=30591
+[exit 0]
+
+== FreeCAD STEP validation (no healing) ==
+$ C:\Users\Rohan\AppData\Local\Programs\FreeCAD 26.3\bin\freecadcmd.exe D:\TPMS\tpms-workbench\experiments\p2-00-thickness\freecad_check.py -- experiments/p2-00-thickness/out/verify-a/const.step experiments/p2-00-thickness/out/verify-a/linear.step experiments/p2-00-thickness/out/verify-direct/linear.step
+FREECAD_P2_00 {"area":662.9019231356185,"closed":true,"edges":516,"faces":222,"failures":[],"file":"experiments/p2-00-thickness/out/verify-a/const.step","healing":"none","ok":true,"shape_type":"Compound","shape_volume":92.31882146145995,"shells":3,"solid_details":[{"area":662.5850904271949,"closed":true,"edges":492,"faces":210,"shells":1,"type":"Solid","valid":true,"vertices":276,"volume":92.31304505242615},{"area":0.15841635421167885,"closed":true,"edges":12,"faces":6,"shells":1,"type":"Solid","valid":true,"vertices":8,"volume":0.002888193637629813},{"area":0.158416354211681,"closed":true,"edges":12,"faces":6,"shells":1,"type":"Solid","valid":true,"vertices":8,"volume":0.002888193637629866}],"solids":3,"total_solid_volume":92.31882143970141,"valid":true,"vertices":292}
+FREECAD_P2_00 {"area":662.8506806429165,"closed":true,"edges":516,"faces":222,"failures":[],"file":"experiments/p2-00-thickness/out/verify-a/linear.step","healing":"none","ok":true,"shape_type":"Compound","shape_volume":92.2774923512174,"shells":3,"solid_details":[{"area":662.5002011652325,"closed":true,"edges":492,"faces":210,"shells":1,"type":"Solid","valid":true,"vertices":276,"volume":92.2700168931886},{"area":0.27682090174005103,"closed":true,"edges":12,"faces":6,"shells":1,"type":"Solid","valid":true,"vertices":8,"volume":0.006670685776328125},{"area":0.07365857594385325,"closed":true,"edges":12,"faces":6,"shells":1,"type":"Solid","valid":true,"vertices":8,"volume":0.0008999677759023966}],"solids":3,"total_solid_volume":92.27758754674083,"valid":true,"vertices":292}
+FREECAD_P2_00 {"area":662.8628447128362,"closed":true,"edges":516,"faces":222,"failures":[],"file":"experiments/p2-00-thickness/out/verify-direct/linear.step","healing":"none","ok":true,"shape_type":"Compound","shape_volume":92.30054476599224,"shells":3,"solid_details":[{"area":662.5045370228672,"closed":true,"edges":492,"faces":210,"shells":1,"type":"Solid","valid":true,"vertices":276,"volume":92.2929068072018},{"area":0.2768198402319426,"closed":true,"edges":12,"faces":6,"shells":1,"type":"Solid","valid":true,"vertices":8,"volume":0.006737159032423505},{"area":0.08148784973710935,"closed":true,"edges":12,"faces":6,"shells":1,"type":"Solid","valid":true,"vertices":8,"volume":0.0009105600154982684}],"solids":3,"total_solid_volume":92.30055452624973,"valid":true,"vertices":292}
+FreeCAD 26.3.0, Libs: 26.3.0R20261203 (Git shallow)
+(C) 2001-2026 FreeCAD contributors
+FreeCAD is free and open-source software licensed under the terms of LGPL2+ license.
+
+OCCT(trace):       ...    Step File Reading : 'experiments/p2-00-thickness/out/verify-a/const.step'      ...    STEP File   Read    ...
+      ... Step File loaded  ...
+   38916 records (entities,sub-lists,scopes), 125223 parameters      ... Parameters prepared ...
+      ...   Objects analysed  ...
+  STEP Loading done : 18850 Entities
+OCCT(trace):       ...    Step File Reading : 'experiments/p2-00-thickness/out/verify-a/linear.step'      ...    STEP File   Read    ...
+      ... Step File loaded  ...
+   38916 records (entities,sub-lists,scopes), 125223 parameters      ... Parameters prepared ...
+      ...   Objects analysed  ...
+  STEP Loading done : 18850 Entities
+OCCT(trace):       ...    Step File Reading : 'experiments/p2-00-thickness/out/verify-direct/linear.step'      ...    STEP File   Read    ...
+      ... Step File loaded  ...
+   38916 records (entities,sub-lists,scopes), 125223 parameters      ... Parameters prepared ...
+      ...   Objects analysed  ...
+  STEP Loading done : 18850 Entities
+[exit 0]
+[PASS] FreeCAD const.step: valid closed solids, no healing: solids=3 faces=222 volume=92.318821461
+[PASS] FreeCAD const.step: no BOP self-intersection: check(True) clean
+[PASS] FreeCAD linear.step: valid closed solids, no healing: solids=3 faces=222 volume=92.277492351
+[PASS] FreeCAD linear.step: no BOP self-intersection: check(True) clean
+[PASS] FreeCAD direct candidate STEP: valid closed solids, no healing: volume=92.300544766
+[PASS] STEP const: prototype hash and size match file: bc8c1e6bb8d97fd71fa4c0e3218ac1ac59ace6d55561e2e08e59a27c4c7472c0
+[PASS] STL const: prototype hash and size match file: 13caf8cd930af62f05dd99990a3e41b26d4adeaedf1e9ffe185da92be935a401
+[PASS] determinism const: repeated run byte-identical STEP/STL/CSV: hashes equal
+[PASS] determinism const: measured values equal: all thickness statistics equal
+[PASS] STEP linear: prototype hash and size match file: 2dc2fff3bf32d067811652530c56603b5813d943bdda5f403b6524c393fb5476
+[PASS] STL linear: prototype hash and size match file: 5835cdd691129182476fa675a9ac9d98b21d55a0c84cdc9d505635022b8a66c1
+[PASS] determinism linear: repeated run byte-identical STEP/STL/CSV: hashes equal
+[PASS] determinism linear: measured values equal: all thickness statistics equal
+
+== independent STL checks ==
+STL const: {"bad_normal_lengths": 0, "consistently_oriented": true, "degenerate_triangles": 0, "edges": 39942, "finite": true, "flipped_normals": 0, "non_manifold_edges": 0, "shell_details": [{"edges": 38520, "positive": true, "signed_volume_mm3": 92.72711916212485, "triangles": 25680, "vertices": 12834}, {"edges": 711, "positive": true, "signed_volume_mm3": 0.00288817534462756, "triangles": 474, "vertices": 239}, {"edges": 711, "positive": true, "signed_volume_mm3": 0.0028881748814085736, "triangles": 474, "vertices": 239}], "shells": 3, "total_volume_mm3": 92.73289551235088, "triangles": 26628, "vertices": 13312, "watertight": true}
+[PASS] STL const: watertight per shell, consistent outward orientation: shells=3 triangles=26628 volume=92.732895512
+[PASS] STL const: volume agrees with prototype tessellation: python=92.732895512 rust=92.732896068
+STL linear: {"bad_normal_lengths": 0, "consistently_oriented": true, "degenerate_triangles": 0, "edges": 39942, "finite": true, "flipped_normals": 0, "non_manifold_edges": 0, "shell_details": [{"edges": 38520, "positive": true, "signed_volume_mm3": 92.6831158036402, "triangles": 25680, "vertices": 12834}, {"edges": 711, "positive": true, "signed_volume_mm3": 0.006670305654881285, "triangles": 474, "vertices": 239}, {"edges": 711, "positive": true, "signed_volume_mm3": 0.0008999518965223108, "triangles": 474, "vertices": 239}], "shells": 3, "total_volume_mm3": 92.69068606119161, "triangles": 26628, "vertices": 13312, "watertight": true}
+[PASS] STL linear: watertight per shell, consistent outward orientation: shells=3 triangles=26628 volume=92.690686061
+[PASS] STL linear: volume agrees with prototype tessellation: python=92.690686061 rust=92.690685847
+
+== thickness CSV recomputation ==
+[PASS] thickness const: CSV statistics match prototype report: samples=9408 min=0.297234655 mean=0.298911025 max=0.300964519 max_abs_error=0.002765345 failures=0
+[PASS] thickness const: all samples within max(0.02 mm, 2%) tolerance: max_error_over_tolerance=0.138267
+[PASS] thickness linear: CSV statistics match prototype report: samples=9408 min=0.198930272 mean=0.298922847 max=0.398936146 max_abs_error=0.004399780 failures=0
+[PASS] thickness linear: all samples within max(0.02 mm, 2%) tolerance: max_error_over_tolerance=0.219989
+
+== independent volume and density check (300^3 midpoint) ==
+volume const: midpoint=92.412444444 STEP=92.318821461 (0.101310%) STL=92.732895512 (0.346762%)
+[PASS] density const: STEP volume within 1% of independent midpoint: relative difference 0.101310% <= 1%
+[PASS] density const: STL volume within 1% of independent midpoint: relative difference 0.346762% <= 1%
+volume linear: midpoint=92.245925926 STEP=92.277492351 (0.034220%) STL=92.690686061 (0.482146%)
+[PASS] density linear: STEP volume within 1% of independent midpoint: relative difference 0.034220% <= 1%
+[PASS] density linear: STL volume within 1% of independent midpoint: relative difference 0.482146% <= 1%
+
+== curvature feasibility and self-intersection ==
+curvature: {"converged": 40000, "kappa_max_per_mm": 0.5441390950969145, "kappa_median_per_mm": 0.4600185087408616, "kappa_p99_per_mm": 0.5427331012873032, "max_symmetric_thickness_mm": 3.6755307935442274, "min_radius_of_curvature_mm": 1.8377653967721137, "samples": 40000, "seed": 20270101}
+[PASS] self-intersection: target thickness range below sampled curvature limit: sampled kappa_max=0.544139 1/mm, R_min=1.837765 mm, feasible symmetric t < 3.675531 mm
+[PASS] self-intersection const: shell gradient nonzero on all samples: min_shell_gradient=0.238147678
+[PASS] self-intersection linear: shell gradient nonzero on all samples: min_shell_gradient=0.161128870
+
+== candidate comparison (linear direct vs hybrid) ==
+{"direct_candidate1_linear": {"max_abs_error_mm": 0.006688427, "rms_error_mm": 0.0015814659618044516, "skin_residual_mm": 0.010027439, "step_sha256": "8595420ff15d1cdaffa4c69300ff965a063aa7a501dd226175e418e58931be5e", "stl_sha256": "30544bd8bc7dcbca6258bd5bc8754ed97af8d6ccd3b125379cf30f98cfc037a3"}, "hybrid_candidate3_linear": {"max_abs_error_mm": 0.00439978, "rms_error_mm": 0.001486561343781915, "skin_residual_mm": 0.005597803, "step_sha256": "2dc2fff3bf32d067811652530c56603b5813d943bdda5f403b6524c393fb5476", "stl_sha256": "5835cdd691129182476fa675a9ac9d98b21d55a0c84cdc9d505635022b8a66c1"}}
+[PASS] candidate 3 hybrid improves linear thickness accuracy over candidate 1 direct: max_abs_error 0.006688427 -> 0.004399780 mm
+
+== candidate comparison script ==
+$ C:\Program Files\Python313\python.exe experiments/p2-00-thickness/compare.py --verify-out experiments/p2-00-thickness/out/verify-a --direct-out experiments/p2-00-thickness/out/verify-direct --json-out experiments/p2-00-thickness/out/verify-a/comparison.json
+{
+  "candidates": {
+    "candidate_1_exact_field": {
+      "const": {
+        "failures": 0,
+        "max_abs_error_mm": 0.0011759221763144034,
+        "max_error_over_tolerance": 0.05879610881572017,
+        "max_mm": 0.2991164356949316,
+        "mean_mm": 0.2989830361596204,
+        "min_mm": 0.2988240778236856,
+        "rms_error_mm": 0.001019902986858726,
+        "samples": 2000
+      },
+      "linear": {
+        "failures": 0,
+        "max_abs_error_mm": 0.002738719362903208,
+        "max_error_over_tolerance": 0.1369359681451604,
+        "max_mm": 0.3975795409232572,
+        "mean_mm": 0.29881331366033587,
+        "min_mm": 0.1998003897152782,
+        "rms_error_mm": 0.0012619208479233983,
+        "samples": 2000
+      }
+    },
+    "candidate_2_offset_fit_trim": {
+      "reason": "offset of a polynomial B-spline is not polynomial and needs self-intersection trimming; sampling step retained in candidate 3",
+      "status": "rejected before full B-rep build"
+    },
+    "candidate_3_hybrid_fitted_brep": {
+      "const": {
+        "failures": 0,
+        "freecad_ok": true,
+        "max_abs_error_mm": 0.002765345,
+        "max_error_over_tolerance": 0.13826725,
+        "max_mm": 0.300964519,
+        "mean_mm": 0.2989110249050808,
+        "min_mm": 0.297234655,
+        "rms_error_mm": 0.0011838230198762908,
+        "samples": 9408,
+        "skin_residual_mm": 0.002028254,
+        "step_sha256": "bc8c1e6bb8d97fd71fa4c0e3218ac1ac59ace6d55561e2e08e59a27c4c7472c0",
+        "stl_sha256": "13caf8cd930af62f05dd99990a3e41b26d4adeaedf1e9ffe185da92be935a401"
+      },
+      "linear": {
+        "failures": 0,
+        "freecad_ok": true,
+        "max_abs_error_mm": 0.00439978,
+        "max_error_over_tolerance": 0.219989,
+        "max_mm": 0.398936146,
+        "mean_mm": 0.29892284743845665,
+        "min_mm": 0.198930272,
+        "rms_error_mm": 0.001486561343781915,
+        "samples": 9408,
+        "skin_residual_mm": 0.005597803,
+        "step_sha256": "2dc2fff3bf32d067811652530c56603b5813d943bdda5f403b6524c393fb5476",
+        "stl_sha256": "5835cdd691129182476fa675a9ac9d98b21d55a0c84cdc9d505635022b8a66c1"
+      },
+      "linear_direct_comparison": {
+        "candidate_1_direct_brep": {
+          "failures": 0,
+          "max_abs_error_mm": 0.006688427,
+          "max_error_over_tolerance": 0.33442135,
+          "max_mm": 0.399731979,
+          "mean_mm": 0.2990758677515944,
+          "min_mm": 0.198798891,
+          "rms_error_mm": 0.0015814659618044516,
+          "samples": 9408,
+          "skin_residual_mm": 0.010027439,
+          "step_sha256": "8595420ff15d1cdaffa4c69300ff965a063aa7a501dd226175e418e58931be5e"
+        },
+        "candidate_3_hybrid_brep": {
+          "failures": 0,
+          "freecad_ok": true,
+          "max_abs_error_mm": 0.00439978,
+          "max_error_over_tolerance": 0.219989,
+          "max_mm": 0.398936146,
+          "mean_mm": 0.29892284743845665,
+          "min_mm": 0.198930272,
+          "rms_error_mm": 0.001486561343781915,
+          "samples": 9408,
+          "skin_residual_mm": 0.005597803,
+          "step_sha256": "2dc2fff3bf32d067811652530c56603b5813d943bdda5f403b6524c393fb5476",
+          "stl_sha256": "5835cdd691129182476fa675a9ac9d98b21d55a0c84cdc9d505635022b8a66c1"
+        }
+      }
+    }
+  },
+  "curvature_feasibility": {
+    "converged": 40000,
+    "kappa_max_per_mm": 0.5441390950969145,
+    "kappa_median_per_mm": 0.4600185087408616,
+    "kappa_p99_per_mm": 0.5427331012873032,
+    "max_symmetric_thickness_mm": 3.6755307935442274,
+    "min_radius_of_curvature_mm": 1.8377653967721137,
+    "samples": 40000,
+    "seed": 20270101
+  }
+}
+[exit 0]
+
+checks: 29/29 passed
+all_pass: True

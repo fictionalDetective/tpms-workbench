@@ -21,7 +21,7 @@ records were merged in this repository:
 | [D-008](D-008-multi-body-assembly.md) | §5 D-013 / §19 | Gradient and heterogeneous specimens export as a multi-body STEP compound |
 | [D-009](D-009-export-and-project.md) | §5 D-014 / §19, §41 | STL from validated B-rep, versioned CSV, and a v1 project archive |
 | [D-010](D-010-gradient-scope.md) | §5 D-015 / §19 | Gradient scope is thickness, level and target density per cell/region |
-| [D-011](D-011-true-thickness.md) | §5 D-016 / §19 | True uniform thickness, gated by the P2-00 spike |
+| [D-011](D-011-true-thickness.md) | §5 D-016 / §18.3 / §19 / §20 / §24 / §29 | True uniform thickness, gated by the P2-00 spike; P2-00 passed 2026-01-02 with candidate 3 hybrid, no fallback selected, production implementation assigned to P2-04 |
 | [D-012](D-012-presets-phase-coordinates.md) | §17.1 / §18.2 / §18.3 | Preset builders stay in phase coordinates; cell size and level stay outside the AST |
 | [D-013](D-013-expression-printer-round-trip.md) | §18.3 / §18.8 P1-04, P1-05 | Expression printer emits only grammar-round-trippable trees with typed errors |
 | [D-014](D-014-fuzz-harness.md) | §18.8 P1-05 / §45 / §8 | Parser and printer fuzzing use a dependency-free seeded harness instead of `cargo-fuzz` |

@@ -79,12 +79,17 @@ Windows-first · Rust · wgpu · deterministic B-rep geometry
 > only), and an app project session (Parameters panel editing the project
 > specimen and driving the preview, File New/Open/Save/Save As/Export/recent/
 > Quit, an export dialog on a worker thread with atomic output, autosave
-> recovery and post-export summary). True uniform thickness (P2-00), a
-> single-solid real gyroid specimen, Schwarz D and the remaining workbench MVP
-> tasks stay open; true uniform export is disabled and labelled pending P2-00.
+> recovery and post-export summary). **P2-00 passed all pre-recorded
+> true-thickness criteria on 2026-01-02** and chose the candidate 3 hybrid
+> (field-seeded normal-projected offset sampling with fixed-boundary B-spline
+> refit); no fallback was selected (D-011 addendum, report
+> `reports/P2-00-thickness-experiment.md`). Production true-thickness
+> remains disabled and labelled pending P2-04, a single-solid real gyroid
+> specimen and Schwarz D stay open carry-overs, and the remaining workbench MVP
+> tasks stay open.
 >
-> **Next up: P2-00 true-thickness spike and the two carry-overs (gyroid single
-> solid, Schwarz D unblock).**
+> **Next up: the two carry-overs (gyroid single solid, Schwarz D unblock) and
+> P2-04 true-thickness offset-shell productionisation.**
 
 ---
 
@@ -237,7 +242,7 @@ never become the exported engineering result.
 | --- | --- | --- |
 | **Phase 0** | Workspace, gate, docs site, installer and release tooling | Tooling in place; manual clean-VM upgrade, code-signing and hardware-matrix checks remain as recorded |
 | **Phase 1** | Geometry spike: field → trace → split → fit → B-rep → STEP | **P1-00 through P1-28 complete; [spike report](reports/P1-28-phase-1-spike-report.md) merged.** Exit criteria 1, 3, 4 and 6 met; criterion 2 (single-solid gyroid) and criterion 5 (Schwarz D) open as Phase 2 carry-overs (D-037) |
-| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | **In progress.** D-039 export work shipped: P2-01 tessellation/STL/CSV and CLI flags, P2-02 `.tpms` v1 and engine pipeline, P2-03 app project session and export dialog. P2-00 true-thickness spike, the gyroid single-solid and Schwarz D carry-overs, the fixed benchmark runner, remaining MVP tasks and manual P0 items are open |
+| **Phase 2** | Workbench MVP: three modelling modes, UI, true-thickness gate (P2-00), exports | **In progress.** P2-00 true-thickness spike passed all criteria (2026-01-02; candidate 3 hybrid, no fallback; D-011 addendum) and wrote the P2-04 production task (12-16 dev-days). D-039 export work shipped: P2-01 tessellation/STL/CSV and CLI flags, P2-02 `.tpms` v1 and engine pipeline, P2-03 app project session and export dialog. P2-04 productionisation, the gyroid single-solid and Schwarz D carry-overs, the fixed benchmark runner, remaining MVP tasks and manual P0 items are open |
 | **Phase 3+** | Plugins, remote compute, scripting and simulation | Later |
 
 The **P2-01..P2-03** milestone lands the D-039 export exchange layer.
@@ -252,15 +257,28 @@ owns the `.tpms` RON v1 project format (migration registry, unknown-field
 preservation, newer files read-only, golden `project_v1.tpms`, atomic writes)
 and the shared physical-cell pipeline that returns STEP AP242/AP214, STL, CSV
 and one measured report; it refuses non-uniform/multi-cell/unsupported
-requests, `TrueUniform` (pending P2-00) and Schwarz D/Neovius with typed
-errors. The app adds a project session (New/Open/Save/Save As/Export, recent
+requests, `TrueUniform` (P2-00 passed; production pending P2-04) and Schwarz
+D/Neovius with typed errors. The app adds a project session (New/Open/Save/Save As/Export, recent
 projects, autosave recovery, read-only newer files), a Parameters panel that
 edits the project specimen and drives the raymarched preview, and an export
 dialog on a worker thread with atomic output and a post-export summary; the
 raymarched preview is labelled preview-only and never exported. The physical
 export still supports one uniform Gyroid or Schwarz P cell with nominal
-field-offset thickness; true uniform thickness remains pending P2-00 and the
+field-offset thickness; true uniform thickness remains pending P2-04 and the
 gyroid three-solid / Schwarz D findings remain open carry-overs.
+
+The **P2-00** spike passes all pre-recorded criteria on the gyroid `L = 10 mm`
+cell: constant `t = 0.30 mm` and linear `t(x) = 0.20 + 0.02 x mm` reach max
+absolute wall errors `0.002765 mm` and `0.004400 mm` (tolerance
+`max(0.02 mm, 2 %)`), zero failures, 3 closed shells, FreeCAD `check(True)`
+clean with no healing, watertight STL, STEP/STL volume within 1 % of an
+independent 300^3 midpoint integral, and byte-identical repeats
+(`experiments/p2-00-thickness/verify/verify.txt`, 29/29 checks). Candidate 3
+hybrid is accepted; the field stays for preview/measurement and the B-rep for
+export. The measured ~30 s/cell construction + fit baseline overruns the §24
+"few seconds" goal and is recorded with a revised estimate in
+[P2-04](tasks/P2-04-true-thickness-shell.md) (12-16 dev-days; revised
+Phase 2 total 145-165 dev-days while it is open).
 
 The **P1-28** milestone merges the
 [Phase 1 geometry spike report](reports/P1-28-phase-1-spike-report.md) and

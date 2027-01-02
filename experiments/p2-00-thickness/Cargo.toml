@@ -1,0 +1,15 @@
+[package]
+name = "p2-00-thickness"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+[workspace]
+
+[dependencies]
+tpms-brep = { path = "../../crates/tpms-brep" }
+tpms-field = { path = "../../crates/tpms-field" }
+tpms-fit = { path = "../../crates/tpms-fit" }
+tpms-step = { path = "../../crates/tpms-step" }
+tpms-trace = { path = "../../crates/tpms-trace" }
