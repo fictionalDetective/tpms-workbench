@@ -37,7 +37,7 @@ pub enum ModelMode {
 /// Meaning of the thickness target (guide section 20).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ThicknessMode {
-    /// True normal wall thickness; pending the P2-00 design spike.
+    /// True normal wall thickness; production pending P2-04 (P2-00 spike passed 2026-01-02).
     TrueUniform,
     /// Nominal field-offset thickness; the only mode currently exportable.
     NominalFieldOffset,

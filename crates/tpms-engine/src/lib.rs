@@ -8,7 +8,7 @@
 //! runs the cursor-preserving field -> trace -> split -> sheet -> validation
 //! path for one uniform Gyroid or Schwarz P cell and returns STEP, STL and CSV
 //! artifacts with measured statistics and digests. True uniform thickness is
-//! refused with a typed pending-P2-00 error; the preview mesh is never part of
+//! refused with a typed pending-P2-04 error; the preview mesh is never part of
 //! any export.
 
 mod sha256;

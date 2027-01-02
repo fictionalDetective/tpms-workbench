@@ -312,7 +312,7 @@ pub enum PipelineError {
         /// Short reason.
         message: &'static str,
     },
-    /// True uniform thickness is refused until the P2-00 spike decides it.
+    /// True uniform thickness is refused until the P2-04 production implementation lands (P2-00 passed 2026-01-02).
     TrueUniformPending,
     /// Building the physical field failed.
     Field(ExprError),
@@ -381,7 +381,7 @@ impl fmt::Display for PipelineError {
                 write!(formatter, "invalid project parameter `{name}`: {message}")
             }
             Self::TrueUniformPending => formatter.write_str(
-                "true uniform thickness is pending P2-00 and cannot be exported; use NominalFieldOffset",
+                "true uniform thickness is pending P2-04 and cannot be exported; use NominalFieldOffset",
             ),
             Self::Field(source) => write!(formatter, "build physical field: {source}"),
             Self::FieldMapping(message) => {
@@ -939,7 +939,7 @@ fn csv_specimen_parameter_records(report: &ExportReport) -> Vec<CsvRecord> {
             "thickness_mode",
             "NominalFieldOffset",
             "",
-            "not true uniform thickness; pending P2-00",
+            "not true uniform thickness; pending P2-04",
         ),
         CsvRecord::number(
             CsvSection::Parameters,

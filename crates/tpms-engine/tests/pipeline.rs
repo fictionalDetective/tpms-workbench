@@ -411,7 +411,7 @@ fn unsupported_families_and_true_uniform_are_typed_refusals() {
     let error = refusal(&project);
     assert!(matches!(error, PipelineError::TrueUniformPending));
     let rendered = error.to_string();
-    assert!(rendered.contains("P2-00"), "{rendered}");
+    assert!(rendered.contains("P2-04"), "{rendered}");
     assert!(rendered.contains("NominalFieldOffset"), "{rendered}");
     assert!(std::error::Error::source(&error).is_none());
 }

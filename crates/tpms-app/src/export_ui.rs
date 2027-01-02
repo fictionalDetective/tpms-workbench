@@ -444,7 +444,7 @@ pub(crate) fn preflight_export(project: &Project, raw_path: &str) -> Result<Path
     }
     if project.specimen.thickness.mode == ThicknessMode::TrueUniform {
         return Err(String::from(
-            "True uniform thickness is pending P2-00 and cannot be exported; switch the project to nominal field offset.",
+            "True uniform thickness is pending P2-04 and cannot be exported; switch the project to nominal field offset.",
         ));
     }
     match project.specimen.family {
@@ -987,13 +987,13 @@ impl ExportUi {
                 let _ = ui.radio(nominal, "Nominal field offset");
                 ui.add_enabled(
                     false,
-                    egui::RadioButton::new(true_uniform, "True uniform (pending P2-00)"),
+                    egui::RadioButton::new(true_uniform, "True uniform (pending P2-04)"),
                 );
             });
             if session.project.specimen.thickness.mode == ThicknessMode::TrueUniform {
                 ui.colored_label(
                     palette.danger,
-                    "True uniform thickness is pending P2-00; export is refused until this project uses nominal field offset.",
+                    "True uniform thickness is pending P2-04; export is refused until this project uses nominal field offset.",
                 );
                 if ui.button("Use nominal field offset").clicked() {
                     session.project.specimen.thickness.mode = ThicknessMode::NominalFieldOffset;
@@ -1111,10 +1111,10 @@ fn specimen_thickness_ui(specimen: &mut Specimen, ui: &mut egui::Ui) {
     });
     ui.label(match specimen.thickness.mode {
         ThicknessMode::NominalFieldOffset => {
-            "Thickness badge: Nominal field offset (True uniform pending P2-00)"
+            "Thickness badge: Nominal field offset (True uniform pending P2-04)"
         }
         ThicknessMode::TrueUniform => {
-            "Thickness badge: True uniform (pending P2-00; export refused)"
+            "Thickness badge: True uniform (pending P2-04; export refused)"
         }
     });
     if specimen.thickness.mode == ThicknessMode::TrueUniform
@@ -1611,7 +1611,7 @@ mod tests {
         true_uniform.project.specimen.thickness.mode = ThicknessMode::TrueUniform;
         let error = validate_export(&true_uniform, ExportFormat::Step, "C:\\out\\cell.step")
             .expect_err("true uniform refused");
-        assert!(error.contains("pending P2-00"), "{error}");
+        assert!(error.contains("pending P2-04"), "{error}");
 
         let mut read_only = session.clone();
         read_only.read_only = Some(ReadOnlyProject {
